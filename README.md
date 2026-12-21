@@ -5,6 +5,11 @@ theming, a real queue, crossfade, 8D audio and synchronized lyrics.
 
 > Version 0.5.0 - PolyForm Noncommercial 1.0.0 - **still in beta**.
 
+## The future of Lagu
+Lagu hasn't had any major or minor updates for over 2 Months now as i haven't had the time and lost motivation
+I recently had a new idea for a local music player which i will be building off of this codebase.
+Lagu 2.0 is real!
+
 ## Repository layout
 
 | Path | What it is |
