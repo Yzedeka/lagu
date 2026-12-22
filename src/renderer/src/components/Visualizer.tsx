@@ -1,21 +1,26 @@
 import { useEffect, useMemo, useRef } from 'react'
+import type { VisualizerStyle } from '@shared/types'
 import { engine } from '@renderer/player/engine'
 import { visualizerColors } from '@renderer/theme/palette'
 
 const BAR_COUNT = 52
+const FALLBACK_COLOR = 'rgb(125, 151, 184)'
 
 interface VisualizerProps {
   playing: boolean
   /** Ordered colours sampled from the current artwork. */
   colors: string[]
+  /** Shape of the spectrum visualizer. */
+  style?: VisualizerStyle
 }
 
 /**
  * Wide spectrum visualizer. Bars are coloured by the artwork palette and grow
  * from the baseline; when no audio analyser is available (paused or idle) they
- * settle into a quiet resting shape.
+ * settle into a quiet resting shape. Supports plain bars, round caps, mirrored
+ * bars, dots and a smooth wave.
  */
-export function Visualizer({ playing, colors }: VisualizerProps) {
+export function Visualizer({ playing, colors, style = 'bars' }: VisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const barColors = useMemo(() => visualizerColors(colors, BAR_COUNT), [colors])
 
@@ -68,15 +73,22 @@ export function Visualizer({ playing, colors }: VisualizerProps) {
       return Math.min(bins - 1, Math.round(minBin * (maxBin / minBin) ** t))
     }
 
+    const trace = (x: number, y: number, w: number, h: number, radius: number): void => {
+      ctx.beginPath()
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, w, h, radius)
+      } else {
+        ctx.rect(x, y, w, h)
+      }
+    }
+
     const draw = (): void => {
       raf = requestAnimationFrame(draw)
       ctx.clearRect(0, 0, width, height)
-
-      const gap = Math.max(2, Math.min(10, width * 0.0085))
-      const barWidth = Math.max(1.5, (width - gap * (BAR_COUNT - 1)) / BAR_COUNT)
-      const radius = Math.min(barWidth / 2, 2)
+      ctx.globalAlpha = 1
 
       if (analyser && data) analyser.getByteFrequencyData(data)
+      const now = performance.now()
 
       for (let i = 0; i < BAR_COUNT; i += 1) {
         let target: number
@@ -89,20 +101,91 @@ export function Visualizer({ playing, colors }: VisualizerProps) {
           target = sum / (hi - lo + 1) / 255
           target = Math.min(1, Math.pow(target, 1.15) * 1.12)
         } else {
-          target = idleLevel(i, performance.now())
+          target = idleLevel(i, now)
         }
         // Ease toward the target so bars settle instead of flickering.
         levels[i] += (target - levels[i]) * (target > levels[i] ? 0.5 : 0.16)
+      }
+
+      if (style === 'wave') {
+        const points: { x: number; y: number }[] = []
+        for (let i = 0; i < BAR_COUNT; i += 1) {
+          const level = Math.max(0.03, Math.min(1, levels[i]))
+          points.push({
+            x: (i / (BAR_COUNT - 1)) * width,
+            y: height - level * height * 0.9
+          })
+        }
+        const topPath = (): void => {
+          ctx.beginPath()
+          ctx.moveTo(points[0].x, points[0].y)
+          for (let i = 1; i < points.length - 1; i += 1) {
+            const xc = (points[i].x + points[i + 1].x) / 2
+            const yc = (points[i].y + points[i + 1].y) / 2
+            ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc)
+          }
+          const last = points[points.length - 1]
+          ctx.lineTo(last.x, last.y)
+        }
+        const gradient = ctx.createLinearGradient(0, 0, width, 0)
+        gradient.addColorStop(0, barColors[0] ?? FALLBACK_COLOR)
+        gradient.addColorStop(0.5, barColors[Math.floor(BAR_COUNT / 2)] ?? FALLBACK_COLOR)
+        gradient.addColorStop(1, barColors[BAR_COUNT - 1] ?? FALLBACK_COLOR)
+
+        topPath()
+        ctx.lineTo(width, height)
+        ctx.lineTo(0, height)
+        ctx.closePath()
+        ctx.fillStyle = gradient
+        ctx.globalAlpha = 0.22
+        ctx.fill()
+
+        ctx.globalAlpha = 1
+        topPath()
+        ctx.strokeStyle = gradient
+        ctx.lineWidth = Math.max(1.5, Math.min(3, width / 420))
+        ctx.lineJoin = 'round'
+        ctx.lineCap = 'round'
+        ctx.stroke()
+        return
+      }
+
+      const gap = Math.max(2, Math.min(10, width * 0.0085))
+      const barWidth = Math.max(1.5, (width - gap * (BAR_COUNT - 1)) / BAR_COUNT)
+      const radius = style === 'bars' ? Math.min(barWidth / 2, 2) : barWidth / 2
+
+      if (style === 'dots') {
+        const dotRadius = Math.max(1.5, Math.min(barWidth * 0.34, 3.5))
+        const step = dotRadius * 2 + Math.max(2.5, dotRadius * 1.1)
+        const slots = Math.max(1, Math.floor((height - 2) / step))
+        for (let i = 0; i < BAR_COUNT; i += 1) {
+          const cx = i * (barWidth + gap) + barWidth / 2
+          const level = Math.max(0.02, Math.min(1, levels[i]))
+          const lit = Math.max(1, Math.round(level * slots))
+          ctx.fillStyle = barColors[i] ?? FALLBACK_COLOR
+          for (let s = 0; s < slots; s += 1) {
+            const cy = height - dotRadius - s * step
+            ctx.globalAlpha = s < lit ? 0.28 + 0.72 * ((s + 1) / slots) : 0.08
+            ctx.beginPath()
+            ctx.arc(cx, cy, dotRadius, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        }
+        ctx.globalAlpha = 1
+        return
+      }
+
+      for (let i = 0; i < BAR_COUNT; i += 1) {
         const level = Math.max(0.02, Math.min(1, levels[i]))
-        const barHeight = Math.max(3, level * height)
         const x = i * (barWidth + gap)
-        const y = height - barHeight
-        ctx.fillStyle = barColors[i] ?? 'rgb(125, 151, 184)'
-        ctx.beginPath()
-        if (typeof ctx.roundRect === 'function') {
-          ctx.roundRect(x, y, barWidth, barHeight, radius)
+        ctx.fillStyle = barColors[i] ?? FALLBACK_COLOR
+        if (style === 'mirror') {
+          const half = height / 2
+          const barHeight = Math.max(2, level * half * 0.94)
+          trace(x, half - barHeight, barWidth, barHeight * 2, radius)
         } else {
-          ctx.rect(x, y, barWidth, barHeight)
+          const barHeight = Math.max(3, level * height)
+          trace(x, height - barHeight, barWidth, barHeight, radius)
         }
         ctx.fill()
       }
@@ -113,7 +196,7 @@ export function Visualizer({ playing, colors }: VisualizerProps) {
       cancelAnimationFrame(raf)
       observer.disconnect()
     }
-  }, [playing, barColors])
+  }, [playing, barColors, style])
 
   return <canvas ref={canvasRef} className="visualizer" aria-hidden />
 }

@@ -591,6 +591,7 @@ export function App() {
               playing={player.playing}
               error={player.error}
               showVisualizer={settings.visualizer}
+              visualizerStyle={settings.visualizerStyle}
               showLyrics={lyricsOpen}
               disc={settings.nowPlayingDisc}
               colors={palette.colors}
@@ -694,7 +695,6 @@ export function App() {
             onJump={player.jumpTo}
             onRemove={player.removeFromQueue}
             onMove={player.moveInQueue}
-            onClose={() => setQueueVisible(false)}
           />
         )}
       </div>

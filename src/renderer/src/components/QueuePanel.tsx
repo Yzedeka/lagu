@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type DragEvent, type PointerEvent as ReactPo
 import type { QueueMode, QueueState, Track } from '@shared/types'
 import { AlbumArt } from './AlbumArt'
 import { VirtualList } from './VirtualList'
-import { CloseIcon, QueueIcon } from '@renderer/icons'
+import { CloseIcon } from '@renderer/icons'
 import { formatTime } from '@renderer/lib/format'
 
 // Must match the `.queue-item` heights in redesign.css.
@@ -21,7 +21,6 @@ interface QueuePanelProps {
   onJump: (index: number) => void
   onRemove: (index: number) => void
   onMove: (from: number, to: number) => void
-  onClose?: () => void
 }
 
 export function QueuePanel({
@@ -33,8 +32,7 @@ export function QueuePanel({
   onResizeEnd,
   onJump,
   onRemove,
-  onMove,
-  onClose
+  onMove
 }: QueuePanelProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [overIndex, setOverIndex] = useState<number | null>(null)
@@ -91,21 +89,7 @@ export function QueuePanel({
 
       <header className="queue-panel__header">
         <span className="queue-panel__title">
-          <QueueIcon size={17} />
-          <span>Up Next</span>
-        </span>
-        <span className="queue-panel__right">
-          {onClose && (
-            <button
-              type="button"
-              className="queue-panel__close"
-              title="Close queue"
-              aria-label="Close queue"
-              onClick={onClose}
-            >
-              <CloseIcon size={16} />
-            </button>
-          )}
+          <span>Queue</span>
         </span>
       </header>
 

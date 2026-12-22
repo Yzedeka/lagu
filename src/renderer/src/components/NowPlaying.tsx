@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { Track } from '@shared/types'
+import type { VisualizerStyle } from '@shared/types'
 import { AlbumArt } from './AlbumArt'
 import { Visualizer } from './Visualizer'
 
@@ -8,6 +9,7 @@ interface NowPlayingProps {
   playing: boolean
   error: string | null
   showVisualizer: boolean
+  visualizerStyle: VisualizerStyle
   /** When true the lyrics replace the spinning disc in the centre stage. */
   showLyrics: boolean
   /** Spin the artwork as a vinyl record; otherwise show a rounded album cover. */
@@ -24,6 +26,7 @@ export function NowPlaying({
   playing,
   error,
   showVisualizer,
+  visualizerStyle,
   showLyrics,
   disc,
   colors,
@@ -112,7 +115,7 @@ export function NowPlaying({
 
       {showVisualizer && (
         <div className="player-visualizer">
-          <Visualizer playing={playing} colors={colors} />
+          <Visualizer playing={playing} colors={colors} style={visualizerStyle} />
         </div>
       )}
     </div>

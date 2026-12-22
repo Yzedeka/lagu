@@ -327,7 +327,7 @@ export function SettingsView({
       'show-queue',
       'Show queue',
       <Switch on={settings.showQueue} onChange={(showQueue) => update({ showQueue })} />,
-      'Toggle the Up Next panel (Q).'
+      'Toggle the Queue panel (Q).'
     ),
     row(
       'panels',
@@ -377,6 +377,24 @@ export function SettingsView({
       'Audio visualizer',
       <Switch on={settings.visualizer} onChange={(visualizer) => update({ visualizer })} />,
       'React to the playing audio.'
+    ),
+    row(
+      'panels',
+      'visualizer-style',
+      'Visualizer style',
+      <Segmented
+        value={settings.visualizerStyle}
+        options={[
+          { id: 'bars', label: 'Bars' },
+          { id: 'round', label: 'Round' },
+          { id: 'mirror', label: 'Mirror' },
+          { id: 'dots', label: 'Dots' },
+          { id: 'wave', label: 'Wave' }
+        ]}
+        onChange={(visualizerStyle) => update({ visualizerStyle })}
+      />,
+      'Shape of the spectrum: bars, round pills, mirrored bars, dots or a smooth wave.',
+      'visualizer equalizer spectrum shape round bars dots wave mirror'
     ),
 
     // --- Playback ---------------------------------------------------------

@@ -50,6 +50,8 @@ export type Density = 'comfortable' | 'compact'
 
 export type AlbumSort = 'artist' | 'name' | 'year' | 'added' | 'tracks'
 
+export type VisualizerStyle = 'bars' | 'round' | 'mirror' | 'dots' | 'wave'
+
 /** An item pinned to the sidebar for quick access. */
 export interface PinnedItem {
   id: string
@@ -106,6 +108,8 @@ export interface AppSettings {
   shuffle: boolean
   repeat: RepeatMode
   visualizer: boolean
+  /** Shape of the Now Playing spectrum visualizer. */
+  visualizerStyle: VisualizerStyle
   showQueue: boolean
   showLyrics: boolean
   /** Visual theme. */

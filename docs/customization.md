@@ -24,11 +24,12 @@ The search box filters settings across every category as you type.
 
 | Setting | What it does |
 | --- | --- |
-| **Show queue** | Opens/closes the Up Next slide-over panel (`Q`) |
+| **Show queue** | Opens/closes the Queue slide-over panel (`Q`) |
 | **Show playlists on the left** | Shows a playlists sidebar when you have playlists; off by default (`V`) |
 | **Queue style** | Normal or Compact rows |
 | **Queue width** | 210-560 px slider |
-| **Audio visualizer** | Shows/hides the spectrum bar visualizer in Now Playing |
+| **Audio visualizer** | Shows/hides the spectrum visualizer in Now Playing |
+| **Visualizer style** | Bars, Round, Mirror, Dots or Wave |
 
 ## Playback
 

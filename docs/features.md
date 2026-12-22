@@ -21,7 +21,8 @@
 - **Colours from the cover** - the artwork palette drives the accent colour,
   visualizer bar colours, timeline gradient and volume gradient.
 - **Audio visualizer** - a wide 52-bar spectrum that reacts to the playing audio
-  and settles into a calm silhouette when paused.
+  and settles into a calm silhouette when paused. Choose Bars, Round, Mirror,
+  Dots or Wave in Settings -> Panels.
 - **Lyrics mode** - the lyrics button at the bottom right replaces the artwork
   with scrolling lyrics.
 - **Fullscreen** - the button at the bottom right (above the lyrics button)
@@ -32,9 +33,8 @@
 
 ## Bottom bar
 
-- Play/pause button on the far left.
-- Slightly rounded cover, title and artist (the full title is shown whenever
-  there is room).
+- Play/pause button over the album cover thumbnail (tinted with the artwork
+  accent colour), followed by the title and artist.
 - Gradient progress bar with elapsed/total time and **shuffle, previous, next
   and repeat** directly underneath.
 - Volume control with a gradient slider.

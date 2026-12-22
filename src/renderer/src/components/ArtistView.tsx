@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Track } from '@shared/types'
 import { AlbumArt } from './AlbumArt'
-import { ArtistIcon, EditIcon, PauseIcon, PlayIcon, SearchIcon } from '@renderer/icons'
-import { SearchBar } from './SearchBar'
+import { ArtistIcon, EditIcon, PauseIcon, PlayIcon } from '@renderer/icons'
+import { ProfileSearch } from './ProfileSearch'
 import { AlbumGrid } from './AlbumGrid'
 import { TrackList } from './TrackList'
 import { useArtistImage } from '@renderer/state/useArtistImage'
@@ -46,7 +46,6 @@ export function ArtistView({
   const [draft, setDraft] = useState('')
   const [tab, setTab] = useState<'albums' | 'tracks'>('albums')
   const [query, setQuery] = useState('')
-  const [searchOpen, setSearchOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -197,30 +196,12 @@ export function ArtistView({
             Tracks
           </button>
         </div>
-        {searchOpen ? (
-          <SearchBar
-            value={query}
-            placeholder={tab === 'albums' ? 'Search albums...' : 'Search tracks...'}
-            compact
-            autoFocus
-            onChange={setQuery}
-            onSubmit={() => undefined}
-            onClear={() => {
-              setQuery('')
-              setSearchOpen(false)
-            }}
-          />
-        ) : (
-          <button
-            type="button"
-            className="profile__search-btn"
-            title={tab === 'albums' ? 'Search albums' : 'Search tracks'}
-            aria-label={tab === 'albums' ? 'Search albums' : 'Search tracks'}
-            onClick={() => setSearchOpen(true)}
-          >
-            <SearchIcon size={18} />
-          </button>
-        )}
+        <ProfileSearch
+          value={query}
+          placeholder={tab === 'albums' ? 'Search albums...' : 'Search tracks...'}
+          onChange={setQuery}
+          onClear={() => setQuery('')}
+        />
       </div>
 
       <div className="profile__body">

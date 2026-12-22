@@ -20,6 +20,7 @@ export const defaultSettings: AppSettings = {
   shuffle: false,
   repeat: 'off',
   visualizer: true,
+  visualizerStyle: 'bars',
   showQueue: false,
   showLyrics: false,
   theme: 'black',

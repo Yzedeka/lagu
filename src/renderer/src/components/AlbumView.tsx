@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import type { Track } from '@shared/types'
 import type { Album } from '@renderer/lib/album'
 import { AlbumArt } from './AlbumArt'
-import { PauseIcon, PlayIcon, SearchIcon } from '@renderer/icons'
-import { SearchBar } from './SearchBar'
+import { PauseIcon, PlayIcon } from '@renderer/icons'
+import { ProfileSearch } from './ProfileSearch'
 import { TrackList } from './TrackList'
 import { formatTotalDuration } from '@renderer/lib/format'
 
@@ -33,7 +33,6 @@ export function AlbumView({
   onOpenArtist
 }: AlbumViewProps) {
   const [query, setQuery] = useState('')
-  const [searchOpen, setSearchOpen] = useState(false)
   const artTrack = album.tracks.find((t) => t.hasArtwork) ?? album.tracks[0]
   const playingHere = playing && album.tracks.some((t) => t.id === currentTrackId)
 
@@ -89,30 +88,12 @@ export function AlbumView({
       </header>
 
       <div className="profile__toolbar">
-        {searchOpen ? (
-          <SearchBar
-            value={query}
-            placeholder="Search this album..."
-            compact
-            autoFocus
-            onChange={setQuery}
-            onSubmit={() => undefined}
-            onClear={() => {
-              setQuery('')
-              setSearchOpen(false)
-            }}
-          />
-        ) : (
-          <button
-            type="button"
-            className="profile__search-btn"
-            title="Search this album"
-            aria-label="Search this album"
-            onClick={() => setSearchOpen(true)}
-          >
-            <SearchIcon size={18} />
-          </button>
-        )}
+        <ProfileSearch
+          value={query}
+          placeholder="Search this album..."
+          onChange={setQuery}
+          onClear={() => setQuery('')}
+        />
       </div>
 
       <div className="profile__body">

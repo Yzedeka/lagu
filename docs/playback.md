@@ -15,16 +15,19 @@ use the keybind for Now Playing.
 - **Colours from the cover** - the palette extractor picks up to seven distinct
   hues from the artwork. They colour the visualizer bars, the timeline fill, the
   volume fill and the interface accent.
-- **Visualizer** - 52 bars mapped logarithmically across the audible spectrum.
+- **Visualizer** - five shapes mapped logarithmically across the audible
+  spectrum: **Bars** (default), **Round** pill caps, **Mirror** (bars centred
+  vertically), **Dots** (columns of dots) and **Wave** (smooth filled curve).
   It eases smoothly between frames while playing and rests in a quiet varied
-  silhouette when paused. Turn it off under Settings -> Panels -> Audio
-  visualizer.
+  silhouette when paused. Turn it off or change its style under Settings ->
+  Panels.
 
 ## Bottom bar
 
-- **Play/pause** sits on the far left in an accent-coloured circle, followed by
-  the rounded cover thumbnail, title and artist. The full title is shown
-  whenever there is enough room; it is only ellipsized when space is tight.
+- **Play/pause** sits directly over the album cover thumbnail in the bottom
+  bar, tinted with the artwork accent colour (no circle button). The track
+  title and artist follow beside it. The full title is shown whenever there is
+  enough room; it is only ellipsized when space is tight.
 - **Timeline** - elapsed time, the thick gradient progress bar and total time
   sit in the middle. The progress bar updates every animation frame while
   playing so it moves smoothly, and is capped at a sensible width on large
@@ -38,6 +41,7 @@ use the keybind for Now Playing.
 
 The queue is a real, editable list shown as a slide-over panel on the right:
 
+- Its header simply reads **Queue**.
 - It uses the same background colour as the bottom bar with a rounded top-left
   corner.
 - Click a row to jump to that track.
@@ -47,7 +51,8 @@ The queue is a real, editable list shown as a slide-over panel on the right:
 - The queue and the current position are restored between sessions.
 - **Settings -> Panels** controls whether the queue opens, its style (Normal or
   Compact) and its width (210-560 px, drag its left edge to resize).
-- The queue button in the bottom bar and the `Q` key toggle the panel.
+- The queue button in the bottom bar and the `Q` key toggle the panel; there is
+  no close button in the panel header.
 
 ## Shuffle and repeat
 

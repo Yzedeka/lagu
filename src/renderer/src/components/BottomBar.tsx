@@ -39,8 +39,8 @@ interface BottomBarProps {
 }
 
 /**
- * Player bar: play on the far left, artwork + metadata, then the timeline
- * with the transport controls beneath it, volume and panel buttons.
+ * Player bar: artwork with the play button over it, metadata, then the
+ * timeline with the transport controls beneath it, volume and panel buttons.
  */
 export function BottomBar({
   track,
@@ -67,19 +67,20 @@ export function BottomBar({
 
   return (
     <footer className="player-bar">
-      <button
-        type="button"
-        className="player-bar__play"
-        title={playing ? 'Pause (Space)' : 'Play (Space)'}
-        aria-label={playing ? 'Pause' : 'Play'}
-        onClick={onToggle}
-        disabled={!track}
-      >
-        {playing ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
-      </button>
-
       <div className="player-bar__now">
-        <AlbumArt trackId={track?.id} className="player-bar__art" iconSize={20} />
+        <div className="player-bar__artwrap">
+          <AlbumArt trackId={track?.id} className="player-bar__art" iconSize={20} />
+          <button
+            type="button"
+            className="player-bar__play"
+            title={playing ? 'Pause (Space)' : 'Play (Space)'}
+            aria-label={playing ? 'Pause' : 'Play'}
+            onClick={onToggle}
+            disabled={!track}
+          >
+            {playing ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
+          </button>
+        </div>
         <div className="player-bar__meta">
           <span className="player-bar__title" title={track?.title}>
             {track?.title ?? 'Nothing playing'}
