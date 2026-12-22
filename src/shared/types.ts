@@ -58,6 +58,10 @@ type SeekStep = 5 | 10 | 15 | 30
 
 type VolumeStep = 2 | 5 | 10
 
+type CoverShape = 'rounded' | 'circle'
+
+type ProgressStyle = 'gradient' | 'solid'
+
 /** An item pinned to the sidebar for quick access. */
 export interface PinnedItem {
   id: string
@@ -159,6 +163,8 @@ export interface AppSettings {
   lyricsAlign: LyricsAlign
   /** Show the track number column in track lists. */
   showTrackNumbers: boolean
+  /** Show artwork thumbnails in song and playlist track lists. */
+  showTrackArtwork: boolean
   /** Rescan library folders automatically on launch. */
   scanOnStartup: boolean
   /** User-configurable keyboard bindings (action id -> key). */
@@ -167,6 +173,10 @@ export interface AppSettings {
   performanceMode: boolean
   /** Spin the artwork as a record in Now Playing instead of the album cover. */
   nowPlayingDisc: boolean
+  /** Shape of the album cover in Now Playing. */
+  coverShape: CoverShape
+  /** Gradient or solid accent fill for the bottom-bar progress track. */
+  progressStyle: ProgressStyle
   /** Show the playlists sidebar on the left when playlists exist. */
   showPlaylistsSidebar: boolean
   /** Queue row density. */

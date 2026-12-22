@@ -13,17 +13,26 @@ interface LyricsViewProps {
   revision?: number
   /** Keep the active lyric line centred as playback advances. */
   autoScroll?: boolean
+  /** Seek to a line's timestamp (in seconds from the start of the track). */
+  onSeek?: (seconds: number) => void
   /** Optional actions (find online, upload .lrc, timing) shown with the lyrics. */
   actions?: ReactNode
 }
 
 /** Synchronized lyrics rendered on the background - no chrome, no boxes. */
-export function LyricsView({ trackId, offset, revision = 0, autoScroll = true, actions }: LyricsViewProps) {
+export function LyricsView({
+  trackId,
+  offset,
+  revision = 0,
+  autoScroll = true,
+  onSeek,
+  actions
+}: LyricsViewProps) {
   const currentTime = usePlaybackTime()
   const [lyrics, setLyrics] = useState<Lyrics | null>(null)
   const [loading, setLoading] = useState(false)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
-  const lineRefs = useRef<(HTMLParagraphElement | null)[]>([])
+  const lineRefs = useRef<(HTMLButtonElement | null)[]>([])
   const lastLyricsRef = useRef<Lyrics | null>(null)
 
   useEffect(() => {
@@ -121,12 +130,19 @@ export function LyricsView({ trackId, offset, revision = 0, autoScroll = true, a
     <div className="lyrics-box">
       <div className="lyrics-lines" ref={scrollerRef}>
         {lyrics.lines.map((line, i) => (
-          <p
+          <button
             key={`${line.time}-${i}`}
+            type="button"
             ref={(el) => {
               lineRefs.current[i] = el
             }}
             className={`lyric-line ${i === activeIndex ? 'lyric-line--active' : i < activeIndex ? 'lyric-line--past' : ''}`}
+            title="Jump to this line"
+            onClick={() => {
+              if (line.time != null && onSeek) {
+                onSeek(Math.max(0, (line.time + offset) / 1000))
+              }
+            }}
           >
             {i === activeIndex && line.words ? (
               line.words.map((word, w) => (
@@ -142,7 +158,7 @@ export function LyricsView({ trackId, offset, revision = 0, autoScroll = true, a
             ) : (
               line.text || '\u00A0'
             )}
-          </p>
+          </button>
         ))}
       </div>
       {fab}

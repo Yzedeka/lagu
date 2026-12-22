@@ -15,6 +15,7 @@ interface NowPlayingProps {
   showLyrics: boolean
   /** Spin the artwork as a vinyl record; otherwise show a rounded album cover. */
   disc: boolean
+  coverShape: 'rounded' | 'circle'
   /** Ordered artwork colours used by the visualizer. */
   colors: string[]
   lyricsSlot: ReactNode
@@ -31,6 +32,7 @@ export function NowPlaying({
   visualizerBars,
   showLyrics,
   disc,
+  coverShape,
   colors,
   lyricsSlot,
   onOpenArtist,
@@ -79,7 +81,12 @@ export function NowPlaying({
                   </div>
                 </div>
               ) : (
-                <div className={`player-cover ${track ? '' : 'player-cover--idle'}`} {...playHandlers()}>
+                <div
+                  className={`player-cover ${track ? '' : 'player-cover--idle'} ${
+                    coverShape === 'circle' ? 'player-cover--circle' : ''
+                  }`}
+                  {...playHandlers()}
+                >
                   <AlbumArt trackId={track?.id} className="player-cover__art" iconSize={64} />
                 </div>
               )}

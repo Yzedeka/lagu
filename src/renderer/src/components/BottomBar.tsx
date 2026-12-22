@@ -140,48 +140,50 @@ export function BottomBar({
         </div>
       </div>
 
-      <div className="player-bar__volume">
-        <button
-          type="button"
-          className="player-bar__icon"
-          title={muted ? 'Unmute' : 'Mute'}
-          aria-label={muted ? 'Unmute' : 'Mute'}
-          onClick={onToggleMute}
-        >
-          {muted || volume === 0 ? <VolumeMuteIcon size={22} /> : <VolumeIcon size={22} />}
-        </button>
-        <Range
-          className="range--volume range--gradient player-bar__vol-range"
-          value={muted ? 0 : volume}
-          max={1}
-          onChange={(v) => {
-            if (muted && v > 0) onToggleMute()
-            onSetVolume(v)
-          }}
-          ariaLabel="Volume"
-        />
-      </div>
+      <div className="player-bar__right">
+        <div className="player-bar__volume">
+          <button
+            type="button"
+            className="player-bar__icon"
+            title={muted ? 'Unmute' : 'Mute'}
+            aria-label={muted ? 'Unmute' : 'Mute'}
+            onClick={onToggleMute}
+          >
+            {muted || volume === 0 ? <VolumeMuteIcon size={22} /> : <VolumeIcon size={22} />}
+          </button>
+          <Range
+            className="range--volume range--gradient player-bar__vol-range"
+            value={muted ? 0 : volume}
+            max={1}
+            onChange={(v) => {
+              if (muted && v > 0) onToggleMute()
+              onSetVolume(v)
+            }}
+            ariaLabel="Volume"
+          />
+        </div>
 
-      <div className="player-bar__actions">
-        <button
-          type="button"
-          className={`player-bar__icon ${queueOpen ? 'is-active' : ''}`}
-          title="Queue (Q)"
-          aria-label="Queue"
-          onClick={onToggleQueue}
-        >
-          <QueueIcon size={22} />
-        </button>
-        <button
-          type="button"
-          className={`player-bar__lyrics ${lyricsOpen ? 'is-active' : ''}`}
-          title={lyricsOpen ? 'Hide lyrics (L)' : 'Show lyrics (L)'}
-          aria-label={lyricsOpen ? 'Hide lyrics' : 'Show lyrics'}
-          onClick={onToggleLyrics}
-          disabled={!track}
-        >
-          <LyricsIcon size={22} />
-        </button>
+        <div className="player-bar__actions">
+          <button
+            type="button"
+            className={`player-bar__icon ${queueOpen ? 'is-active' : ''}`}
+            title="Queue (Q)"
+            aria-label="Queue"
+            onClick={onToggleQueue}
+          >
+            <QueueIcon size={22} />
+          </button>
+          <button
+            type="button"
+            className={`player-bar__lyrics ${lyricsOpen ? 'is-active' : ''}`}
+            title={lyricsOpen ? 'Hide lyrics (L)' : 'Show lyrics (L)'}
+            aria-label={lyricsOpen ? 'Hide lyrics' : 'Show lyrics'}
+            onClick={onToggleLyrics}
+            disabled={!track}
+          >
+            <LyricsIcon size={22} />
+          </button>
+        </div>
       </div>
     </footer>
   )

@@ -934,13 +934,30 @@ button,
 }
 
 .lyric-line {
+  display: block;
+  width: 100%;
   margin: 0;
   padding: 8px 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
   font-size: var(--lyrics-size, 16px);
   font-weight: 500;
+  line-height: inherit;
+  text-align: inherit;
   color: var(--text-faint);
   opacity: 0.5;
+  cursor: pointer;
   transition: color 0.25s var(--ease), transform 0.25s var(--ease), opacity 0.25s var(--ease);
+}
+
+.lyric-line:hover {
+  color: var(--text);
+  opacity: 0.78;
+}
+
+.lyric-line--active:hover {
+  opacity: 1;
 }
 
 .app--lyrics-left .lyrics-lines,

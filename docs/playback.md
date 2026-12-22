@@ -6,9 +6,10 @@ The Now Playing screen is the home view: press the brand mark in the top bar or
 use the keybind for Now Playing.
 
 - **Artwork** - by default the current track's album cover is shown as a
-  slightly rounded square. Enable **Settings -> Playback -> Vinyl disc in Now
-  Playing** to show it as a spinning vinyl record with subtle shading and fine
-  groove rings instead. The disc pauses when playback pauses.
+  slightly rounded square (or a circle under **Settings -> Customization ->
+  Album cover shape**). Use **Settings -> Customization -> Now Playing artwork**
+  to show it as a spinning vinyl record with subtle shading and fine groove
+  rings instead. The disc pauses when playback pauses.
 - Click the cover or disc to toggle play/pause.
 - The track title, `Artist - Album` subtitle and the artwork palette are shown
   below, with the audio visualizer at the bottom.
@@ -20,7 +21,7 @@ use the keybind for Now Playing.
   caps, **Mirror** (bars centred vertically) and **Dots** (columns of dots).
   Choose 28, 52 or 80 bars for a sparser or denser spectrum. It eases smoothly
   between frames while playing and rests in a quiet varied silhouette when
-  paused. Turn it off or change its style under Settings -> Panels.
+  paused. Turn it off or change its style under Settings -> Customization.
 
 ## Bottom bar
 
@@ -28,12 +29,12 @@ use the keybind for Now Playing.
   bar, tinted with the artwork accent colour (no circle button). The track
   title and artist follow beside it. The full title is shown whenever there is
   enough room; it is only ellipsized when space is tight.
-- **Timeline** - elapsed time, the thick gradient progress bar and total time
-  sit in the middle. The progress bar updates every animation frame while
-  playing so it moves smoothly, and is capped at a sensible width on large
-  windows.
-- **Transport** - shuffle, previous, next and repeat sit directly underneath the
-  progress bar.
+- **Timeline** - elapsed time, the thick progress bar and total time are centred
+  in the app bar, with shuffle, previous, next and repeat centred directly
+  underneath. The fill uses the artwork gradient, or a solid accent colour when
+  **Settings -> Customization -> Progress bar** is set to Solid. The progress
+  bar updates every animation frame while playing so it moves smoothly, and is
+  capped at a sensible width on large windows.
 - **Volume** - mute button and gradient volume slider on the right.
 - **Queue** and **Lyrics** buttons are at the far right.
 

@@ -420,12 +420,19 @@ export function App() {
         offset={player.currentTrack?.lyricsOffset ?? settings.lyricsOffset}
         revision={lyricsRevision}
         autoScroll={settings.lyricsAutoScroll}
+        onSeek={(seconds) => {
+          const total = player.duration || player.currentTrack?.duration || 0
+          player.seek(total > 0 ? Math.min(seconds, total) : seconds)
+        }}
         actions={lyricsActions}
       />
     ),
     [
+      player.seek,
+      player.duration,
       player.currentTrack?.id,
       player.currentTrack?.lyricsOffset,
+      player.currentTrack?.duration,
       settings.lyricsOffset,
       settings.lyricsAutoScroll,
       lyricsRevision,
@@ -546,6 +553,8 @@ export function App() {
     'app',
     'app--redesign',
     settings.showTrackNumbers ? '' : 'app--no-track-numbers',
+    settings.showTrackArtwork ? '' : 'app--no-track-art',
+    settings.progressStyle === 'solid' ? 'app--solid-progress' : '',
     settings.lyricsAlign === 'left' ? 'app--lyrics-left' : '',
     immersive ? 'app--immersive' : '',
     immersive && !barRevealed ? 'app--bar-hidden' : ''
@@ -597,6 +606,7 @@ export function App() {
               visualizerBars={settings.visualizerBars}
               showLyrics={lyricsOpen}
               disc={settings.nowPlayingDisc}
+              coverShape={settings.coverShape}
               colors={palette.colors}
               lyricsSlot={lyricsSlot}
               onOpenArtist={(name) => {

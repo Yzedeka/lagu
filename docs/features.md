@@ -22,8 +22,8 @@
   visualizer bar colours, timeline gradient and volume gradient.
 - **Audio visualizer** - a wide spectrum that reacts to the playing audio and
   settles into a calm silhouette when paused. Wave is the default; Bars, Round,
-  Mirror and Dots are available in Settings -> Panels, along with 28, 52 or 80
-  bars.
+  Mirror and Dots are available in Settings -> Customization, along with 28, 52
+  or 80 bars.
 - **Lyrics mode** - the lyrics button at the bottom right replaces the artwork
   with scrolling lyrics.
 - **Fullscreen** - the button at the bottom right (above the lyrics button)

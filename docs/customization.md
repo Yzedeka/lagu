@@ -2,10 +2,14 @@
 
 Open **Settings** with the gear button in the top-left (or `Ctrl + ,`).
 Settings is laid out like the rest of the app: centred category tabs, a centred
-title and search bar, and a single readable settings column. Everything is
-saved between sessions.
+title and search bar, and a single readable settings column with no divider
+lines between rows. Everything is saved between sessions.
 
 The search box filters settings across every category as you type.
+
+Tabs are ordered logically: **Appearance**, **Customization**, **Playback**,
+**Panels**, **Lyrics**, **Library**, **Artwork**, **Keybinds**, **Data** and
+**Help**.
 
 ## Appearance
 
@@ -16,9 +20,34 @@ The search box filters settings across every category as you type.
 | **Corner radius** | 0-8 px; changes the rounding of tiles, covers, queue/playlist rows, menus and modals |
 | **Density** | Comfortable or Compact - tightens grids, headers, toolbars, folder rows and settings spacing |
 | **Font** | Inter (bundled default), System UI, Serif, Monospace or Rounded |
+| **Interface zoom** | Zoom out/in or reset (also Ctrl +, Ctrl -, Ctrl 0) |
+
+## Customization
+
+| Setting | Options |
+| --- | --- |
+| **Now Playing artwork** | **Cover** (slightly rounded album cover) or **Vinyl disc** (spinning record) |
+| **Album cover shape** | **Rounded** or **Circle** |
+| **Audio visualizer** | Show or hide the spectrum visualizer in Now Playing |
+| **Visualizer style** | **Wave** (default, smooth filled curve), **Bars**, **Round**, **Mirror** or **Dots** |
+| **Visualizer bars** | Sparse (28), Normal (52) or Dense (80) |
+| **Track list artwork** | Show or hide artwork thumbnails in song and playlist track lists |
+| **Show track numbers** | Show or hide the number column in track lists |
+| **Progress bar** | **Gradient** (artwork colours stretched across the track) or **Solid** (accent colour) |
 | **Animations** | Turn transitions and animations on/off |
 | **Performance mode** | Strips animations, transitions, visualizer and spinning extras |
-| **Interface zoom** | Zoom out/in or reset (also Ctrl +, Ctrl -, Ctrl 0) |
+| **Fullscreen button** | Show or hide the fullscreen button at the bottom right |
+| **Auto-hide player bar in fullscreen** | Tuck the player bar away in fullscreen Now Playing until the pointer nears the bottom |
+
+## Playback
+
+| Setting | What it does |
+| --- | --- |
+| **8D audio** | Rotating spatial audio effect for local files |
+| **Crossfade** | Blend the end of a track into the next (0-20 s) |
+| **Seek step** | How far the left/right arrow keys jump (5, 10, 15 or 30 s) |
+| **Volume step** | How much the up/down arrow keys change volume (2%, 5% or 10%) |
+| **Scan on startup** | Incrementally rescan library folders on launch |
 
 ## Panels
 
@@ -28,22 +57,6 @@ The search box filters settings across every category as you type.
 | **Show playlists on the left** | Shows a playlists sidebar when you have playlists; off by default (`V`) |
 | **Queue style** | Normal or Compact rows |
 | **Queue width** | 210-560 px slider |
-| **Audio visualizer** | Shows/hides the spectrum visualizer in Now Playing |
-| **Visualizer style** | Wave (default), Bars, Round, Mirror or Dots |
-| **Visualizer bars** | Sparse (28), Normal (52) or Dense (80) |
-| **Fullscreen button** | Shows/hides the fullscreen button at the bottom right |
-| **Auto-hide player bar in fullscreen** | Tucks the player bar away in fullscreen Now Playing until the pointer nears the bottom |
-
-## Playback
-
-| Setting | What it does |
-| --- | --- |
-| **Vinyl disc in Now Playing** | Off: slightly rounded album cover. On: spinning vinyl record |
-| **8D audio** | Rotating spatial audio effect for local files |
-| **Crossfade** | Blend the end of a track into the next (0-20 s) |
-| **Seek step** | How far the left/right arrow keys jump (5, 10, 15 or 30 s) |
-| **Volume step** | How much the up/down arrow keys change volume (2%, 5% or 10%) |
-| **Scan on startup** | Incrementally rescan library folders on launch |
 
 ## Lyrics
 
@@ -55,10 +68,9 @@ The search box filters settings across every category as you type.
 
 ## Library
 
-- **Tracks** count and **Hidden items** with Restore.
-- **Show track numbers** in track lists.
 - **Default album sort** - Artist, Album name, Year, Recently added or Track count.
 - **Sort direction** - Ascending or Descending.
+- **Tracks** count and **Hidden items** with Restore.
 
 ## Artwork
 

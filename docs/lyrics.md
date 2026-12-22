@@ -51,8 +51,17 @@ highlighted progressively as playback reaches each word's timestamp.
 Only fully timestamped files are shown as synchronized; mixed or untagged files
 are displayed as plain lyrics instead of guessing.
 
+## Clicking a lyric line
+
+In lyrics mode, synchronized lyric lines are clickable. Clicking a line seeks
+the current track straight to the moment that line is sung (its timestamp plus
+the active timing offset). The clicked line becomes the active highlighted
+line, and the lyric column scrolls to keep it centred.
+
 ## Timing and text
 
+- **Auto-scroll** - Settings -> Lyrics -> Auto-scroll lyrics keeps the active
+  line centred; turn it off to read without the view moving.
 - **Global offset** - Settings -> Lyrics -> Timing offset (seconds). Positive
   values delay lyrics.
 - **Per-track offset** - Timing & options on the lyrics pencil; overrides the

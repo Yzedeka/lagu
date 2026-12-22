@@ -17,6 +17,7 @@ import {
   LibraryIcon,
   LyricsIcon,
   PaletteIcon,
+  SettingsIcon,
   ZoomInIcon,
   ZoomOutIcon
 } from '@renderer/icons'
@@ -41,6 +42,7 @@ interface SettingsViewProps {
 
 type CategoryId =
   | 'appearance'
+  | 'customization'
   | 'panels'
   | 'playback'
   | 'lyrics'
@@ -79,6 +81,7 @@ const ALBUM_SORTS: { id: AlbumSort; label: string }[] = [
 
 const CATEGORIES: { id: CategoryId; label: string; icon: typeof PaletteIcon }[] = [
   { id: 'appearance', label: 'Appearance', icon: PaletteIcon },
+  { id: 'customization', label: 'Customization', icon: SettingsIcon },
   { id: 'playback', label: 'Playback', icon: GraphicEqIcon },
   { id: 'panels', label: 'Panels', icon: AnimationIcon },
   { id: 'lyrics', label: 'Lyrics', icon: LyricsIcon },
@@ -284,25 +287,6 @@ export function SettingsView({
     ),
     row(
       'appearance',
-      'animations',
-      'Animations',
-      <Switch on={settings.animations} onChange={(animations) => update({ animations })} />,
-      'Transitions and view effects.',
-      'motion reduce'
-    ),
-    row(
-      'appearance',
-      'performance',
-      'Performance mode',
-      <Switch
-        on={settings.performanceMode}
-        onChange={(performanceMode) => update({ performanceMode })}
-      />,
-      'Disable every animation, transition and visual extra for the smoothest experience.',
-      'motion reduce speed low end'
-    ),
-    row(
-      'appearance',
       'zoom',
       'Interface zoom',
       <div className="swatches">
@@ -321,15 +305,157 @@ export function SettingsView({
       'scale size'
     ),
 
-    // --- Playback ---------------------------------------------------------
+    // --- Customization ----------------------------------------------------
     row(
-      'playback',
-      'now-disc',
-      'Vinyl disc in Now Playing',
-      <Switch on={settings.nowPlayingDisc} onChange={(nowPlayingDisc) => update({ nowPlayingDisc })} />,
-      'Spin the artwork as a record instead of showing the slightly rounded album cover.',
+      'customization',
+      'now-playing-art',
+      'Now Playing artwork',
+      <Segmented
+        value={settings.nowPlayingDisc ? 'disc' : 'cover'}
+        options={[
+          { id: 'cover', label: 'Cover' },
+          { id: 'disc', label: 'Vinyl disc' }
+        ]}
+        onChange={(mode) => update({ nowPlayingDisc: mode === 'disc' })}
+      />,
+      'Show a slightly rounded album cover or a spinning vinyl record.',
       'vinyl record disc spin cover artwork'
     ),
+    row(
+      'customization',
+      'cover-shape',
+      'Album cover shape',
+      <Segmented
+        value={settings.coverShape}
+        options={[
+          { id: 'rounded', label: 'Rounded' },
+          { id: 'circle', label: 'Circle' }
+        ]}
+        onChange={(coverShape) => update({ coverShape })}
+      />,
+      'Shape of the album cover on the Now Playing screen.',
+      'circle round square artwork'
+    ),
+    row(
+      'customization',
+      'visualizer',
+      'Audio visualizer',
+      <Switch on={settings.visualizer} onChange={(visualizer) => update({ visualizer })} />,
+      'React to the playing audio.'
+    ),
+    row(
+      'customization',
+      'visualizer-style',
+      'Visualizer style',
+      <Segmented
+        value={settings.visualizerStyle}
+        options={[
+          { id: 'bars', label: 'Bars' },
+          { id: 'round', label: 'Round' },
+          { id: 'mirror', label: 'Mirror' },
+          { id: 'dots', label: 'Dots' },
+          { id: 'wave', label: 'Wave' }
+        ]}
+        onChange={(visualizerStyle) => update({ visualizerStyle })}
+      />,
+      'Shape of the spectrum: Wave (default), Bars, Round pills, Mirror or Dots.',
+      'visualizer equalizer spectrum shape round bars dots wave mirror'
+    ),
+    row(
+      'customization',
+      'visualizer-bars',
+      'Visualizer bars',
+      <Segmented
+        value={settings.visualizerBars}
+        options={[
+          { id: 28, label: 'Sparse' },
+          { id: 52, label: 'Normal' },
+          { id: 80, label: 'Dense' }
+        ]}
+        onChange={(visualizerBars) => update({ visualizerBars })}
+      />,
+      'How many bars, dots or wave samples are drawn across the spectrum.',
+      'density count resolution samples'
+    ),
+    row(
+      'customization',
+      'track-artwork',
+      'Track list artwork',
+      <Switch
+        on={settings.showTrackArtwork}
+        onChange={(showTrackArtwork) => update({ showTrackArtwork })}
+      />,
+      'Show artwork thumbnails in song and playlist track lists.',
+      'cover thumbnails images'
+    ),
+    row(
+      'customization',
+      'track-numbers',
+      'Show track numbers',
+      <Switch
+        on={settings.showTrackNumbers}
+        onChange={(showTrackNumbers) => update({ showTrackNumbers })}
+      />,
+      'Show the number column in track lists.'
+    ),
+    row(
+      'customization',
+      'progress-style',
+      'Progress bar',
+      <Segmented
+        value={settings.progressStyle}
+        options={[
+          { id: 'gradient', label: 'Gradient' },
+          { id: 'solid', label: 'Solid' }
+        ]}
+        onChange={(progressStyle) => update({ progressStyle })}
+      />,
+      'Gradient stretches artwork colours across the track; Solid uses the accent colour.',
+      'timeline accent gradient colour'
+    ),
+    row(
+      'customization',
+      'animations',
+      'Animations',
+      <Switch on={settings.animations} onChange={(animations) => update({ animations })} />,
+      'Transitions and view effects.',
+      'motion reduce'
+    ),
+    row(
+      'customization',
+      'performance',
+      'Performance mode',
+      <Switch
+        on={settings.performanceMode}
+        onChange={(performanceMode) => update({ performanceMode })}
+      />,
+      'Disable every animation, transition and visual extra for the smoothest experience.',
+      'motion reduce speed low end'
+    ),
+    row(
+      'customization',
+      'fullscreen-button',
+      'Fullscreen button',
+      <Switch
+        on={settings.showFullscreenButton}
+        onChange={(showFullscreenButton) => update({ showFullscreenButton })}
+      />,
+      'Show the fullscreen button at the bottom right. Press F to toggle fullscreen at any time.',
+      'hide expand fullscreen'
+    ),
+    row(
+      'customization',
+      'fullscreen-auto-hide',
+      'Auto-hide player bar in fullscreen',
+      <Switch
+        on={settings.fullscreenAutoHide}
+        onChange={(fullscreenAutoHide) => update({ fullscreenAutoHide })}
+      />,
+      'Tuck the player bar away in fullscreen Now Playing until the pointer nears the bottom edge.',
+      'fullscreen immersive bar'
+    ),
+
+    // --- Playback ---------------------------------------------------------
     row(
       'playback',
       'eight-d',
@@ -452,70 +578,6 @@ export function SettingsView({
       `${Math.round(settings.queueWidth)}px`,
       'panel width resize'
     ),
-    row(
-      'panels',
-      'visualizer',
-      'Audio visualizer',
-      <Switch on={settings.visualizer} onChange={(visualizer) => update({ visualizer })} />,
-      'React to the playing audio.'
-    ),
-    row(
-      'panels',
-      'visualizer-style',
-      'Visualizer style',
-      <Segmented
-        value={settings.visualizerStyle}
-        options={[
-          { id: 'bars', label: 'Bars' },
-          { id: 'round', label: 'Round' },
-          { id: 'mirror', label: 'Mirror' },
-          { id: 'dots', label: 'Dots' },
-          { id: 'wave', label: 'Wave' }
-        ]}
-        onChange={(visualizerStyle) => update({ visualizerStyle })}
-      />,
-      'Shape of the spectrum: Wave (default), Bars, Round pills, Mirror or Dots.',
-      'visualizer equalizer spectrum shape round bars dots wave mirror'
-    ),
-    row(
-      'panels',
-      'visualizer-bars',
-      'Visualizer bars',
-      <Segmented
-        value={settings.visualizerBars}
-        options={[
-          { id: 28, label: 'Sparse' },
-          { id: 52, label: 'Normal' },
-          { id: 80, label: 'Dense' }
-        ]}
-        onChange={(visualizerBars) => update({ visualizerBars })}
-      />,
-      'How many bars, dots or wave samples are drawn across the spectrum.',
-      'density count resolution samples'
-    ),
-    row(
-      'panels',
-      'fullscreen-button',
-      'Fullscreen button',
-      <Switch
-        on={settings.showFullscreenButton}
-        onChange={(showFullscreenButton) => update({ showFullscreenButton })}
-      />,
-      'Show the fullscreen button at the bottom right. Press F to toggle fullscreen at any time.',
-      'hide expand fullscreen'
-    ),
-    row(
-      'panels',
-      'fullscreen-auto-hide',
-      'Auto-hide player bar in fullscreen',
-      <Switch
-        on={settings.fullscreenAutoHide}
-        onChange={(fullscreenAutoHide) => update({ fullscreenAutoHide })}
-      />,
-      'Tuck the player bar away in fullscreen Now Playing until the pointer nears the bottom edge.',
-      'fullscreen immersive bar'
-    ),
-
     // --- Lyrics -----------------------------------------------------------
     row(
       'lyrics',
@@ -603,16 +665,6 @@ export function SettingsView({
     ),
 
     // --- Library ----------------------------------------------------------
-    row(
-      'library',
-      'track-numbers',
-      'Show track numbers',
-      <Switch
-        on={settings.showTrackNumbers}
-        onChange={(showTrackNumbers) => update({ showTrackNumbers })}
-      />,
-      'Show the number column in track lists.'
-    ),
     row(
       'library',
       'album-sort',

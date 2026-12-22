@@ -682,7 +682,8 @@
 .player-bar {
   flex: 0 0 auto;
   height: var(--player-bar-h);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(1000px, 52%)) minmax(0, 1fr);
   align-items: center;
   gap: clamp(10px, 1.3vw, 20px);
   padding: 0 22px;
@@ -733,8 +734,17 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  flex: 0 1 auto;
-  max-width: 36%;
+  width: 100%;
+  max-width: none;
+}
+
+.player-bar__right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(10px, 1.3vw, 20px);
+  min-width: 0;
+  width: 100%;
 }
 
 .player-bar__art {
@@ -780,10 +790,8 @@
 }
 
 .player-bar__center {
-  flex: 1 1 0;
-  max-width: 1000px;
-  margin: 0 auto;
-  min-width: 170px;
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -950,6 +958,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  justify-content: safe center;
   gap: 6px;
   min-width: 0;
   overflow-x: auto;
@@ -1742,6 +1751,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  justify-content: safe center;
   gap: 4px;
   min-width: 0;
   overflow-x: auto;
@@ -2399,6 +2409,23 @@
   transition: transform 0.2s var(--ease);
 }
 
+.app--no-track-art .track-art {
+  display: none;
+}
+
+.app--solid-progress .player-bar__timeline .range-fill {
+  background-image: none !important;
+  background-color: var(--accent);
+}
+
+.player-cover--circle {
+  border-radius: 50%;
+}
+
+.player-cover--circle .player-cover__art {
+  border-radius: 50%;
+}
+
 .app--redesign .album-tile:hover {
   transform: translateY(-2px);
 }
@@ -2435,6 +2462,62 @@
   }
 }
 
+/* Short windows: let detail pages scroll instead of squeezing the track list out. */
+@media (max-height: 540px) {
+  .app--redesign .browse__body {
+    overflow-y: auto;
+  }
+
+  .app--redesign .profile {
+    flex: 0 0 auto;
+  }
+
+  .app--redesign .profile__hero {
+    gap: 16px;
+    padding: 10px 16px 8px;
+  }
+
+  .app--redesign .profile__art,
+  .app--redesign .playlist-art-edit .profile__art {
+    width: 112px;
+    height: 112px;
+  }
+
+  .app--redesign .profile__name {
+    font-size: 24px;
+  }
+
+  .app--redesign .profile__actions {
+    margin-top: 6px;
+  }
+
+  .app--redesign .profile__bio {
+    margin-top: 6px;
+  }
+
+  .app--redesign .profile__toolbar {
+    padding: 4px 16px 8px;
+  }
+
+  .app--redesign .profile__body {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+
+  .app--redesign .profile__body .vlist {
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow-y: visible;
+  }
+
+  .app--redesign .profile .album-grid {
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow-y: visible;
+    padding: 8px 16px 24px;
+  }
+}
+
 /* Responsive --------------------------------------------------------- */
 @media (max-width: 1050px) {
   .player-bar__vol-range {
@@ -2443,10 +2526,6 @@
 }
 
 @media (max-width: 900px) {
-  .player-bar__now {
-    max-width: 34%;
-  }
-
   .player-visualizer {
     width: calc(100% - 120px);
   }
@@ -2461,9 +2540,8 @@
     display: none;
   }
 
-  .player-bar__now {
-    flex: 0 0 auto;
-    max-width: none;
+  .player-bar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 46%) minmax(0, 1fr);
   }
 
   .global-search.is-open .global-search__pill {
@@ -2515,6 +2593,10 @@
 
   .player-bar__now {
     display: none;
+  }
+
+  .player-bar__right {
+    gap: 4px;
   }
 
   .player-bar__center {
