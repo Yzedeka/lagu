@@ -18,11 +18,6 @@ export interface Track {
   genre: string[]
   /** Duration in seconds, when known. */
   duration?: number
-  codec?: string
-  bitrate?: number
-  sampleRate?: number
-  channels?: number
-  lossless?: boolean
   /** True when embedded artwork was found and cached. */
   hasArtwork: boolean
   /** Cached artwork file name (relative to the artwork cache dir). */
@@ -30,7 +25,7 @@ export interface Track {
   artworkMime?: string
   /** Effective per-track lyrics offset in ms (from a user override), if any. */
   lyricsOffset?: number
-  /** Library folder that produced this track (empty for URL tracks). */
+  /** Library folder that produced this track (empty for loose files opened from the OS). */
   folder: string
   addedAt: number
   /** File modification time (ms) and size when the tags were last read; lets rescans skip unchanged files. */
@@ -238,27 +233,7 @@ export interface Lyrics {
   plain?: string
 }
 
-export interface LibraryState {
-  folders: LibraryFolder[]
-  tracks: Track[]
-  scanning: boolean
-}
-
-/** Events pushed from main -> renderer. */
-export interface LibraryEvents {
-  'library:progress': ScanProgress
-  'library:batch': { tracks: Track[]; unsupported: UnsupportedFile[] }
-  'library:done': { total: number; unsupported: UnsupportedFile[]; errors: ScanError[] }
-}
-
-export interface AppStateSnapshot {
-  folders: LibraryFolder[]
-  tracks: Track[]
-  settings: AppSettings
-  queue: QueueState
-}
-
-export type UpdatePhase =
+type UpdatePhase =
   | 'idle'
   | 'checking'
   | 'available'

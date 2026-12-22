@@ -54,24 +54,6 @@ export const PauseIcon = ({ size = 18, className, style }: IconProps) => (
   </svg>
 )
 
-/** Three dots for overflow menus (custom SVG). */
-export const MoreIcon = ({ size = 18, className, style }: IconProps) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    className={className}
-    style={style}
-    fill="currentColor"
-    aria-hidden
-  >
-    <circle cx="5.5" cy="12" r="2" />
-    <circle cx="12" cy="12" r="2" />
-    <circle cx="18.5" cy="12" r="2" />
-  </svg>
-)
-
-export const StopIcon = (p: IconProps) => <Icon name="stop" filled {...p} />
 export const PrevIcon = (p: IconProps) => <Icon name="skip_previous" filled {...p} />
 export const NextIcon = (p: IconProps) => <Icon name="skip_next" filled {...p} />
 export const ShuffleIcon = (p: IconProps) => <Icon name="shuffle" {...p} />
@@ -81,7 +63,6 @@ export const QueueIcon = (p: IconProps) => <Icon name="queue_music" {...p} />
 export const PlaylistIcon = (p: IconProps) => <Icon name="playlist_play" {...p} />
 export const GraphicEqIcon = (p: IconProps) => <Icon name="graphic_eq" {...p} />
 export const AnimationIcon = (p: IconProps) => <Icon name="animation" {...p} />
-export const MotionIcon = (p: IconProps) => <Icon name="motion_photos_on" {...p} />
 
 // --- Volume ---------------------------------------------------------------
 export const VolumeIcon = (p: IconProps) => <Icon name="volume_up" {...p} />
@@ -89,17 +70,12 @@ export const VolumeMuteIcon = (p: IconProps) => <Icon name="volume_off" {...p} /
 
 // --- Navigation -----------------------------------------------------------
 export const LibraryIcon = (p: IconProps) => <Icon name="library_music" {...p} />
-export const LibraryMusicIcon = (p: IconProps) => <Icon name="library_music" {...p} />
 export const DiscIcon = (p: IconProps) => <Icon name="album" {...p} />
-export const AlbumIcon = (p: IconProps) => <Icon name="album" {...p} />
 export const ArtistIcon = (p: IconProps) => <Icon name="person" {...p} />
 export const FolderIcon = (p: IconProps) => <Icon name="folder" {...p} />
-export const CreateFolderIcon = (p: IconProps) => <Icon name="create_new_folder" {...p} />
 export const SettingsIcon = (p: IconProps) => <Icon name="settings" {...p} />
-export const SidebarIcon = (p: IconProps) => <Icon name="view_sidebar" {...p} />
 export const LayersIcon = (p: IconProps) => <Icon name="layers" {...p} />
 export const ChevronLeftIcon = (p: IconProps) => <Icon name="chevron_left" {...p} />
-export const SwapVertIcon = (p: IconProps) => <Icon name="swap_vert" {...p} />
 
 // --- Actions --------------------------------------------------------------
 export const PlusIcon = (p: IconProps) => <Icon name="add" {...p} />
@@ -112,11 +88,8 @@ export const RefreshIcon = (p: IconProps) => <Icon name="refresh" {...p} />
 export const SearchIcon = (p: IconProps) => <Icon name="search" {...p} />
 export const SortIcon = (p: IconProps) => <Icon name="sort" {...p} />
 export const PinIcon = (p: IconProps) => <Icon name="push_pin" {...p} />
-export const GripIcon = (p: IconProps) => <Icon name="drag_indicator" {...p} />
-export const LinkIcon = (p: IconProps) => <Icon name="link" {...p} />
 export const ImageIcon = (p: IconProps) => <Icon name="image" {...p} />
 export const CloudDownloadIcon = (p: IconProps) => <Icon name="cloud_download" {...p} />
-export const WifiIcon = (p: IconProps) => <Icon name="wifi" {...p} />
 export const WarningIcon = (p: IconProps) => <Icon name="warning" {...p} />
 
 // --- Interface ------------------------------------------------------------
@@ -129,8 +102,6 @@ export const ZoomInIcon = (p: IconProps) => <Icon name="zoom_in" {...p} />
 export const ZoomOutIcon = (p: IconProps) => <Icon name="zoom_out" {...p} />
 export const GridIcon = (p: IconProps) => <Icon name="grid_view" {...p} />
 export const ListIcon = (p: IconProps) => <Icon name="view_list" {...p} />
-export const ChevronDownIcon = (p: IconProps) => <Icon name="expand_more" {...p} />
-export const AddUrlIcon = (p: IconProps) => <Icon name="add_link" {...p} />
 
 // --- Lyrics ---------------------------------------------------------------
 export const LyricsIcon = (p: IconProps) => <Icon name="lyrics" {...p} />

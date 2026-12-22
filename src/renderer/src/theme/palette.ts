@@ -1,5 +1,9 @@
 import type { AccentMode, Density, ThemeMode } from '@shared/types'
-import { extractPaletteCore, paletteFromColorCore } from '@renderer/wasm/laguCore'
+import {
+  extractPaletteCore,
+  paletteFromColorCore,
+  visualizerColorsCore
+} from '@renderer/wasm/laguCore'
 
 export interface Palette {
   /** Primary accent, ready to use as a CSS color. */
@@ -16,8 +20,13 @@ export interface Palette {
   colors: string[]
 }
 
-export function paletteFromColor(hex: string, isLight: boolean): Palette {
+function paletteFromColor(hex: string, isLight: boolean): Palette {
   return paletteFromColorCore(hex, isLight) as Palette
+}
+
+/** Precompute the visualizer's `rgb(...)` bar colours from the palette stops. */
+export function visualizerColors(colors: string[], count: number): string[] {
+  return visualizerColorsCore(colors, count)
 }
 
 export function isLightTheme(theme: ThemeMode): boolean {
@@ -60,14 +69,14 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
 }
 
 /** Fallback accents per theme, used when artwork is missing or extraction fails. */
-export const FALLBACK_ACCENTS: Record<ThemeMode, string> = {
+const FALLBACK_ACCENTS: Record<ThemeMode, string> = {
   dark: '#7d97b8',
   light: '#3f6ea5',
   grey: '#3f6ea5',
   black: '#7d97b8'
 }
 
-export interface ApplyThemeOptions {
+interface ApplyThemeOptions {
   theme: ThemeMode
   radius: number
   fontFamily: string

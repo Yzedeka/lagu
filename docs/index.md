@@ -47,6 +47,7 @@ tool for people who keep their music on disk.
 | [Keyboard Shortcuts](shortcuts.md) | Every shortcut in one table |
 | [Data & Storage](data-and-storage.md) | The `~/Lagu` folder and its files |
 | [Architecture](architecture.md) | How the app and Rust/WASM core fit together |
+| [Maintenance Notes](maintenance.md) | Rust migrations, cleanup and verification notes |
 | [Building & Packaging](building-and-packaging.md) | Desktop builds and Flatpak |
 | [Limitations](limitations.md) | Formats, platform notes and scope |
 

@@ -10,6 +10,7 @@ import dataMd from '../../../docs/data-and-storage.md?raw'
 import architectureMd from '../../../docs/architecture.md?raw'
 import buildingMd from '../../../docs/building-and-packaging.md?raw'
 import limitationsMd from '../../../docs/limitations.md?raw'
+import maintenanceMd from '../../../docs/maintenance.md?raw'
 
 export interface Doc {
   slug: string
@@ -90,6 +91,12 @@ export const DOCS: Doc[] = [
     title: 'Limitations',
     summary: 'Formats and platform notes.',
     markdown: limitationsMd
+  },
+  {
+    slug: 'maintenance',
+    title: 'Maintenance Notes',
+    summary: 'Rust migrations, cleanup and verification notes.',
+    markdown: maintenanceMd
   }
 ]
 

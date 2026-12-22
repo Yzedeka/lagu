@@ -258,10 +258,21 @@ export class Store {
   private async load(): Promise<void> {
     const base = emptyState()
     const parsed = await readJsonSafe<Partial<PersistedState>>(this.statePath)
-    const loadedSettings = { ...base.settings, ...(parsed?.settings ?? {}) }
+    const parsedSettings = parsed?.settings as
+      | (Partial<AppSettings> & Record<string, unknown>)
+      | undefined
+    const loadedSettings: AppSettings = { ...base.settings }
+    if (parsedSettings) {
+      const target = loadedSettings as unknown as Record<string, unknown>
+      for (const key of Object.keys(base.settings)) {
+        if (key === 'keybindings') continue
+        const value = parsedSettings[key]
+        if (value !== undefined) target[key] = value
+      }
+    }
     loadedSettings.keybindings = {
       ...DEFAULT_KEYBINDINGS,
-      ...(parsed?.settings?.keybindings ?? {})
+      ...(parsedSettings?.keybindings ?? {})
     }
     this.state = parsed
       ? {

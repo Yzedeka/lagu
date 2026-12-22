@@ -3,7 +3,7 @@ import type { Playlist } from '@shared/types'
 
 const api = window.lagu
 
-export interface PlaylistsModel {
+interface PlaylistsModel {
   playlists: Playlist[]
   create: (name: string, trackIds?: string[]) => Playlist
   rename: (id: string, name: string) => void

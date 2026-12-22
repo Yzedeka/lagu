@@ -14,7 +14,7 @@ import { resetPlaybackTime } from '@renderer/state/usePlaybackTime'
 
 const api = window.lagu
 
-export interface PlayerModel {
+interface PlayerModel {
   queue: QueueState
   currentTrack: Track | null
   playing: boolean

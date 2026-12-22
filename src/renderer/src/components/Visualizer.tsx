@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { engine } from '@renderer/player/engine'
+import { visualizerColors } from '@renderer/theme/palette'
 
 const BAR_COUNT = 52
 
@@ -9,49 +10,14 @@ interface VisualizerProps {
   colors: string[]
 }
 
-interface Rgb {
-  r: number
-  g: number
-  b: number
-}
-
-function parseHex(hex: string): Rgb | null {
-  const clean = hex.replace('#', '').trim()
-  if (clean.length !== 3 && clean.length !== 6 && clean.length !== 8) return null
-  const full =
-    clean.length === 3
-      ? clean
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : clean.slice(0, 6)
-  const value = Number.parseInt(full, 16)
-  if (!Number.isFinite(value)) return null
-  return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 }
-}
-
-/** Sample a multi-stop gradient at `t` (0..1). */
-function sampleGradient(stops: Rgb[], t: number): string {
-  if (stops.length === 0) return 'rgb(125, 151, 184)'
-  if (stops.length === 1) return `rgb(${stops[0].r}, ${stops[0].g}, ${stops[0].b})`
-  const scaled = Math.min(1, Math.max(0, t)) * (stops.length - 1)
-  const index = Math.min(stops.length - 2, Math.floor(scaled))
-  const local = scaled - index
-  const a = stops[index]
-  const b = stops[index + 1]
-  const r = Math.round(a.r + (b.r - a.r) * local)
-  const g = Math.round(a.g + (b.g - a.g) * local)
-  const bl = Math.round(a.b + (b.b - a.b) * local)
-  return `rgb(${r}, ${g}, ${bl})`
-}
-
 /**
  * Wide spectrum visualizer. Bars are coloured by the artwork palette and grow
- * from the baseline; when no audio analyser is available (streams, idle) they
+ * from the baseline; when no audio analyser is available (paused or idle) they
  * settle into a quiet resting shape.
  */
 export function Visualizer({ playing, colors }: VisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const barColors = useMemo(() => visualizerColors(colors, BAR_COUNT), [colors])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -75,10 +41,6 @@ export function Visualizer({ playing, colors }: VisualizerProps) {
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(canvas)
-
-    const palette = colors
-      .map(parseHex)
-      .filter((color): color is Rgb => color !== null)
 
     const analyser = engine.analyser
     const bins = analyser ? analyser.frequencyBinCount : 0
@@ -135,7 +97,7 @@ export function Visualizer({ playing, colors }: VisualizerProps) {
         const barHeight = Math.max(3, level * height)
         const x = i * (barWidth + gap)
         const y = height - barHeight
-        ctx.fillStyle = sampleGradient(palette, i / (BAR_COUNT - 1))
+        ctx.fillStyle = barColors[i] ?? 'rgb(125, 151, 184)'
         ctx.beginPath()
         if (typeof ctx.roundRect === 'function') {
           ctx.roundRect(x, y, barWidth, barHeight, radius)
@@ -151,7 +113,7 @@ export function Visualizer({ playing, colors }: VisualizerProps) {
       cancelAnimationFrame(raf)
       observer.disconnect()
     }
-  }, [playing, colors])
+  }, [playing, barColors])
 
   return <canvas ref={canvasRef} className="visualizer" aria-hidden />
 }

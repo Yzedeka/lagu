@@ -88,6 +88,7 @@ npm install
 npm run dev          # start the app from source
 npm run build        # bundle main, preload and renderer into out/
 npm run typecheck    # TypeScript checks for node and web
+npm test             # WASM smoke tests
 npm start            # preview the built bundle
 npm run build:wasm   # rebuild the Rust/WASM core (requires wasm32-unknown-unknown)
 ```

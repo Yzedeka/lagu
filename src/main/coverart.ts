@@ -6,13 +6,13 @@
  * only accept a confident match - a wrong cover is worse than no cover.
  */
 
-export interface CoverQuery {
+interface CoverQuery {
   artist?: string
   album?: string
   title?: string
 }
 
-export interface CoverResult {
+interface CoverResult {
   url: string
   provider: 'itunes' | 'deezer'
   id: string

@@ -15,7 +15,7 @@ import { mapPool, walkFiles } from './scanner'
 import { mediaUrlFor } from '@shared/media'
 import { downloadCover, searchArtistImage, searchCover } from './coverart'
 
-export interface LibraryListeners {
+interface LibraryListeners {
   progress: (p: ScanProgress) => void
   batch: (b: LibraryBatch) => void
   done: (d: LibraryDone) => void
@@ -363,7 +363,8 @@ export class LibraryService {
   }
 
   /** Remove all user edits for the given tracks. */
-  clearMetadata(trackIds: string[]): Track[] {    for (const id of trackIds) {
+  clearMetadata(trackIds: string[]): Track[] {
+    for (const id of trackIds) {
       const base = this.baseTracks.get(id)
       if (!base) continue
       this.store.clearOverride(id)

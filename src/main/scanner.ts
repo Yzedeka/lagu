@@ -1,7 +1,7 @@
 import { promises as fs, type Dirent } from 'node:fs'
 import path from 'node:path'
 
-export interface WalkEntry {
+interface WalkEntry {
   path: string
   size: number
 }

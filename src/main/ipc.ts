@@ -126,8 +126,6 @@ export function registerIpc(
     return library.artistImageUrl(typeof name === 'string' ? name : '')
   })
 
-  ipcMain.handle(IPC.pinsGet, () => library.getPinned())
-
   ipcMain.handle(IPC.updateStatus, () => getUpdateStatus())
 
   ipcMain.handle(IPC.updateInstall, () => {
@@ -239,10 +237,10 @@ export function registerIpc(
     return 0
   })
 
-  ipcMain.handle(IPC.windowFullscreen, (_e, value: boolean) => {
+  ipcMain.handle(IPC.windowFullscreen, () => {
     const win = getWindow()
     if (!win) return false
-    const next = typeof value === 'boolean' ? value : !win.isFullScreen()
+    const next = !win.isFullScreen()
     win.setFullScreen(next)
     return next
   })

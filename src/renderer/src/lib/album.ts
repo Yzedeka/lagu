@@ -19,7 +19,7 @@ export interface ArtistGroup {
   trackCount: number
 }
 
-export interface FolderGroup {
+interface FolderGroup {
   path: string
   trackCount: number
   duration: number
@@ -50,7 +50,6 @@ const SORT_CODES: Record<AlbumSort, number> = {
 
 function coreTrack(track: Track): string {
   return [
-    encodeField(track.id),
     encodeField(track.locator),
     encodeField(track.title),
     encodeField(track.album),
@@ -82,7 +81,7 @@ function rehydrateAlbum(raw: CoreAlbum, tracks: Track[]): Album {
 }
 
 /** Album key from a single track's tags. */
-export function albumKeyOf(track: Track): string {
+function albumKeyOf(track: Track): string {
   const line = coreTrack(track)
   return withInput(line, (ptr, len) => JSON.parse(decodeOutput(wasmCore.album_key_of(ptr, len))))
 }

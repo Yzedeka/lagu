@@ -17,6 +17,7 @@
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "test": "node scripts/test-wasm.mjs",
     "icons:subset": "python3 scripts/subset-icons.py",
     "build:wasm": "node scripts/build-wasm.mjs",
     "dist": "electron-vite build && electron-builder",

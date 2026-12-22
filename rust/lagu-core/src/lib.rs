@@ -5,13 +5,20 @@ use json::{
     json_f64, json_opt_i64, json_string, json_string_array, json_usize_array, pct_decode,
     split_encoded_lines,
 };
+use std::cell::UnsafeCell;
 use std::collections::{HashMap, HashSet};
 
-static mut OUT: Vec<u8> = Vec::new();
+/// Single-threaded WASM output buffer. `UnsafeCell` keeps reads/writes explicit
+/// without mutable-static references.
+struct Output(UnsafeCell<Vec<u8>>);
+unsafe impl Sync for Output {}
+
+static OUT: Output = Output(UnsafeCell::new(Vec::new()));
 
 unsafe fn set_out(text: String) -> *const u8 {
-    OUT = text.into_bytes();
-    OUT.as_ptr()
+    let out = &mut *OUT.0.get();
+    *out = text.into_bytes();
+    out.as_ptr()
 }
 
 /// Reserve `len` bytes inside the WASM heap for JS to write a value into.
@@ -33,12 +40,12 @@ pub unsafe extern "C" fn dealloc(ptr: *mut u8, len: usize) {
 
 #[no_mangle]
 pub extern "C" fn out_len() -> usize {
-    unsafe { OUT.len() }
+    unsafe { (*OUT.0.get()).len() }
 }
 
 #[no_mangle]
 pub extern "C" fn out_ptr() -> *const u8 {
-    unsafe { OUT.as_ptr() }
+    unsafe { (*OUT.0.get()).as_ptr() }
 }
 
 unsafe fn input<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
@@ -54,7 +61,6 @@ unsafe fn input<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
 // ---------------------------------------------------------------------------
 
 struct CoreTrack {
-    id: String,
     locator: String,
     title: String,
     album: String,
@@ -96,22 +102,21 @@ fn parse_opt_f64(value: &str) -> Option<f64> {
 
 fn parse_track_line(line: &[u8]) -> Option<CoreTrack> {
     let parts: Vec<&[u8]> = line.split(|&b| b == b'\t').collect();
-    if parts.len() < 12 {
+    if parts.len() < 11 {
         return None;
     }
     Some(CoreTrack {
-        id: pct_decode(parts[0]),
-        locator: pct_decode(parts[1]),
-        title: pct_decode(parts[2]),
-        album: pct_decode(parts[3]),
-        album_artist: pct_decode(parts[4]),
-        artist: pct_decode(parts[5]),
-        track_no: parse_opt_i64(&pct_decode(parts[6])),
-        disc_no: parse_opt_i64(&pct_decode(parts[7])),
-        year: parse_opt_i64(&pct_decode(parts[8])),
-        duration: parse_opt_f64(&pct_decode(parts[9])),
-        added_at: pct_decode(parts[10]).parse::<f64>().unwrap_or(0.0),
-        folder: pct_decode(parts[11]),
+        locator: pct_decode(parts[0]),
+        title: pct_decode(parts[1]),
+        album: pct_decode(parts[2]),
+        album_artist: pct_decode(parts[3]),
+        artist: pct_decode(parts[4]),
+        track_no: parse_opt_i64(&pct_decode(parts[5])),
+        disc_no: parse_opt_i64(&pct_decode(parts[6])),
+        year: parse_opt_i64(&pct_decode(parts[7])),
+        duration: parse_opt_f64(&pct_decode(parts[8])),
+        added_at: pct_decode(parts[9]).parse::<f64>().unwrap_or(0.0),
+        folder: pct_decode(parts[10]),
     })
 }
 
@@ -679,13 +684,25 @@ pub unsafe extern "C" fn extract_palette(
     )))
 }
 
+#[no_mangle]
+pub unsafe extern "C" fn visualizer_colors(
+    ptr: *const u8,
+    len: usize,
+    count: u32,
+) -> *const u8 {
+    let stops = split_encoded_lines(input(ptr, len));
+    set_out(json_string_array(&palette::gradient_colors(
+        &stops,
+        count as usize,
+    )))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn track(title: &str, artist: &str, album: &str, folder: &str) -> CoreTrack {
         CoreTrack {
-            id: format!("{}/{}.mp3", folder, title),
             locator: format!("{}/{}.mp3", folder, title),
             title: title.to_string(),
             album: album.to_string(),

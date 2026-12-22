@@ -1,18 +1,16 @@
 import type { Track } from '@shared/types'
 import { playableUrl } from '@shared/media'
 
-export type EngineEvent = 'play' | 'pause' | 'time' | 'duration' | 'ended' | 'error' | 'loaded'
+type EngineEvent = 'play' | 'pause' | 'time' | 'duration' | 'ended' | 'error' | 'loaded'
 
 /**
  * Wraps playback with two local-file audio elements so tracks can crossfade.
  *
- * Local files run through the Web Audio graph (each element → gain → master →
+ * Local files run through the Web Audio graph (each element -> gain -> master ->
  * destination + analyser), which is what makes a sample-accurate crossfade
- * possible. Remote streams stay on the native output path - routing a
- * cross-origin stream through Web Audio would silence it - so streams never
- * crossfade and simply report no analyser data.
+ * possible.
  */
-export class PlayerEngine {
+class PlayerEngine {
   private readonly fileEls: [HTMLAudioElement, HTMLAudioElement]
   private ctx: AudioContext | null = null
   private master: GainNode | null = null

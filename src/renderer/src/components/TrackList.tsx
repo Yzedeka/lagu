@@ -4,7 +4,7 @@ import { ImageIcon, PlusIcon, QueueIcon } from '@renderer/icons'
 import { VirtualList } from './VirtualList'
 import { formatTime } from '@renderer/lib/format'
 
-export const TRACK_ROW_HEIGHT = 44
+const TRACK_ROW_HEIGHT = 44
 
 function PlayingBars() {
   return (

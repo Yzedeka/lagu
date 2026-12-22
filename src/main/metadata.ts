@@ -218,11 +218,6 @@ export async function readTrack(filePath: string, folder: string, store: Store):
     base.year = common.year ?? undefined
     base.genre = (common.genre ?? []).map(clean).filter(Boolean)
     base.duration = format.duration ?? undefined
-    base.codec = format.codec ?? format.container ?? undefined
-    base.bitrate = format.bitrate ?? undefined
-    base.sampleRate = format.sampleRate ?? undefined
-    base.channels = format.numberOfChannels ?? undefined
-    base.lossless = format.lossless ?? undefined
 
     const picture = common.picture?.[0]
     if (picture && picture.data && picture.data.length > 0) {

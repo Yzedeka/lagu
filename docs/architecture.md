@@ -58,13 +58,16 @@ The renderer's pure data logic lives in `rust/lagu-core` and is compiled to
   album/artist/folder construction and album sorting.
 - **Queue module** - current/next/previous indices, shuffle (xorshift seeded from
   JS), unshuffle and item reordering.
-- **Palette module** - colour-space math, accessible accent palette building and
-  the 48x48 artwork pixel-histogram palette extractor.
+- **Palette module** - colour-space math, accessible accent palette building, the
+  48x48 artwork pixel-histogram palette extractor and visualizer gradient
+  sampling.
 
 A tiny hand-written JSON/percent-encoded boundary avoids pulling in serde or
 proc-macros. The TS wrappers in `lib/album.ts`, `player/queue.ts` and
-`theme/palette.ts` keep the same exported API so components and hooks are
-unchanged.
+`theme/palette.ts` keep a small typed API over the core. `theme/palette.ts`
+exposes `visualizerColors()` so the canvas visualizer precomputes its bar
+colours from the artwork palette in Rust instead of rebuilding colour strings
+on every animation frame.
 
 `wasm/laguCore.ts` inlines the `.wasm` as a base64 data URL (through a small
 Vite plugin) and instantiates it with top-level await, so dependent modules only

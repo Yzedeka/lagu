@@ -8,7 +8,7 @@ const api = window.lagu
 /** Scan batches arriving within this window are merged into one re-sort. */
 const BATCH_FLUSH_MS = 250
 
-export interface LibraryModel {
+interface LibraryModel {
   tracks: Track[]
   byId: Map<string, Track>
   folders: LibraryFolder[]

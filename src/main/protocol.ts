@@ -2,9 +2,7 @@ import { protocol } from 'electron'
 import { promises as fs, createReadStream } from 'node:fs'
 import { Readable } from 'node:stream'
 import path from 'node:path'
-import { MEDIA_SCHEME, mediaUrlFor } from '@shared/media'
-
-export { MEDIA_SCHEME, mediaUrlFor }
+import { MEDIA_SCHEME } from '@shared/media'
 
 /** Must run before `app.whenReady()` to make the scheme fetchable + CORS-clean. */
 export function registerMediaScheme(): void {

@@ -33,7 +33,6 @@ export const IPC = {
   artworkFetch: 'artwork:fetch',
   artworkFetchMissing: 'artwork:fetch-missing',
   artworkArtistImage: 'artwork:artist-image',
-  pinsGet: 'pins:get',
   pinsSet: 'pins:set',
   playlistsGet: 'playlists:get',
   playlistsSet: 'playlists:set',
@@ -138,7 +137,6 @@ export interface LaguApi {
     clearCache(): Promise<number>
   }
   pins: {
-    get(): Promise<PinnedItem[]>
     set(pinned: PinnedItem[]): Promise<PinnedItem[]>
   }
   playlists: {
@@ -180,7 +178,6 @@ export interface LaguApi {
     zoom(delta: number): Promise<number>
     resetZoom(): Promise<number>
     toggleFullscreen(): Promise<boolean>
-    setFullscreen(value: boolean): Promise<boolean>
     onFullscreenChange(cb: (value: boolean) => void): () => void
   }
   events: {

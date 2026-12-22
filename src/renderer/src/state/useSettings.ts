@@ -4,7 +4,7 @@ import { defaultSettings } from '@renderer/state/defaults'
 
 const api = window.lagu
 
-export interface SettingsModel {
+interface SettingsModel {
   settings: AppSettings
   update: (patch: Partial<AppSettings>) => void
   reload: () => Promise<void>

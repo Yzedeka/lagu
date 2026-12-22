@@ -2,7 +2,7 @@ import { DEFAULT_KEYBINDINGS } from '@shared/keybinds'
 
 export { normalizeKey } from '@shared/keybinds'
 
-export interface KeybindAction {
+interface KeybindAction {
   id: string
   label: string
   group: string

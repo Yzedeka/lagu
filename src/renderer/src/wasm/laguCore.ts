@@ -18,6 +18,7 @@ interface CoreExports {
   move_item(ptr: number, len: number, from: number, to: number): number
   palette_from_color(ptr: number, len: number, isLight: number): number
   extract_palette(ptr: number, len: number, isLight: number): number
+  visualizer_colors(ptr: number, len: number, count: number): number
 }
 
 const base64 = wasmInline.slice(wasmInline.indexOf(',') + 1)
@@ -60,12 +61,16 @@ export function decodeOutput(ptr: number): string {
 export const wasmCore = core
 
 export function paletteFromColorCore(hex: string, isLight: boolean): unknown {
-  const input = encoder.encode(hex)
-  const ptr = core.alloc(Math.max(1, input.length))
-  if (input.length > 0) new Uint8Array(core.memory.buffer, ptr, input.length).set(input)
-  const outPtr = core.palette_from_color(ptr, input.length, isLight ? 1 : 0)
-  core.dealloc(ptr, input.length)
-  return JSON.parse(readOut(outPtr))
+  return withInput(hex, (ptr, len) =>
+    JSON.parse(readOut(core.palette_from_color(ptr, len, isLight ? 1 : 0)))
+  )
+}
+
+export function visualizerColorsCore(colors: string[], count: number): string[] {
+  const input = colors.map(encodeField).join('\n')
+  return withInput(input, (ptr, len) =>
+    JSON.parse(readOut(core.visualizer_colors(ptr, len, count)))
+  ) as string[]
 }
 
 export function extractPaletteCore(pixels: Uint8ClampedArray, isLight: boolean): unknown {

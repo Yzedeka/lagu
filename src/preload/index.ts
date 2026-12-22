@@ -54,7 +54,6 @@ const api: LaguApi = {
     clearCache: () => ipcRenderer.invoke(IPC.cacheClearArtwork)
   },
   pins: {
-    get: () => ipcRenderer.invoke(IPC.pinsGet),
     set: (pinned: PinnedItem[]) => ipcRenderer.invoke(IPC.pinsSet, pinned)
   },
   playlists: {
@@ -89,8 +88,7 @@ const api: LaguApi = {
   window: {
     zoom: (delta: number) => ipcRenderer.invoke(IPC.windowZoom, delta),
     resetZoom: () => ipcRenderer.invoke(IPC.windowResetZoom),
-    toggleFullscreen: () => ipcRenderer.invoke(IPC.windowFullscreen, undefined),
-    setFullscreen: (value: boolean) => ipcRenderer.invoke(IPC.windowFullscreen, value),
+    toggleFullscreen: () => ipcRenderer.invoke(IPC.windowFullscreen),
     onFullscreenChange: (cb: (value: boolean) => void) => subscribe(IPC.evtFullscreen, cb)
   },
   events: {

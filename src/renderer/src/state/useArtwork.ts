@@ -16,7 +16,7 @@ export function bumpArtworkVersion(): void {
 }
 
 /** Fetch (and memoize) the cached artwork URL for a track. */
-export function artworkFor(trackId: string): Promise<string | null> {
+function artworkFor(trackId: string): Promise<string | null> {
   let entry = cache.get(trackId)
   if (!entry) {
     entry = api.track.artworkUrl(trackId).catch(() => null)

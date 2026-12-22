@@ -192,6 +192,74 @@ pub fn palette_from_color(hex: &str, is_light: bool) -> Palette {
     build_palette(from_hex(hex), is_light, None)
 }
 
+fn parse_hex_color(hex: &str) -> Option<Rgb> {
+    let clean = hex.trim().trim_start_matches('#');
+    if !(clean.len() == 3 || clean.len() == 6 || clean.len() == 8)
+        || !clean.bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        return None;
+    }
+    let full: String = if clean.len() == 3 {
+        clean.chars().flat_map(|c| [c, c]).collect()
+    } else {
+        clean[..6].to_string()
+    };
+    let pair = |start: usize| -> Option<f64> {
+        u8::from_str_radix(full.get(start..start + 2)?, 16)
+            .ok()
+            .map(|v| v as f64)
+    };
+    Some(Rgb {
+        r: pair(0)?,
+        g: pair(2)?,
+        b: pair(4)?,
+    })
+}
+
+fn sample_gradient(stops: &[Rgb], t: f64) -> String {
+    if stops.is_empty() {
+        return "rgb(125, 151, 184)".to_string();
+    }
+    if stops.len() == 1 {
+        let s = stops[0];
+        return format!(
+            "rgb({}, {}, {})",
+            s.r.round() as i64,
+            s.g.round() as i64,
+            s.b.round() as i64
+        );
+    }
+    let scaled = t.clamp(0.0, 1.0) * (stops.len() - 1) as f64;
+    let index = (scaled.floor() as usize).min(stops.len() - 2);
+    let local = scaled - index as f64;
+    let a = stops[index];
+    let b = stops[index + 1];
+    format!(
+        "rgb({}, {}, {})",
+        (a.r + (b.r - a.r) * local).round() as i64,
+        (a.g + (b.g - a.g) * local).round() as i64,
+        (a.b + (b.b - a.b) * local).round() as i64
+    )
+}
+
+/// Sample `count` evenly spaced CSS colours across a list of hex stops.
+/// Invalid stops are skipped; an empty palette falls back to slate.
+pub fn gradient_colors(hex_colors: &[String], count: usize) -> Vec<String> {
+    let stops: Vec<Rgb> = hex_colors
+        .iter()
+        .filter_map(|color| parse_hex_color(color))
+        .collect();
+    if count == 0 {
+        return Vec::new();
+    }
+    if count == 1 {
+        return vec![sample_gradient(&stops, 0.0)];
+    }
+    (0..count)
+        .map(|i| sample_gradient(&stops, i as f64 / (count - 1) as f64))
+        .collect()
+}
+
 struct Bucket {
     r: f64,
     g: f64,
@@ -305,6 +373,33 @@ mod tests {
     fn dark_source_is_lightened_on_dark_chrome() {
         let p = palette_from_color("#010101", false);
         assert_ne!(p.accent, "#010101");
+    }
+
+    #[test]
+    fn gradients_sample_stops_and_fallbacks() {
+        let stops: Vec<String> = vec!["#000000".into(), "#ffffff".into()];
+        assert_eq!(
+            gradient_colors(&stops, 3),
+            vec!["rgb(0, 0, 0)", "rgb(128, 128, 128)", "rgb(255, 255, 255)"]
+        );
+        assert_eq!(
+            gradient_colors(&[], 2),
+            vec!["rgb(125, 151, 184)", "rgb(125, 151, 184)"]
+        );
+        assert_eq!(
+            gradient_colors(&["#f00".into()], 2),
+            vec!["rgb(255, 0, 0)", "rgb(255, 0, 0)"]
+        );
+        let mixed: Vec<String> = vec![
+            "not-a-color".into(),
+            "#112233cc".into(),
+            "#445566".into(),
+        ];
+        assert_eq!(
+            gradient_colors(&mixed, 3),
+            vec!["rgb(17, 34, 51)", "rgb(43, 60, 77)", "rgb(68, 85, 102)"]
+        );
+        assert!(gradient_colors(&stops, 0).is_empty());
     }
 
     #[test]

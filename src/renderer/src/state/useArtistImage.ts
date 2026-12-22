@@ -2,16 +2,8 @@ import { useEffect, useState } from 'react'
 
 const api = window.lagu
 const cache = new Map<string, Promise<string | null>>()
-let version = 0
-const listeners = new Set<() => void>()
 
-export function bumpArtistImageVersion(): void {
-  version += 1
-  cache.clear()
-  listeners.forEach((notify) => notify())
-}
-
-export function artistImageFor(name: string): Promise<string | null> {
+function artistImageFor(name: string): Promise<string | null> {
   const key = name.toLowerCase()
   let entry = cache.get(key)
   if (!entry) {
@@ -23,15 +15,6 @@ export function artistImageFor(name: string): Promise<string | null> {
 
 export function useArtistImage(name: string | null | undefined): string | null {
   const [url, setUrl] = useState<string | null>(null)
-  const [tick, setTick] = useState(version)
-
-  useEffect(() => {
-    const notify = (): void => setTick(version)
-    listeners.add(notify)
-    return () => {
-      listeners.delete(notify)
-    }
-  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -45,7 +28,7 @@ export function useArtistImage(name: string | null | undefined): string | null {
     return () => {
       cancelled = true
     }
-  }, [name, tick])
+  }, [name])
 
   return url
 }

@@ -47,7 +47,7 @@ function parseWords(content: string, lineStart: number | undefined): LyricWord[]
  * Parse an LRC document, including Enhanced LRC word timings.
  * Only reports `synced: true` when every non-empty line is timestamped.
  */
-export function parseLrc(content: string): Lyrics {
+function parseLrc(content: string): Lyrics {
   const rawLines = content.split(/\r?\n/)
   const lines: LyricsLine[] = []
   const plainParts: string[] = []
