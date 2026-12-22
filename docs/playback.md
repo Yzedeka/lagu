@@ -1,63 +1,94 @@
 # Playback
 
-## The queue
+## Now Playing
 
-Playing a track from any list loads that list into the **Queue** and
-starts at the chosen track. The queue is a real, editable list:
+The Now Playing screen is the home view: press the brand mark in the top bar or
+use the keybind for Now Playing.
 
-- **Reorder** by dragging a row.
-- **Remove** a row with its close button.
-- **Play next** / **Add to queue** from any track's right-click menu or row
-  hover buttons.
-- The queue and your position in it are **restored between sessions**.
-- Choose its density in Settings → Panels: **Normal** (default) or **Compact**,
-  and drag its left edge to resize. Its total runtime sits in the panel header.
+- **Artwork** - by default the current track's album cover is shown as a
+  slightly rounded square. Enable **Settings -> Playback -> Vinyl disc in Now
+  Playing** to show it as a spinning vinyl record with subtle shading and fine
+  groove rings instead. The disc pauses when playback pauses.
+- Click the cover or disc to toggle play/pause.
+- The track title, `Artist - Album` subtitle and the artwork palette are shown
+  below, with the audio visualizer at the bottom.
+- **Colours from the cover** - the palette extractor picks up to seven distinct
+  hues from the artwork. They colour the visualizer bars, the timeline fill, the
+  volume fill and the interface accent.
+- **Visualizer** - 52 bars mapped logarithmically across the audible spectrum.
+  It eases smoothly between frames while playing and rests in a quiet varied
+  silhouette when paused. Turn it off under Settings -> Panels -> Audio
+  visualizer.
+
+## Bottom bar
+
+- **Play/pause** sits on the far left in an accent-coloured circle, followed by
+  the rounded cover thumbnail, title and artist. The full title is shown
+  whenever there is enough room; it is only ellipsized when space is tight.
+- **Timeline** - elapsed time, the thick gradient progress bar and total time
+  sit in the middle. The progress bar updates every animation frame while
+  playing so it moves smoothly, and is capped at a sensible width on large
+  windows.
+- **Transport** - shuffle, previous, next and repeat sit directly underneath the
+  progress bar.
+- **Volume** - mute button and gradient volume slider on the right.
+- **Queue** and **Lyrics** buttons are at the far right.
+
+## Queue
+
+The queue is a real, editable list shown as a slide-over panel on the right:
+
+- It uses the same background colour as the bottom bar with a rounded top-left
+  corner.
+- Click a row to jump to that track.
+- Reorder rows by dragging them; drop indicators show where a row will land.
+- Remove a row with its close button (shown on hover).
+- The current track is highlighted with an accent-tinted pill.
+- The queue and the current position are restored between sessions.
+- **Settings -> Panels** controls whether the queue opens, its style (Normal or
+  Compact) and its width (210-560 px, drag its left edge to resize).
+- The queue button in the bottom bar and the `Q` key toggle the panel.
 
 ## Shuffle and repeat
 
-- **Shuffle** reorders playback so the current track stays put and the rest are
-  randomised.
-- **Repeat** cycles off → all → one. Repeat-one restarts the track when it ends.
+- Shuffle rearranges the queue around the current track while keeping the
+  original order; turning it off restores the original order without bringing
+  back removed tracks.
+- Repeat cycles through **off**, **all** and **one**. Repeat-one restarts the
+  current track when it ends.
+- Previous restarts the current track if it has played for more than three
+  seconds; otherwise it goes to the previous queue entry.
 
 ## Crossfade
 
-Blend the end of a track into the next one, like a DJ.
-
-- Configure it in **Settings → Playback → Crossfade** in seconds (0 disables,
-  up to 20). The default is 4 seconds.
-- Implemented with two audio elements routed through the Web Audio graph, so the
-  fade is sample-accurate.
-- Very short tracks are guarded so a crossfade can never skip them, and remote
-  streams (which stay on the native output path) are not crossfaded.
+Set **Settings -> Playback -> Crossfade** to 0-20 seconds. Local tracks are
+decoded through two audio elements feeding a Web Audio graph, allowing the
+outgoing track to fade out while the next track fades in sample-accurately
+near the end of the current track. Tracks shorter than the crossfade window
+are never faded out early.
 
 ## 8D audio
 
-**Settings → Playback → 8D audio** (off by default) rotates the sound around your
-head using an HRTF panner node - one revolution roughly every 12 seconds.
+Enable **Settings -> Playback -> 8D audio** to route local playback through an
+HRTF panner whose position rotates smoothly around the listener (one full
+revolution every 12 seconds), driven at audio rate to avoid clicks.
 
-- Applies to **local files** (they run through Web Audio).
-- Remote streams are unaffected, since routing a cross-origin stream through Web
-  Audio would silence it.
+## Fullscreen
 
-## Visualizer
+The fullscreen button sits at the bottom right of the main area, above the
+lyrics button.
 
-A slim, rounded spectrum sits under the controls in Now Playing and in the bottom
-bar.
+- In fullscreen on the Now Playing screen, the bottom bar slides down out of
+  view.
+- Moving the pointer near the bottom edge slides the bar back up. Moving away
+  tucks it down again.
+- The visualizer and fullscreen button move down into the space the bar frees.
+- The exit-fullscreen button area is excluded from the reveal trigger so the bar
+  does not pop up and cover the button while you try to exit fullscreen.
+- Press `F` or `Esc` to leave fullscreen.
 
-- Bars react to the live audio via an `AnalyserNode` and ease smoothly between
-  frames.
-- Bar colour is derived from the current artwork's accent.
-- Turn it off in **Settings → Motion & panels → Audio visualizer**.
+## Open files from the OS
 
-## Seeking
-
-Drag the pill-shaped progress bar in Now Playing or the bar in the bottom bar.
-The elapsed time is shown on the left and the total duration on the right. Lagu
-prefers the **tagged duration**, so a seven-minute track reads `7:00`
-immediately instead of the audio element's early estimate.
-
-## Unavailable files
-
-If a file cannot be played (missing, moved, or an unsupported codec inside a
-supported container), the player shows a clear inline error instead of failing
-silently, and playback moves on with the queue intact.
+Lagu registers as a handler for common audio formats. Opening a file with the
+OS (or dragging/opening through the shell) adds the file to the library and
+plays it. A second launch focuses the existing window.

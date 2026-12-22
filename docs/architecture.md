@@ -1,102 +1,132 @@
 # Architecture
 
-Lagu is an Electron application written in TypeScript, split cleanly into a
-Node-side **main process**, a **preload** bridge and a React **renderer**. All
-three share a typed contract in `src/shared`.
+Lagu is an Electron application written in TypeScript, split into a Node-side
+**main process**, a **preload** bridge and a React **renderer**, sharing a typed
+contract in `src/shared`. A **Rust/WebAssembly core** handles the renderer's
+heavier pure logic.
 
 ```
 src/
   main/          Node: filesystem, scanning, metadata, persistence
-    index.ts        app lifecycle and window
-    ipc/            (ipc.ts) typed IPC handlers
-    library.ts      library service: folders, scans, overrides, pins
-    scanner.ts      directory walk + bounded-concurrency map
-    metadata.ts     tags + artwork discovery
-    lyrics.ts       LRC parsing and online lookup
-    coverart.ts     online cover / artist-image lookup
-    downloads.ts    yt-dlp search, download and library import
-    protocol.ts     lagu:// media scheme (range requests)
-    store.ts        persistence + user-visible data folder
+    index.ts        app lifecycle, window, single-instance, open-with
+    ipc.ts          typed IPC handlers
+    library.ts      library service: folders, scans, overrides, artwork, pins, playlists
+    scanner.ts      async directory walk + bounded-concurrency pool
+    metadata.ts     tags + folder artwork discovery (music-metadata)
+    lyrics.ts       LRC parsing, sidecar/embedded lyrics, LRCLIB lookup
+    coverart.ts     iTunes/Deezer cover scoring and download
+    protocol.ts     lagu:// media scheme with HTTP range support
+    store.ts        crash-safe persistence in ~/Lagu
+    updater.ts      electron-updater checks and install
   preload/       contextBridge -> window.lagu (typed)
   renderer/src/
-    App.tsx         composition + theming + shortcuts
-    components/     UI (Sidebar, NowPlaying, Browse, AlbumView, ...)
-    icons/          every icon, easy to swap
-    lib/            pure helpers (album grouping, formatting)
-    player/         engine (audio + crossfade + 8D) and queue logic
-    state/          React hooks (library, player, settings, artwork)
-    theme/          palette extraction and CSS variables
-    styles/         one stylesheet with theme tokens
-  shared/        types, IPC channel names, media URL helpers
+    App.tsx         composition, theming, shortcuts, fullscreen, dialogs
+    components/     TopBar, NowPlaying, BottomBar, LibraryView, GlobalSearch,
+                    Browse, SettingsView, QueuePanel, PlaylistSidebar, ...
+    icons/          icon set and branding assets
+    lib/            album grouping wrapper, formatting, navigation, keybinds
+    player/         audio engine (crossfade + 8D), queue wrapper
+    state/          React hooks (library, player, settings, artwork, ...)
+    theme/          palette wrapper + DOM applyTheme
+    wasm/           laguCore.ts bridge + compiled lagu_core.wasm
+    styles/         global.css + redesign.css
+rust/
+  lagu-core/      zero-dependency Rust crate compiled to WebAssembly
+shared/         types, IPC channel names, keybinds, media helpers
 ```
 
 ## Process model
 
-- **Main** owns the filesystem: it scans folders, reads metadata, caches
-  artwork, persists settings, and streams local audio through a custom
-  `lagu://` protocol (with real HTTP range responses so seeking works).
+- **Main** owns the filesystem. It scans folders, reads metadata, discovers and
+  caches artwork, resolves lyrics, persists state, checks for updates, and
+  streams local audio through a custom `lagu://` protocol with real range
+  responses so seeking works. Access is gated by `LibraryService.canServe()`
+  (library folders, cached artwork, or files opened from the OS).
 - **Preload** exposes a single typed object, `window.lagu`, over
-  `contextBridge`. `contextIsolation` is on and `nodeIntegration` is off - the
-  renderer never touches Node directly.
-- **Renderer** is a normal React app. It talks to the main process only through
-  `window.lagu`.
+  `contextBridge`. `contextIsolation` is on, `nodeIntegration` is off and the
+  renderer is sandboxed.
+- **Renderer** is React 19. It talks to the main process only through
+  `window.lagu` and renders the interface. The production bundle enforces a
+  Content Security Policy including `'wasm-unsafe-eval'` for the WASM core.
 
-Because every OS interaction goes through that one contract
-(`src/shared/ipc.ts`), porting to another shell - Android, for example - means
-implementing one bridge, not rewriting the app.
+## Rust/WASM core
+
+The renderer's pure data logic lives in `rust/lagu-core` and is compiled to
+`wasm32-unknown-unknown` (currently a ~180 KB module):
+
+- **Album module** - album keys, folder/CD-disc grouping, guest-artist merging,
+  album/artist/folder construction and album sorting.
+- **Queue module** - current/next/previous indices, shuffle (xorshift seeded from
+  JS), unshuffle and item reordering.
+- **Palette module** - colour-space math, accessible accent palette building and
+  the 48x48 artwork pixel-histogram palette extractor.
+
+A tiny hand-written JSON/percent-encoded boundary avoids pulling in serde or
+proc-macros. The TS wrappers in `lib/album.ts`, `player/queue.ts` and
+`theme/palette.ts` keep the same exported API so components and hooks are
+unchanged.
+
+`wasm/laguCore.ts` inlines the `.wasm` as a base64 data URL (through a small
+Vite plugin) and instantiates it with top-level await, so dependent modules only
+evaluate when the core is ready and the app works from `file://` as well as
+HTTP. `npm run build:wasm` rebuilds the module.
 
 ## Playback engine
 
 `player/engine.ts` wraps two `HTMLAudioElement`s plus a Web Audio graph:
 
-- **Local files** are routed element → gain → master → destination, with the
-  master also feeding an `AnalyserNode`. Two elements allow a sample-accurate
-  **crossfade**; the analyser powers the **visualizer**; a **panner node** in the
-  chain provides **8D audio**.
-- **Remote streams** stay on the native output path. Routing a cross-origin
-  stream through Web Audio would silence it, so streams never crossfade and simply
-  report no analyser data.
-- The engine is a **module singleton**, because `createMediaElementSource` may
-  only be called once per element.
+- Each element feeds a gain node into a mix bus, then to master/destination and
+  an `AnalyserNode` (visualizer). The mix can route through an HRTF `PannerNode`
+  for 8D audio, driven by audio-rate oscillators so rotation is smooth.
+- Two elements allow a sample-accurate crossfade near the end of a track.
+- The engine is a module singleton because `createMediaElementSource` may only
+  be called once per element.
+- Playback time is exposed through `usePlaybackTime` (`useSyncExternalStore`);
+  while playing it polls the audio element each animation frame for a smooth
+  timeline and lyric highlighting.
 
-The queue itself is pure logic (`player/queue.ts`) and is kept separate from the
-audio engine, so shuffle, repeat and reordering are easy to reason about.
+Queue logic is kept separate from the audio engine.
 
 ## Library indexing
 
 `library.ts` keeps two maps: **base tracks** (raw scanned tags plus derived
-assets like cached artwork) and **effective tracks** (base merged with your
-overrides). Everything the UI sees is effective; reverting an edit is exact
-because the base is untouched.
+assets) and **effective tracks** (base merged with user overrides). The UI only
+sees effective tracks, so reverting an edit is exact because the base is
+untouched.
 
-Scans stream results to the UI in batches and read metadata with bounded
-concurrency, so large libraries never block the interface. A filesystem watcher
-keeps folders live, and each change is debounced before the library refreshes.
+Scans stream results in batches with bounded concurrency, and support an
+incremental mode that skips files whose mtime and size are unchanged. A
+recursive filesystem watcher debounces changes and updates individual files.
+The renderer buffers incoming batches before re-sorting.
 
 ## Theming
 
-`theme/palette.ts` extracts a small palette from the current artwork (a coarse
-colour histogram over a 48×48 canvas), then derives the accent, hover variant,
-low-alpha fill, panel tint and a contrast-safe text colour, adapted to whether
-the active theme is light or dark. The result is written to CSS custom properties
-on the document root; the stylesheet is built entirely from those tokens, which
-is why themes and artwork colours swap instantly.
+`theme/palette.ts` (Rust core for the math, DOM for the canvas) extracts a
+restrained palette from the current artwork: a coarse colour histogram, scored
+candidates, up to seven distinct hues ordered by hue, and a contrast-safe accent
+set adapted to light or dark chrome. `applyTheme` writes CSS custom properties
+and data attributes on the document root; the new shell and legacy views both
+consume those tokens, so themes and artwork colours swap instantly.
 
-## Persistence
+## Persistence & IPC
 
 `store.ts` writes plain JSON into `~/Lagu` (see
-[Data & Storage](data-and-storage.md)) and regenerates a human-readable catalog
-whenever the library changes.
+[Data & Storage](data-and-storage.md)) with atomic writes and backups. All IPC
+channels are declared in `src/shared/ipc.ts`; the preload mirrors them one-to-one
+so main, preload and renderer cannot drift.
 
 ## Dependencies
 
 Deliberately small:
 
-- **Electron 44**, **electron-vite 5**, **Vite 7**, **TypeScript 7**, **React 19**.
-- **music-metadata** for tags and embedded artwork.
-- **material-symbols** (icons) and **@fontsource-variable/inter** (text), both
-  bundled locally so the app works offline.
-- **electron-builder** for packaging.
+- **Electron 44**, **electron-vite 5**, **Vite 7**, **TypeScript 7**, **React 19**
+- **music-metadata** for tags and embedded artwork
+- **electron-updater** for update checks
+- **material-symbols** (icon subset) and **@fontsource-variable/inter** (bundled
+  Inter font), both local so the app works offline
+- **electron-builder** for packaging
+- **Rust** (optional at runtime) for the WASM core
 
-Online features (cover/artist lookup, lyrics) use plain `fetch` against iTunes,
-Deezer and LRCLIB - no API keys, and all opt-in.
+Online features (lyrics via LRCLIB, cover/artist lookup via iTunes/Deezer,
+update checks) are the only network usage; the player itself is local-first and
+has no downloader, stream URL or Discord integration.

@@ -1,56 +1,41 @@
 # Keyboard Shortcuts
 
-Press **?** anywhere to see this list inside the app. Shortcuts are ignored
-while you are typing in a text field.
+Press **?** anywhere to see the current shortcut list inside the app.
+Shortcuts are ignored while typing in a text field, search bar or input.
 
-Every action below can be **rebound** in **Settings → Keybinds**: click a
-binding, press the key you want (**Esc** cancels), or **Reset keybinds** to go
-back to the defaults. The help overlay always shows your current keys.
+Every rebindable action can be changed in **Settings -> Keybinds**: click a
+binding, press the key you want (`Esc` cancels), or use **Reset keybinds**.
 
-## Playback
+## Default keybindings
 
 | Default | Action |
 | --- | --- |
 | `Space` | Play / pause |
 | `N` | Next track |
 | `P` | Previous track |
-| `→` | Seek forward 5s |
-| `←` | Seek back 5s |
-| `↑` | Volume up |
-| `↓` | Volume down |
 | `M` | Mute / unmute |
 | `S` | Toggle shuffle |
-| `R` | Cycle repeat |
-
-## Interface
-
-| Default | Action |
-| --- | --- |
+| `R` | Cycle repeat mode |
 | `L` | Toggle lyrics |
 | `Q` | Toggle queue |
-| `B` | Toggle sidebar |
-| `F` | Fullscreen now playing |
-| `?` | Shortcut help |
-| `Esc` | Exit fullscreen / close dialogs |
+| `B` | Toggle library view (Now Playing <-> Library) |
+| `V` | Toggle playlists sidebar |
+| `F` | Fullscreen |
+| `0` | Go to Now Playing |
+| `1` | Go to Library (Songs) |
+| `2` | Go to Albums |
+| `3` | Go to Artists |
+| `4` | Go to Folders |
+| `?` | Show / hide shortcut help |
 
-## Navigation
-
-| Default | Action |
-| --- | --- |
-| `0` | Now Playing |
-| `1` | Library |
-| `2` | Albums |
-| `3` | Artists |
-| `4` | Folders |
-
-## Fixed
-
-These are not rebindable:
+## Fixed controls
 
 | Keys | Action |
 | --- | --- |
-| `Ctrl` + `,` | Settings |
-| `Ctrl` + `=` | Zoom in |
-| `Ctrl` + `-` | Zoom out |
-| `Ctrl` + `0` | Reset zoom |
-| `Ctrl` + `→` / `Ctrl` + `←` | Next / previous track |
+| `Arrow Right` / `Arrow Left` | Seek forward / back 5 seconds |
+| `Arrow Up` / `Arrow Down` | Volume up / down |
+| `Ctrl + Arrow Right` / `Ctrl + Arrow Left` | Next / previous track |
+| `Ctrl + ,` | Open Settings |
+| `Ctrl + =` / `Ctrl + -` | Zoom in / out |
+| `Ctrl + 0` | Reset zoom |
+| `Esc` | Close overlays / exit fullscreen |

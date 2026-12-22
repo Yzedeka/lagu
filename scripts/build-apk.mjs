@@ -8,7 +8,7 @@
  *   1. Add Capacitor: `npm i -D @capacitor/cli @capacitor/core @capacitor/android`
  *   2. `npx cap init Lagu com.lagu.musicplayer --web-dir=out/renderer`
  *   3. `npx cap add android`
- *   4. Provide a mobile-friendly bridge for the `window.lagu` API — the desktop
+ *   4. Provide a mobile-friendly bridge for the `window.lagu` API. The desktop
  *      one lives in src/preload; Android needs its own implementation backed by
  *      Capacitor plugins (filesystem, media, http) instead of Electron IPC.
  *   5. `npm run build && npx cap sync android && (cd android && ./gradlew assembleDebug)`

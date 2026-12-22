@@ -1,127 +1,98 @@
 # Features
 
-## Music library
+## Top bar
 
-- Add **multiple library folders**; each is scanned recursively.
-- **Rescan** on demand, or let the built-in watcher pick up changes live - drop a
-  new file into a watched folder and it appears (and is playable) almost
-  instantly.
-- Browse the same music four ways:
-  - **Library** - a searchable grid of every song (with a grid / list toggle),
-    matching titles, artists and albums as you type.
-  - **Albums** - a large artwork grid, with a sort menu (Artist, Album name,
-    Year, Recently added, Track count, ascending/descending).
-  - **Artists** - artist cards with profile art, a short bio and album/track
-    counts that open a full artist profile.
-  - **Playlists** - your own playlists, with custom covers (see below).
-  - **Folders** - the folders you added, with track counts and durations.
-- **Global search** from the sidebar: as you type, a results panel appears with
-  **Playlists**, **Artists**, **Albums** and **Songs** - click any result to open
-  or play it.
-- **Pins** - pin artists, albums, tracks and playlists to the sidebar.
-- Your files are **never moved, renamed or modified**.
+- **Settings** (gear) opens the Settings view.
+- **Library** (folder) opens the library browser with the tabs Songs, Albums,
+  Artists, Playlists and Folders.
+- The centred **brand mark** returns to Now Playing from anywhere.
+- **Search** - the circular search button grows into a full search bar. Results
+  appear live underneath for Songs, Albums, Artists and Playlists as you type.
+  Clicking a song plays it immediately; clicking an album, artist or playlist
+  opens it. Press Enter to play the top song, or Escape to close.
 
-## Downloads
+## Now Playing
 
-- **Download music** from the sidebar (cloud icon next to **Add stream URL**).
-- Search YouTube through **yt-dlp**, pick a result and save it as **MP3, M4A or
-  Opus** at the quality you choose (Best, 320, 192 or 128 kbps).
-- Paste a **YouTube playlist or album link** to download the whole collection
-  into its own subfolder, with per-item and overall progress.
-- Choose a destination folder per download, or set a **default folder, format
-  and quality** in **Settings → Downloads**.
-- Finished tracks are added to the library automatically and never start
-  playing on their own. **yt-dlp and ffmpeg are bundled** with packaged builds.
-- Source builds fall back to system tools, or you can fetch them with
-  `npm run fetch:ytdlp`.
+- Large centred artwork: a slightly rounded album cover by default, or an
+  optional spinning vinyl disc with subtle shading and groove rings
+  (**Settings -> Playback -> Vinyl disc in Now Playing**).
+- Click the cover/disc to play or pause.
+- Track title and `Artist - Album` subtitle.
+- **Colours from the cover** - the artwork palette drives the accent colour,
+  visualizer bar colours, timeline gradient and volume gradient.
+- **Audio visualizer** - a wide 52-bar spectrum that reacts to the playing audio
+  and settles into a calm silhouette when paused.
+- **Lyrics mode** - the lyrics button at the bottom right replaces the artwork
+  with scrolling lyrics.
+- **Fullscreen** - the button at the bottom right (above the lyrics button)
+  toggles fullscreen. In fullscreen Now Playing the bottom bar tucks away and
+  slides back up when you move the pointer near the bottom edge; the visualizer
+  and fullscreen button move down into the freed space. Hovering the exit
+  fullscreen button keeps the bar out of the way.
 
-## Playlists
+## Bottom bar
 
-- Create playlists and add tracks from the right-click menu on a song, album or
-  artist (**Add to playlist…**).
-- Rename, delete and reorder-free manage them; each playlist has its own cover,
-  which you can **set from a local image** or leave to show the first track's art.
-- **Pin playlists** to the sidebar and search them like anything else.
+- Play/pause button on the far left.
+- Slightly rounded cover, title and artist (the full title is shown whenever
+  there is room).
+- Gradient progress bar with elapsed/total time and **shuffle, previous, next
+  and repeat** directly underneath.
+- Volume control with a gradient slider.
+- Queue and lyrics buttons on the right.
+
+## Library
+
+- **Songs** - searchable grid or list of every track, with a grid/list toggle.
+- **Albums** - artwork grid with sorting by artist, name, year, date added or
+  track count, ascending or descending.
+- **Artists** - simple artist cards; open one for albums, tracks, an editable
+  bio and album art.
+- **Playlists** - build collections from any track context menu. Playlist
+  covers use a custom image when set, otherwise a 2x2 mosaic of the first four
+  track covers. A pencil button on the playlist page changes the cover.
+- **Folders** - add, rescan and remove library folders. Removing a folder never
+  deletes files.
+- Optional **playlists sidebar** on the left (off by default, toggle in
+  Settings -> Panels or press `V`). Hidden when you have no playlists.
+- **Pins** - right-click an album, artist, track or playlist and choose Pin; pins
+  appear as quick chips at the top of the library.
+
+## Queue
+
+- A slide-over panel styled like the bottom bar, with a rounded top-left corner.
+- Reorder by dragging rows, remove with the close button, click any row to jump
+  to it.
+- The current track is highlighted; queue style (Normal/Compact) and width are
+  configurable in Settings -> Panels.
+- The queue and your position in it are restored between sessions.
 
 ## Playback
 
-- Play/pause, previous/next, seek, and volume with mute.
-- A **persistent Queue** you can reorder by dragging and prune with a click; it
-  is restored between sessions. Its total runtime is shown in the panel header.
-- The queue has **no visible scrollbar**; the narrowest layouts drop artwork and
-  metadata instead of clipping the title.
-- Three queue densities in Settings - **Normal** (default) and **Compact** - plus
-  a **resizable width** (drag its edge).
-- **Shuffle** and **repeat** (off / all / one).
-- **Crossfade** between tracks (configurable, 0-20 seconds).
-- **8D audio** - a smooth, rotating spatial effect for local files.
-- **Open audio files with Lagu** - set it as your default music app and files
-  open straight into the player.
-- The player survives a library rescan: your place in the queue is kept.
-
-## Artwork & theming
-
-- Embedded artwork is read from tags, with a **folder-art fallback**
-  (`cover.jpg`, `folder.png`, `front.jpg`, an image named after the album, or any
-  image in the folder - searched up the folder tree).
-- **Online lookup** (opt-in) searches iTunes and Deezer for missing covers. It
-  only ever runs when you ask - editing tags never changes your covers.
-- The dominant colours of the current artwork drive the interface accent,
-  progress bars, selected controls and visualizer bars.
-- **3D album covers** - an optional mode that shows each album as a sleeve with a
-  record sticking out of the side, spinning on hover, with the cover on the
-  record's label.
-- Four themes: **Dark**, **Light**, **Grey** and **Black** (near-AMOLED).
+- Real queue with shuffle and repeat (off, all, one).
+- **Crossfade** - blend the end of a track into the next (0-20 seconds).
+- **8D audio** - rotate the sound around your head using an HRTF panner
+  (local files, Web Audio).
+- **Persistent state** - volume, queue, shuffle, repeat and playback settings
+  survive restarts.
 
 ## Lyrics
 
-- **Line-by-line** synchronized lyrics from `.lrc` files, embedded tags or
-  online sources.
-- **Word-by-word (Enhanced LRC)** highlighting when timestamps are available.
-- A **global timing offset** plus **per-track offsets**.
-- **Auto-scan** (opt-in) that fetches lyrics online for tracks that have none,
-  preferring word-level, falling back to line-level, then plain.
-- Graceful handling of missing or unsynchronized lyrics - it never pretends
-  lyrics are synced when they are not.
+- Synced LRC and Enhanced LRC (word-by-word) support.
+- Sources: uploaded `.lrc`, sidecar `.lrc` next to the file, embedded tags, then
+  optional online lookup via LRCLIB.
+- Per-track and global timing offsets, adjustable text size and alignment.
+- In lyrics mode, a single circular pencil button expands on hover to reveal
+  **Find lyrics online**, **Upload .lrc** and **Timing & options**.
 
-## Editing
+## Metadata editing
 
-Right-click a track, album or artist to:
+- Right-click a track or album and choose Edit to fix titles, artists, album,
+  album artist, year or track number. Changes are stored as overrides in Lagu's
+  data folder - your audio files are never modified.
+- Set a local cover image or look one up online (iTunes / Deezer) when online
+  artwork is enabled.
 
-- **Edit** title, artist, album, album artist, year and track number.
-- **Set cover** from a local image.
-- **Find cover online**.
-- **Import .lrc** / **Remove .lrc** / **Edit .lrc** timing.
-- **Rename artist** across all of their tracks.
-- **Add to playlist…**.
-- **Remove from library** (reversible) or **Delete files** (moves to the system
-  trash, with confirmation).
+## Not included
 
-Edits are stored as overrides in the app - the files themselves are untouched.
-
-## Interface
-
-- Compact three-part layout: sidebar, main area, queue panel.
-- A **collapsible Folders** section and a footer with search, settings and folder
-  shortcuts.
-- A redesigned **bottom bar**: the playing track and visualizer on the left,
-  shuffle/previous/next/repeat, the **centered timeline**, then the lyrics, `.lrc`
-  editor, **volume** (horizontal) and fullscreen/queue controls on the right.
-- **Now Playing** puts the artwork front and centre; lyrics render on the
-  background, not in a box. An optional **disc mode** shows a spinning record
-  with the cover in the middle instead of the sleeve.
-- **Resizable sidebar and queue** (drag their edges).
-- In **fullscreen Now Playing** the bottom bar auto-hides and pops up when you
-  move the mouse to the bottom edge.
-
-## Personalization
-
-- **Custom keybinds** - rebind every keyboard action from Settings → Keybinds.
-- **Font** - pick the interface typeface (Inter, System, Serif, Monospace,
-  Rounded).
-- **Performance mode** - one switch that removes all animations, transitions and
-  visual extras for the smoothest possible experience on low-end machines.
-- **Discord Rich Presence** - show the track you're playing as your Discord
-  status (requires your own Discord application ID).
-- A **categorized, searchable Settings** page with cache management and a
-  full reset.
+- No downloads, YouTube/yt-dlp search, remote stream URLs or Discord Rich
+  Presence. Lagu plays files already on your computer.

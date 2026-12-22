@@ -2,79 +2,86 @@
 
 ## Adding folders
 
-Use **Add folder** in the sidebar (the folder-plus icon next to "Folders"). You
-can add several folders; each is scanned independently and remembered between
-sessions. Removing a folder from the library **never deletes its files** - it
-just stops indexing them.
+Click the folder button in the top-left (or open Settings / the empty library)
+and choose **Add folder**. The **Folders** tab inside the library lists every
+folder, with buttons to rescan or remove it. Adding several folders is fine;
+each is scanned independently and remembered between sessions.
+
+Removing a folder from Lagu **never deletes your files** - it only stops
+indexing them.
 
 ## Scanning
 
-The scanner walks each folder recursively, skipping hidden entries and symlinked
-directories (to avoid loops). It reads metadata with bounded concurrency so the
-interface stays responsive while it works, and streams results to the UI in
-batches. A slim progress indicator shows `scanned / total`.
+- The scanner walks each folder recursively, skipping hidden entries and
+  symlinked directories (to avoid link loops).
+- Supported files are read with bounded concurrency so the interface stays
+  responsive, and results stream into the library in batches.
+- **Incremental startup scan** - with *Scan on startup* enabled, files whose
+  modification time and size have not changed keep their cached metadata and
+  artwork. Manual rescans re-read everything.
+- **Live watching** - each library folder is watched; adding, editing or
+  removing a file updates the library after a short debounce.
+- Files with unsupported extensions are counted and reported instead of being
+  silently dropped.
 
-A **filesystem watcher** runs on every library folder, so new, changed or removed
-files are picked up automatically without a manual rescan.
+## Audio formats
 
-## Supported audio formats
+Playback uses Chromium's native decoders:
 
-| Kind | Extensions |
-| --- | --- |
-| Native playback | `mp3`, `m4a`, `m4b`, `aac`, `flac`, `ogg`, `oga`, `opus`, `wav`, `weba`, `mp4`, `m4v`, `mov`, `webm`, `3gp`, `3g2` |
+`mp3`, `m4a`, `m4b`, `aac`, `flac`, `ogg`, `oga`, `opus`, `wav`, `weba`, `mp4`,
+`m4v`, `mov`, `webm`, `3gp`, `3g2`.
 
-MP4 and MOV files are indexed and their audio tracks play. Formats Chromium
-cannot decode (`wma`, `ape`, `aiff`, `dsf`, `dff`, and others) are **detected and
-reported** as unsupported instead of being silently dropped - see
+Known audio formats Chromium cannot decode (`wma`, `ape`, `aiff`, `dsf`, `mpc`,
+`midi` and similar) are listed in the unsupported-files notice. See
 [Limitations](limitations.md).
 
-## Metadata
+## Tags and artwork
 
-Tags are read from the file (`music-metadata`): title, artist, album, album
-artist, track/disc number, year, genre, duration, codec, bitrate, sample rate and
-channels.
-
-When tags are missing, Lagu fills the gaps sensibly:
-
-- **Filename inference** - `01 - Artist - Title`, `Artist - Title`, `01. Title`.
-- **Album from the folder name** when no album tag exists.
-
-## Artwork
+Tags are read with `music-metadata`. When tags are missing, Lagu falls back to
+common filename patterns (`01 - Artist - Title`, `Artist - Title`, `01. Title`)
+and folder names so the file is still usable.
 
 Artwork is found in this order:
 
-1. **Embedded** picture in the file's tags.
-2. **Folder artwork** next to the file, then walking up towards the library root
-   (up to four levels). It looks for conventional names - `cover`, `folder`,
-   `front`, `album`, `albumart`, `artwork`, `thumb`, `coverart`, `folderart`,
-   `poster` (including prefixed variants like `cover-front.jpg`) - then an image
-   named after the folder, then any image.
-3. **Online lookup** (opt-in) against iTunes and Deezer.
+1. Embedded cover image in the file.
+2. A cover image in the same folder - conventional names such as `cover`,
+   `folder`, `front`, `album`, `artwork`, `thumb`, `poster` (with any common
+   image extension), then an image named after the folder, then the first image
+   in the folder.
+3. Walking up parent folders (up to four levels).
+4. Optional online lookup (`Settings -> Artwork -> Look up covers online`),
+   using the iTunes Search API with Deezer as fallback and confidence scoring
+   so a wrong cover is rejected rather than guessed.
 
-Cached artwork is stored in the app data folder, keyed so that an album's cover is
-only downloaded once.
-
-### Online cover lookup
-
-Enable **Settings → Album art → Look up covers online** (off by default). Once
-enabled:
-
-- Tracks missing artwork are looked up during scans and for newly added files.
-- A **Fetch missing covers** button processes the whole library with progress.
-- Per-track/album **Find cover online** actions appear in the right-click menus.
-- Results are scored against artist, album and title (with generic words like
-  "song" filtered out) so a wrong cover is rejected rather than applied.
-- **Editing metadata re-runs the lookup** for the new artist/album/title, so
-  corrections pull the right cover. Manually chosen covers are never
-  overwritten, and embedded/folder art is respected.
+Covers are cached as compressed hash-named files in `~/Lagu/artwork/`.
 
 ## Editing metadata
 
 Right-click a track or album and choose **Edit**. You can change title, artist,
-album, album artist, year and track number. Renaming an artist also updates the
-album artist when they matched, so the track immediately re-files under the new
-artist and album.
+album, album artist, year, track number and genre, **Set cover...** from a local
+image, or **Find cover online** when online artwork is enabled.
 
-> Edits are **overrides stored in the app** (`metadata.json` in the data folder) -
-> your files are never modified. **Reset** in the edit dialog discards the
-> overrides and falls back to the file's real tags.
+Edits are stored as **overrides** in `~/Lagu/metadata.json`, keyed by track id.
+The original scanned tags stay untouched, so reverting an edit (or removing an
+override) is exact. Audio files are never written to.
+
+## Sorting and grouping
+
+- Tracks are ordered by artist, album, disc number, track number, title, then
+  path.
+- Albums are grouped by folder + album name, then by tagged artist. Guest
+  artists such as `Artist feat. Guest` are merged into the same album where
+  they belong together, and multi-disc `CD1` / `Disc 2` subfolders are treated
+  as their parent album.
+- Album sorting is configurable in **Settings -> Library** and from the Sort
+  button on the Albums tab.
+- Artist and folder groups are derived from the same library data.
+
+## Playlists and pins
+
+- Add tracks to a playlist from any track context menu.
+- On a playlist page use the pencil button on the cover to choose an image,
+  or rename/delete the playlist.
+- Without a custom cover, a playlist displays a 2x2 mosaic of its first four
+  track covers.
+- Pinned items appear as chips at the top of the library browser.

@@ -1,42 +1,38 @@
 # Lagu Music Player
 
-**Lagu** is a minimalist, fast desktop music player for your local library. It is
-built as a real desktop application - sharp edges, subtle borders, restrained
-contrast - and treats **album artwork as the visual centrepiece**, letting each
-cover tint the interface with its own accent colours.
+**Lagu** is a lightweight, local-first desktop music player for your own
+library. It is designed to feel like a proper piece of desktop software: a
+minimal black interface, a focused Now Playing screen, artwork-driven colours,
+a real queue, playlists and synchronized lyrics.
 
-It is not a Spotify clone and not a web dashboard. It is a small, practical tool
-for people who keep their music on disk.
+It is not a streaming client and not a web dashboard. It is a small, practical
+tool for people who keep their music on disk.
 
-> Version 0.5.0 (b0.5) - source available - built with Electron, React and TypeScript.
+> Built with Electron, React and TypeScript, with a Rust/WebAssembly core for
+> the renderer's heavy data logic.
 
 ## What it does
 
-- **Local library** - add any number of folders, scan them, and browse by
-  Library, Albums, Artists, Playlists and Folders. Your files are never moved,
-  renamed or modified.
-- **Real playback** - play/pause, previous/next, seek, volume, a persistent
-  **Queue** you can reorder, plus shuffle and repeat.
-- **Playlists** - build your own collections, give them custom covers, pin and
-  search them.
-- **Open with Lagu** - set it as your default audio app; files open and play.
-- **Downloads** - search YouTube through yt-dlp and save tracks as MP3, M4A or
-  Opus into the folder you choose.
-- **Custom keybinds** - rebind any keyboard action, or flick on **Performance
-  mode** to strip every animation.
-- **Dynamic theming** - the dominant colours of the current artwork become the
-  interface accent. Four themes, a fixed-accent option, a choice of fonts, and
-  optional **3D album covers**.
-- **Slim visualizer** - a subtle, rounded spectrum that reacts to the audio and
-  borrows its colour from the artwork.
-- **Synchronized lyrics** - line-by-line and **word-by-word (Enhanced LRC)**,
-  with a per-track timing offset and optional online lookup.
-- **Editing** - fix titles, artists, albums, years and covers without touching
-  the files.
-- **Crossfade & 8D audio** - blend tracks together, or rotate the sound around
-  your head.
-- **Discord Rich Presence** - show what you're playing as your Discord status.
-- **Pins** - keep artists, albums, tracks and playlists one click away.
+- **Local library** - add folders, scan them, and browse by Songs, Albums,
+  Artists, Playlists and Folders. Your files are never moved, renamed or
+  rewritten.
+- **Now Playing** - shows the album cover (or an optional spinning vinyl disc)
+  with artwork-derived accent colours, a large title, a slim animated
+  visualizer and a gradient timeline.
+- **Live search** - the top-right search button grows into a search bar; results
+  appear beneath it as you type. Click a song to play it, or open an album,
+  artist or playlist directly.
+- **Playback** - play/pause, previous/next, seek, volume, shuffle, repeat,
+  crossfade, 8D audio and an editable queue.
+- **Playlists** - build collections, set a custom cover from the playlist page
+  (or let Lagu build a 2x2 mosaic from the first four tracks), and optionally
+  show a playlists sidebar on the left.
+- **Lyrics** - synchronized LRC and word-by-word Enhanced LRC, with sidecar and
+  embedded lyrics, `.lrc` upload, optional online lookup and timing offsets.
+- **Themes** - four themes (Black, Dark, Grey, Light), artwork or fixed accent
+  colour, adjustable radius, density, font, zoom and optional performance mode.
+- **No online extras** - there are no downloads, YouTube/yt-dlp integration,
+  remote URL streams or Discord integration. Lagu is a local music player.
 
 ## Documentation
 
@@ -45,21 +41,20 @@ for people who keep their music on disk.
 | [Getting Started](getting-started.md) | Install, run and build from source |
 | [Features](features.md) | Everything the player can do |
 | [Library & Metadata](library-and-metadata.md) | Scanning, tags, artwork and editing |
-| [Playback](playback.md) | Queue, crossfade, 8D audio and the visualizer |
+| [Playback](playback.md) | Now Playing, the bottom bar, queue, crossfade and 8D audio |
 | [Lyrics](lyrics.md) | LRC, Enhanced LRC, offsets and online lookup |
-| [Customization](customization.md) | Themes, settings, icons and layout |
+| [Customization](customization.md) | Themes, settings and appearance |
 | [Keyboard Shortcuts](shortcuts.md) | Every shortcut in one table |
-| [Data & Storage](data-and-storage.md) | The `~/Lagu` folder and its catalog |
-| [Architecture](architecture.md) | How the app is put together |
-| [Building & Packaging](building-and-packaging.md) | AppImage, deb, exe, app and the APK plan |
-| [Limitations](limitations.md) | Formats and platform notes |
+| [Data & Storage](data-and-storage.md) | The `~/Lagu` folder and its files |
+| [Architecture](architecture.md) | How the app and Rust/WASM core fit together |
+| [Building & Packaging](building-and-packaging.md) | Desktop builds and Flatpak |
+| [Limitations](limitations.md) | Formats, platform notes and scope |
 
 ## Design philosophy
 
 - Minimalist, clean and practical.
-- Sharp edges and subtle borders - no excessive rounding.
-- Dark charcoal interface with restrained contrast.
-- No unnecessary animations, gradients, cards or decorative clutter.
-- Icons instead of emoji.
-- Compact, but album artwork stays the focus.
-- Text stays readable no matter what colours the artwork throws at it.
+- Album artwork stays the centrepiece; its colours tint the whole interface.
+- Local-first: the player works fully offline. Online lookup for lyrics and
+  missing covers is optional.
+- Small dependencies, fast startup and a small memory footprint.
+- Icons instead of emoji, restrained motion and clear typography.

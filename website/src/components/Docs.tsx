@@ -13,7 +13,7 @@ export function Docs({ slug }: { slug?: string }) {
         {DOCS.map((entry) => (
           <a
             key={entry.slug}
-            className={`docs__link ${entry.slug === doc.slug ? 'docs__link--active' : ''}`}
+            className={`docs__link${entry.slug === doc.slug ? ' docs__link--active' : ''}`}
             href={`#/docs/${entry.slug}`}
           >
             {entry.title}

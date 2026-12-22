@@ -2,9 +2,11 @@
 
 ## Requirements
 
-- **Node.js 20+** (developed against Node 26)
+- **Node.js 22+** (developed against Node 26)
 - **npm** (or pnpm/bun)
 - Linux, macOS or Windows
+- **Rust** (optional) - only needed to rebuild the renderer's WebAssembly core.
+  A prebuilt `lagu_core.wasm` is included in the repository.
 
 ## Run from source
 
@@ -13,54 +15,55 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts electron-vite with hot reload for the renderer and restarts
-the main process on change.
+`npm run dev` starts electron-vite, bundles the main and preload processes and
+opens the app window.
 
-> On some sandboxed environments the shell sets `ELECTRON_RUN_AS_NODE=1`, which
-> makes Electron run as plain Node and crash with `electron.app is undefined`.
-> Launch with `env -u ELECTRON_RUN_AS_NODE npm run dev` in that case.
-
-## Build (unpackaged)
+## Build from source
 
 ```bash
-npm run build      # bundles main, preload and renderer into out/
-npm run start      # runs the built app
+npm run build       # bundle main, preload and renderer into out/
+npm run typecheck   # main + preload + renderer TypeScript checks
+npm start           # preview the built bundle
 ```
 
-## Build installers
+## Rebuilding the Rust core (optional)
+
+The pure renderer logic (album/artist/folder grouping, queue operations and
+artwork palette extraction) lives in `rust/lagu-core` and is compiled to
+WebAssembly. If you change it:
 
 ```bash
-npm run dist          # current platform
-npm run dist:linux    # AppImage + .deb
-npm run dist:win      # NSIS .exe
+rustup target add wasm32-unknown-unknown
+npm run build:wasm
+```
+
+This builds the crate in release mode and copies the resulting `.wasm` into
+`src/renderer/src/wasm/lagu_core.wasm`. The renderer inlines the module at build
+time, so the app also works when loaded from `file://`.
+
+## Website and docs
+
+The website in `website/` is a Vite + React site. It renders the Markdown files
+in `docs/` directly.
+
+```bash
+cd website
+npm install
+npm run dev      # local preview
+npm run build    # static site in website/dist
+```
+
+See [website/README.md](../website/README.md) for Cloudflare Pages details.
+
+## Packaging
+
+```bash
+npm run dist:linux    # AppImage + tar.gz + deb + rpm
+npm run dist:win      # NSIS installer (.exe)
 npm run dist:mac      # .app + .zip
-npm run dist:all      # all three
+npm run dist:flatpak  # Flatpak bundle
+npm run dist:all
 ```
 
-Artifacts are written to `build/`. See
+Artifacts land in `build/`. See
 [Building & Packaging](building-and-packaging.md) for details.
-
-## Check the code
-
-```bash
-npm run typecheck   # main + preload + renderer
-```
-
-## First launch
-
-1. Lagu opens on **Folders** if your library is empty.
-2. Click **Add folder** (the folder-plus icon in the sidebar) and pick a music
-   folder. You can add as many as you like.
-3. Lagu scans the folder, reads tags and artwork, and fills the library.
-4. Pick a track, or open **Albums** / **Artists** to browse.
-
-Everything you change is stored in a user-visible folder - see
-[Data & Storage](data-and-storage.md).
-
-## Open files with Lagu
-
-Lagu registers as a handler for common audio types (MP3, M4A, AAC, FLAC, OGG,
-Opus, WAV, WMA and M4B). Set it as your default **music/audio app** in your
-system settings, and double-clicking a file opens Lagu and starts playing it.
-Opening another file while Lagu is already running just focuses the window and
-plays the new file.

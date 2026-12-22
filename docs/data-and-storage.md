@@ -1,83 +1,75 @@
 # Data & Storage
 
-Lagu keeps everything in a **user-visible folder** on your computer, not hidden
-away in an app cache:
+Lagu keeps everything in a user-visible folder on your computer, not hidden in
+an opaque app cache:
 
 ```
 ~/Lagu/
-  settings.json     settings, library folders, queue, pins, hidden items, bios, playlists
-  metadata.json     your metadata edits (overrides)
-  library.json      the scanned track index
-  lyrics/           every .lrc file (imported and auto-fetched online)
-  artwork/          cached covers and artist images
+  settings.json     settings, library folders, queue, hidden items, pins, bios, playlists
+  metadata.json     your metadata edits (overrides), keyed by track id
+  library.json      the scanned track index (tags, durations, artwork references)
+  lyrics/           imported .lrc files and cached online lyrics
+  artwork/          cached covers, artist images and playlist covers
   catalog/
-    albums.json     the sorted album catalog, with track lists and file paths
-    artists.json    the sorted artist catalog, with album lists
+    albums.json     human-readable album catalog with track lists and file paths
+    artists.json    human-readable artist catalog
 ```
 
-`~` is your home directory (`/home/you` on Linux, `/Users/you` on macOS,
-`C:\Users\you` on Windows).
+The **Data folder** row in Settings opens this folder directly.
 
-## What each file is
+## Files
 
-- **settings.json** - the app's configuration: your settings, the library folders
-  you added, the current queue, pinned items, hidden tracks, artist bios and
-  playlists.
-- **metadata.json** - every metadata edit you made, keyed by file path. Deleting
-  a track's entry reverts it to the file's real tags.
-- **library.json** - the cached index of scanned tracks, so the library appears
-  instantly on launch before a rescan.
-- **lyrics/** - the `.lrc` files you imported plus any lyrics fetched online.
-- **artwork/** - the covers and artist images Lagu has cached (embedded, from a
-  folder, chosen by you, or fetched online), including custom playlist covers.
-- **catalog/** - a plain, human-readable snapshot of your library, regenerated
-  whenever the library changes.
+### `settings.json`
 
-`settings.json`, `metadata.json` and `library.json` are written to a temporary
-file and swapped in, so a crash or power cut mid-save can't truncate them. The
-previous version is kept next to each as `<name>.bak`. If a file can't be read
-on launch, Lagu moves it aside as `<name>.corrupt-<timestamp>` (so nothing is
-lost) and loads the `.bak` instead.
+Holds the persisted `PersistedState` minus the track index:
 
-Clearing the artwork cache from Settings keeps covers you chose yourself for
-albums and playlists.
+- `folders` - the library folders you added (path + id).
+- `settings` - every option from the Settings page, plus keybindings.
+- `queue` - the queue order, current index and pre-shuffle order.
+- `hidden` - track ids removed from the library view without deleting files.
+- `pinned` - pinned tracks, albums, artists and playlists.
+- `artistBio` - user-written artist bios keyed by artist name.
+- `playlists` - playlist ids, names, track ids and optional custom cover files.
 
-## The catalog
+### `library.json`
 
-`catalog/albums.json` groups your music into albums:
+The cached track index (`{ "tracks": [...] }`). It is written with a short
+debounce while scans and artwork lookups finish so bursts are coalesced. The
+renderer never parses this file directly; the main process loads it.
 
-```json
-{
-  "artist": "Radiohead",
-  "album": "In Rainbows",
-  "year": 2007,
-  "trackCount": 10,
-  "duration": 2540.5,
-  "tracks": [
-    { "title": "15 Step", "artist": "Radiohead", "trackNo": 1, "duration": 237.3, "file": "/music/..." }
-  ]
-}
-```
+### `metadata.json`
 
-`catalog/artists.json` groups it by artist:
+User metadata overrides keyed by track id: title, artist, album, album artist,
+year, track number, genre, cover file/mime/source and per-track lyrics offset.
+Edits are stored here and merged over the scanned tags at runtime; audio files
+are never modified.
 
-```json
-{ "name": "Radiohead", "trackCount": 10, "albums": ["In Rainbows"] }
-```
+### `lyrics/`
 
-It is a convenience export - delete it any time and Lagu will recreate it.
+- `<hash>.lrc` - a `.lrc` file you uploaded for a track.
+- `online-<hash>.lrc` - lyrics fetched from LRCLIB and cached.
 
-## Opening the folder
+Online cache files are kept separate so they never overwrite your uploads.
 
-**Settings → Data → Open** reveals the folder in your file manager.
+### `artwork/`
 
-## Migration
+Cached cover images and artist images named by a hash of their source, plus
+user-picked playlist covers. Clearing the cover cache keeps files still
+referenced by metadata overrides or playlists.
 
-If you used an earlier build, Lagu copies your existing settings, index, metadata,
-artwork cache and lyrics cache into `~/Lagu` the first time it starts. Nothing is
-deleted from the old location.
+## Crash safety
 
-## Backups
+JSON files are written atomically: data goes to a temporary file, is fsynced
+and renamed over the target; the previous version is kept as `<file>.bak`.
+Writes to the same file are serialised. When reading, a corrupt file is moved
+aside as `<file>.corrupt-<timestamp>` and Lagu falls back to `.bak` rather than
+silently overwriting recoverable data.
 
-Because everything is plain files under one folder, backing up Lagu means copying
-`~/Lagu`. Your music itself is never touched.
+Pending writes are flushed on quit before the app exits.
+
+## Legacy migration
+
+If Lagu finds old data files from an earlier layout in Electron's `userData`
+folder (`lagu-state.json`, `lagu-index.json`, `metadata-overrides.json`,
+`artwork-cache`, `lyrics-cache`), they are copied once into `~/Lagu/` when the
+new target files do not exist yet.

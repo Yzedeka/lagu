@@ -1,65 +1,63 @@
 # Lyrics
 
-Lagu shows synchronized lyrics over the Now Playing artwork. Open them with the
-lyrics button in the bottom bar, or press **L**.
+Lagu shows synchronized lyrics in place of the artwork on the Now Playing
+screen. Press the lyrics button at the bottom right of the bottom bar (or `L`)
+to toggle lyrics mode.
 
 ## Where lyrics come from
 
 In order of preference:
 
-1. **User-imported `.lrc`** (you pick a file; it is copied into the app, never
-   into your music folders).
-2. **Sidecar `.lrc`** next to the audio file (`Song.lrc`).
-3. **Embedded** lyrics in the tags.
-4. **Online** lyrics fetched earlier (cached).
+1. **Uploaded `.lrc`** - use the pencil button in lyrics mode and choose
+   **Upload .lrc**. The file is copied into Lagu's data folder, never into your
+   music folders.
+2. **Sidecar `.lrc`** next to the audio file (same base name, `.lrc` or `.LRC`).
+3. **Embedded lyrics** in the audio tags, including synchronized
+   `syncText` entries where present.
+4. **Online lyrics** fetched from LRCLIB and cached in `~/Lagu/lyrics/`.
 
-Local lyrics always win over online ones.
+If none exist, the lyrics view says so and the action buttons remain available.
 
-## Synchronized and unsynchronized
+## The lyrics action button
 
-- **Line-by-line** lyrics highlight the current line and dim the rest, scrolling
-  as the song plays.
-- **Word-by-word** lyrics (Enhanced LRC) highlight each word as it is sung.
-- Plain, untimed lyrics are shown as text with a clear note that they are **not
-  synchronized** - Lagu never pretends timestamps exist when they do not.
+While lyrics mode is on, the actions are collapsed into one small circular
+**pencil** button at the bottom of the lyrics area.
 
-## Enhanced LRC (word-for-word)
+- Hovering (or keyboard-focusing) the pencil fans out three buttons:
+  - **Find lyrics online** - asks LRCLIB for lyrics even if auto-scan is off.
+  - **Upload .lrc** - pick a local `.lrc` file to import for the current track.
+  - **Timing & options** - opens the lyrics dialog to adjust the per-track
+    timing offset or remove imported lyrics.
+- Moving the pointer away collapses the buttons back into the pencil.
 
-Enhanced LRC adds word timestamps inside each line:
+## Online lookup (LRCLIB)
 
-```
-[00:12.00]<00:12.00>Words <00:12.40>appear <00:12.90>one <00:13.30>by <00:13.80>one
-```
+Enable **Settings -> Lyrics -> Auto-scan lyrics online** (on by default) to look
+up lyrics automatically when a track with no local lyrics starts playing.
 
-Lagu parses these automatically and switches to word highlighting for that line.
+- The lookup first calls LRCLIB's exact endpoint with artist, title and album,
+  then falls back to its search endpoint.
+- Results are scored by artist/title token overlap and duration proximity.
+- Synchronized or word-by-word (Enhanced LRC) results are preferred over plain
+  lyrics, and plain lyrics are used as a fallback.
+- Online results are cached to disk and never overwrite an uploaded `.lrc`.
 
-## Timing offset
+## Enhanced LRC (word-by-word)
 
-If lyrics drift out of sync:
+Both line timestamps `[mm:ss.xx]` and Enhanced LRC word timestamps
+`<mm:ss.xx>` are supported. On a synced line with word timings, words are
+highlighted progressively as playback reaches each word's timestamp.
 
-- **Global offset** - **Settings → Lyrics → Timing offset**, in seconds, up to
-  ten minutes either way. This is the default for every track.
-- **Per-track offset** - open the pencil (**Edit .lrc**) in the lyrics view, or
-  use **Edit .lrc** in a track's right-click menu. A per-track offset **overrides**
-  the global one for that track only, and you can reset it back to the default.
+Only fully timestamped files are shown as synchronized; mixed or untagged files
+are displayed as plain lyrics instead of guessing.
 
-## Importing and removing `.lrc`
+## Timing and text
 
-These live in the **track right-click menu**:
-
-- **Import .lrc** - choose a `.lrc` file; it is copied into the app's lyrics
-  cache.
-- **Remove .lrc** - drop the imported lyrics and fall back to sidecar/embedded.
-- **Edit .lrc** - set the per-track timing offset.
-
-## Auto-scan for lyrics online
-
-**Settings → Lyrics → Auto-scan lyrics online** (off by default). When a track
-has no local lyrics, Lagu searches **LRCLIB** and:
-
-- prefers **word-level (Enhanced) LRC**,
-- falls back to **line-level** synchronized lyrics,
-- then to **plain** lyrics if nothing is timed.
-
-Results are cached to disk, tagged as `online`, and never overwrite your own
-imports or local files.
+- **Global offset** - Settings -> Lyrics -> Timing offset (seconds). Positive
+  values delay lyrics.
+- **Per-track offset** - Timing & options on the lyrics pencil; overrides the
+  global value for the current track only.
+- **Text size** - Settings -> Lyrics -> Text size (11-30 px).
+- **Alignment** - Settings -> Lyrics -> Alignment (center or left).
+- Imported and online lyrics can be cleared in Settings -> Data -> Clear lyrics
+  cache (imported files are kept) or with the Timing & options dialog.

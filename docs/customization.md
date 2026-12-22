@@ -1,132 +1,86 @@
 # Customization
 
-Open **Settings** from the sidebar (or press **Ctrl + ,**). Everything here is
-saved and restored between sessions. Settings are grouped into categories down
-the left, with a **search box** that filters every option on the page.
+Open **Settings** with the gear button in the top-left (or `Ctrl + ,`).
+Settings is laid out like the rest of the app: centred category tabs, a centred
+title and search bar, and a single readable settings column. Everything is
+saved between sessions.
+
+The search box filters settings across every category as you type.
 
 ## Appearance
 
 | Setting | Options |
 | --- | --- |
-| **Theme** | Dark (charcoal), Light, Grey, Black (near-AMOLED) |
-| **Accent colour** | Follow the artwork, or pick a fixed colour (presets + colour picker) |
-| **Corner radius** | 0-8px; 0 keeps everything sharp |
-| **Density** | Comfortable or Compact |
-| **Font** | Inter (default), System UI, Serif, Monospace, Rounded |
-| **Animations** | Master switch for transitions and view effects |
-| **Performance mode** | Disables *every* animation, transition and visual extra (also hides the visualizer and backdrop blur) |
-| **3D album covers** | Show albums as a sleeve with a record sticking out of the side (square corners while on) |
-| **Interface zoom** | Zoom the whole UI, or reset it |
-| **Sidebar width** | Set the sidebar width without dragging (150-440px) |
-
-Accent colours are contrast-corrected per theme, so text stays readable whether
-the artwork is bright, dark or somewhere in between. When a track has no artwork,
-a consistent default accent is used.
+| **Theme** | Dark, Light, Grey, Black |
+| **Accent colour** | **Artwork** - follow the playing cover - or **Fixed** with presets and a colour picker |
+| **Corner radius** | 0-8 px; changes the rounding of tiles, covers, queue/playlist rows, menus and modals |
+| **Density** | Comfortable or Compact - tightens grids, headers, toolbars, folder rows and settings spacing |
+| **Font** | Inter (bundled default), System UI, Serif, Monospace or Rounded |
+| **Animations** | Turn transitions and animations on/off |
+| **Performance mode** | Strips animations, transitions, visualizer and spinning extras |
+| **Interface zoom** | Zoom out/in or reset (also Ctrl +, Ctrl -, Ctrl 0) |
 
 ## Panels
 
-- **Show sidebar** / **Show queue** - toggle the secondary panels.
-- **Queue style** - **Normal** (default) or **Compact** row density.
-- **Queue width** - set the queue width without dragging (drag its edge too).
-  The minimum is 140px; below 180px the queue hides artwork and metadata so it
-  stays readable, and its scrollbar is hidden while scrolling still works.
-- **Audio visualizer** - show or hide the spectrum.
+| Setting | What it does |
+| --- | --- |
+| **Show queue** | Opens/closes the Up Next slide-over panel (`Q`) |
+| **Show playlists on the left** | Shows a playlists sidebar when you have playlists; off by default (`V`) |
+| **Queue style** | Normal or Compact rows |
+| **Queue width** | 210-560 px slider |
+| **Audio visualizer** | Shows/hides the spectrum bar visualizer in Now Playing |
 
 ## Playback
 
-- **8D audio** - rotating spatial effect (local files).
-- **Now Playing disc mode** - show a spinning record with the cover in the middle
-  instead of the sleeve.
-- **Crossfade** - blend seconds between tracks (0 disables).
-- **Scan on startup** - rescan your library folders each time Lagu launches.
+| Setting | What it does |
+| --- | --- |
+| **Vinyl disc in Now Playing** | Off: slightly rounded album cover. On: spinning vinyl record |
+| **8D audio** | Rotating spatial audio effect for local files |
+| **Crossfade** | Blend the end of a track into the next (0-20 s) |
+| **Scan on startup** | Incrementally rescan library folders on launch |
 
 ## Lyrics
 
-- **Auto-scan lyrics online** - fetch lyrics for tracks that have none.
-- **Timing offset** - the default shift, in seconds, up to ten minutes.
-- **Text size** - the lyric font size in the Now Playing view.
-- **Alignment** - centre or left.
+- **Auto-scan lyrics online** - automatically look up missing lyrics via LRCLIB.
+- **Timing offset** - global shift in seconds.
+- **Text size** - 11-30 px.
+- **Alignment** - center or left.
 
-## Songs
+## Library
 
-- **Tracks** - how many songs are in your library.
-- **Hidden items** - tracks you removed, with a **Restore** button.
-- **Show track numbers** - toggle the number column in lists.
-- **Default album sort** + **Sort direction** - how the Albums grid opens.
-
-## Downloads
-
-- **Default folder** - where downloaded tracks are saved. **Auto** uses your
-  first library folder, falling back to `~/Music/Lagu`.
-- **Audio format** - MP3, M4A or Opus.
-- **Audio quality** - Best, 320, 192 or 128 kbps.
-- **yt-dlp** - shows the bundled version and warns when ffmpeg is missing.
-- Open the downloader from the cloud icon next to **Add stream URL** in the
-  sidebar.
+- **Tracks** count and **Hidden items** with Restore.
+- **Show track numbers** in track lists.
+- **Default album sort** - Artist, Album name, Year, Recently added or Track count.
+- **Sort direction** - Ascending or Descending.
 
 ## Artwork
 
-- **Look up covers online** - search iTunes/Deezer for missing artwork.
-- **Fetch missing covers** - run the lookup over the whole library. Editing tags
-  never changes covers on its own - only these actions do.
-
-## Playlists
-
-- Playlists live in the **Playlists** view. Right-click a playlist to **Set
-  cover…**, **Remove cover**, **Pin to sidebar** or **Delete**.
-- Playlists without a custom cover show the first track's artwork.
-
-## Integrations
-
-- **Discord Rich Presence** - show the track you're playing as your Discord
-  status. Paste your own **Discord application ID** (create one at
-  discord.com/developers) and have Discord running.
+- **Look up covers online** - allow iTunes/Deezer lookups for missing artwork.
+- **Fetch missing covers** - start a gentle background lookup for every track
+  without artwork.
 
 ## Keybinds
 
-Every keyboard action can be rebound. Click a binding, then press the key you
-want (**Esc** cancels). **Reset keybinds** restores the defaults. The shortcuts
-help overlay (**?**) always reflects your current bindings.
+Every action can be rebound: click a binding, press the key you want, or press
+`Esc` to cancel. **Reset keybinds** restores the defaults. The `?` overlay always
+shows your current keys.
 
 ## Data
 
-- **Data folder** - the location of everything Lagu stores, with an **Open**
-  button.
-- **Clear cover cache** - delete cached artwork (re-fetched when needed).
-- **Clear lyrics cache** - delete downloaded lyrics; imported `.lrc` files are
-  kept.
-- **Reset all settings** - restore every option to its default.
+- **Data folder** - open `~/Lagu`.
+- **Clear cover cache** - removes cached covers except user-picked playlist/album
+  covers.
+- **Clear lyrics cache** - removes downloaded lyrics; uploaded `.lrc` files are kept.
+- **Reset all settings** - restores every option to its default.
 
-## The sidebar
+## Help
 
-- **Drag its right edge** to resize it; when it gets slim the "Now Playing"
-  label wraps to two lines and the footer controls shrink to fit.
-- **Pin** artists, albums, tracks and playlists to it for quick access; each pin
-  shows the album cover or artist image.
-- The **Folders** section can be collapsed with its chevron, and the footer
-  holds the search, settings and folder shortcuts. (Volume lives in the bottom
-  bar.)
+- Open the keyboard shortcuts overlay.
+- About / project information.
 
-## Icons
+## Icons and assets
 
-Every icon lives in **`src/renderer/src/icons/`**:
-
-- `Icon.tsx` - the base renderer, which draws a Material Symbols glyph by name.
-- `index.tsx` - one export per icon.
-
-To change an icon, either swap the glyph name (any name from
-[fonts.google.com/icons](https://fonts.google.com/icons) works):
-
-```tsx
-export const PlayIcon = (p: IconProps) => <Icon name="play_circle" filled {...p} />
-```
-
-...or return your own SVG - the only contract is that it accepts `IconProps`.
-`Icon` and `IconProps` are re-exported for exactly this.
-
-## Artwork-driven accents
-
-When a track starts, Lagu extracts a small palette from its artwork (a coarse
-colour histogram over a downscaled canvas), picks the most usable colour, and
-derives the accent, a brighter hover variant, a low-alpha fill and a panel tint
-from it - clamped so contrast stays comfortable on the active theme.
+- The interface uses a bundled Material Symbols Rounded subset and the Inter
+  variable font, so the app works fully offline.
+- The branding assets live in `Branding/`; the window/app icon source is
+  `src/renderer/src/icons/app_icon.png` (from `Branding/lagu-icon.png`).

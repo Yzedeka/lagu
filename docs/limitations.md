@@ -5,78 +5,65 @@ hand-waving.
 
 ## Audio formats
 
-Playback uses Chromium's decoders, so the following play natively:
+Playback uses Chromium's built-in decoders. These extensions play natively:
 
 `mp3`, `m4a`, `m4b`, `aac`, `flac`, `ogg`, `oga`, `opus`, `wav`, `weba`, `mp4`,
 `m4v`, `mov`, `webm`, `3gp`, `3g2`.
 
-Formats Chromium cannot decode are **not** played and are reported in the UI as
-unsupported rather than silently ignored:
+Other audio formats - `wma`, `ape`, `aiff`/`aif`, `dsf`/`dff`, `mpc`, `wv`,
+`tta`, `mka`, `caf`, `ra`/`ram`, `mid`/`midi` - are reported in the UI as
+unsupported instead of being silently dropped. They are not converted or played.
 
-`wma`, `ape`, `aiff`, `aif`, `dsf`, `dff`, `mpc`, `wv`, `tta`, `mka`, `caf`,
-`ra`, `ram`, `mid`, `midi`.
+## Local files only
 
-There is no transcoding step. If you need WMA/APE/AIFF/DSD support, that would be
-an ffmpeg-backed feature - deliberately left out to keep the app small and
-reliable.
+- There is **no downloader**, no YouTube/yt-dlp search and no remote stream URL
+  support. Lagu only plays audio from library folders or files opened from the
+  OS.
+- There is no Discord Rich Presence or other integrations.
 
-### Video containers
+## Online features
 
-MP4 and MOV files are indexed and their **audio** tracks play. There is no video
-playback.
+The player is fully usable offline. Network access is limited to:
 
-## Online features are opt-in
+- **Lyrics lookup** via LRCLIB (optional auto-scan plus the manual Find lyrics
+  online action).
+- **Cover and artist image lookup** via iTunes Search / Deezer, only when
+  artwork fetching is enabled (it is on by default and can be disabled in
+  Settings -> Artwork).
+- **Update checks** in packaged builds.
 
-Nothing touches the network unless you enable it. Cover lookup, artist images and
-lyrics are all off by default and gated behind their settings.
+Online lyric matching depends on what LRCLIB returns; wrong or missing matches
+can happen, so uploading an `.lrc` or fixing the timing offset is always
+available.
 
-- **Cover/artist lookup** uses iTunes and Deezer. Artist "images" come from
-  Deezer; for some artists Deezer itself returns album artwork as the artist
-  picture, so that is what you will see.
-- **Lyrics** use LRCLIB. Word-level (Enhanced) LRC is only used when a source
-  actually provides it; otherwise you get line-level, then plain.
+## Metadata edits do not touch files
 
-## Remote streams
+Edits, covers and lyrics offsets are stored as overrides in `~/Lagu`. Other
+players reading your audio files will not see them, and removing the app data
+folder reverts every edit. Lagu never rewrites your music files.
 
-Streams play on the native output path. A cross-origin stream routed through Web
-Audio would be silenced, so streams:
+## Album grouping is heuristic
 
-- do not crossfade,
-- do not drive the visualizer,
-- have no analyser data.
+Files without proper album-artist tags are grouped using folder name, album
+title and lead-artist matching (handling `feat.`, `&`, `x`, `with`, etc.).
+Unusual compilations or inconsistent folder layouts may split or merge albums
+differently than expected. Files with no usable tags fall back to filename and
+folder names.
 
-If a remote server does not support range requests, seeking on that stream may be
-limited.
+## Fullscreen & platform notes
 
-## Lyrics
+- The auto-hiding bottom bar, moving visualizer and queue extension apply to
+  the Now Playing screen in fullscreen. Other views keep their bar visible.
+- The app is unsigned by default; macOS may require allowing it in Security
+  settings, and Windows may show a SmartScreen prompt.
+- Packaging targets are Linux (AppImage, deb, rpm, tar.gz, Flatpak), Windows
+  (NSIS x64) and macOS (zip x64/arm64, unsigned). Android is only a placeholder.
 
-- Synchronization depends on the source. Untimed lyrics are shown as plain text
-  with a clear note - Lagu never claims sync it does not have.
-- The global offset applies to all tracks; per-track offsets override it.
-- Lyrics are matched by artist/title, so unusual spellings can miss.
+## Performance
 
-## Downloads
-
-- Searching and downloading uses **yt-dlp** and requires a network connection;
-  converting to MP3/M4A/Opus uses **ffmpeg**. Packaged builds bundle both.
-- Downloads depend on the source site's availability and terms. Private,
-  age-gated or region-locked tracks cannot be downloaded.
-- Downloads are added to the library when they finish; they do not autoplay.
-
-## Editing
-
-- Metadata edits are **app-side overrides**, not written into your files. Your
-  original files are never modified, which also means the edits are only visible
-  inside Lagu.
-- **Delete files** moves files to the system trash (with a confirmation) rather
-  than erasing them permanently.
-
-## Platform notes
-
-- Cross-built Windows/macOS packages are **unsigned**; signing must be done on
-  the target OS or in CI.
-- On **native Wayland**, the taskbar icon comes from the desktop entry (app id),
-  not the icon a client sets, so the window icon may not appear there. Under
-  X11/XWayland it does.
-- The bundled icon font (Material Symbols) is the full variable font (~5 MB). It
-  could be subset later if bundle size matters.
+- The library index is a JSON file loaded into memory; very large libraries
+  (tens of thousands of tracks) increase startup time and memory use.
+- The queue is virtualized, but the song/album/artist grids render all tiles in
+  the grid.
+- Rust/WASM is used for pure renderer logic, not for audio decoding or file IO;
+  the main process still owns filesystem, metadata and network work.

@@ -1,70 +1,88 @@
+import type { ComponentType } from 'react'
+import type { IconProps } from '@/icons/Icon'
 import {
-  CloudDownloadIcon,
-  EditIcon,
-  GraphicEqIcon,
+  BoltIcon,
   LibraryIcon,
   LyricsIcon,
   PaletteIcon,
   PlaylistIcon,
   QueueIcon,
+  SearchIcon,
+  SettingsIcon,
+  ShieldIcon
 } from '@/icons'
 
-const FEATURES = [
+interface Feature {
+  icon: ComponentType<IconProps>
+  title: string
+  text: string
+}
+
+const FEATURES: Feature[] = [
+  {
+    icon: PaletteIcon,
+    title: 'Colours from the cover',
+    text: 'The playing artwork drives the accent, visualizer, timeline gradient and text contrast. You can also pin one colour you like.'
+  },
   {
     icon: LibraryIcon,
     title: 'A library that stays yours',
-    text: 'Add any folders, scan once, and browse a local index. Files are never moved, renamed or rewritten.'
+    text: 'Point Lagu at folders you already own. It scans tags, artwork and durations into a local index; files are never moved, renamed or rewritten.'
   },
   {
-    icon: PaletteIcon,
-    title: 'Colour from the cover',
-    text: 'The playing artwork sets the accent, panels and text contrast. Four themes, or pin one colour.'
+    icon: SearchIcon,
+    title: 'Search that keeps up',
+    text: 'One button grows into a live search field. Songs, albums, artists and playlists appear as you type.'
   },
   {
     icon: QueueIcon,
-    title: 'A queue you can edit',
-    text: 'Reorder, remove, play next or add to queue. Shuffle keeps the order you can return to.'
+    title: 'A queue you can shape',
+    text: 'Reorder, remove, play next or add to queue. Shuffle keeps an order you can come back to.'
+  },
+  {
+    icon: PlaylistIcon,
+    title: 'Playlists with real covers',
+    text: 'Pick a custom cover or let Lagu build a 2×2 mosaic from the first four tracks. Toggle the sidebar with V.'
   },
   {
     icon: LyricsIcon,
     title: 'Lyrics that follow',
-    text: 'Line-level and word-level LRC, embedded tags, per-track offsets and optional online lookup.'
+    text: 'Synced LRC and embedded lyrics, per-track offsets, simple .lrc import and optional online lookup.'
   },
   {
-    icon: CloudDownloadIcon,
-    title: 'Find it, download it',
-    text: 'Search YouTube through yt-dlp, download single tracks or full playlists straight into your library.'
+    icon: SettingsIcon,
+    title: 'Make it feel like yours',
+    text: 'Four themes, corner radius, density, fonts, zoom and rebindable keys. Every option changes the app live.'
   },
   {
-    icon: PlaylistIcon,
-    title: 'Playlists and pins',
-    text: 'Build collections with their own covers, then pin artists, albums, tracks and playlists to the sidebar.'
+    icon: ShieldIcon,
+    title: 'Plays offline, stays local',
+    text: 'No account, no cloud, no lock-in. Your library, playlists, covers and settings live on your machine.'
   },
   {
-    icon: GraphicEqIcon,
-    title: 'Crossfade, 8D and a visualizer',
-    text: 'Blend tracks sample-accurately, rotate the sound, or watch a slim spectrum move with the audio.'
-  },
-  {
-    icon: EditIcon,
-    title: 'Fix the details',
-    text: 'Correct tags, pick a cover or rename an artist. Edits live in Lagu; the original files are untouched.'
+    icon: BoltIcon,
+    title: 'Small Rust/WASM core',
+    text: 'Library grouping, queue logic and artwork palettes run in a compact Rust core compiled to WebAssembly.'
   }
 ]
 
 export function Features() {
   return (
-    <section className="section section--features">
-      <div className="feature-list">
+    <section className="section" id="features">
+      <div className="section-head-row">
+        <h2 className="section-title">Features</h2>
+      </div>
+
+      <div className="features-grid">
         {FEATURES.map(({ icon: Icon, title, text }) => (
           <article className="feature" key={title}>
-            <span className="feature__icon">
-              <Icon size={17} />
-            </span>
-            <div>
-              <h3 className="feature__title">{title}</h3>
-              <p className="feature__text">{text}</p>
+            <div className="feature__head">
+              <span className="feature__icon">
+                <Icon size={18} />
+              </span>
+              <h3>{title}</h3>
             </div>
+            <p>{text}</p>
           </article>
         ))}
       </div>

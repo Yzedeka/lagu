@@ -41,7 +41,7 @@ export function AddToPlaylistDialog({
 
               <div className="addpl__list">
                 {playlists.length === 0 && (
-                  <div className="addpl__empty">No playlists yet — create one below.</div>
+                  <div className="addpl__empty">No playlists yet. Create one below.</div>
                 )}
                 {playlists.map((playlist) => (
                   <button
