@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { OS_LABEL, detectOs } from '@/config'
 import { AppleIcon, DownloadIcon, LinuxIcon, WindowsIcon } from '@/icons'
+import meshGradient from '@/assets/mesh-gradient.webp'
 
 export function Hero() {
   const os = useMemo(detectOs, [])
@@ -8,6 +9,11 @@ export function Hero() {
 
   return (
     <header className="hero">
+      <div
+        className="hero__mesh"
+        style={{ backgroundImage: `url(${meshGradient})` }}
+        aria-hidden
+      />
       <div className="hero__copy">
         <h1 className="hero__title">Lagu Music Player</h1>
 

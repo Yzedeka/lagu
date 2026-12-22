@@ -15,6 +15,7 @@ import { mapPool, walkFiles } from './scanner'
 import { mediaUrlFor } from '@shared/media'
 import { downloadCover, searchArtistImage, searchCover } from './coverart'
 import { discoverTrack, planForTrack } from './discovery'
+import { buildCatalogCore } from './core'
 
 interface LibraryListeners {
   progress: (p: ScanProgress) => void
@@ -35,6 +36,27 @@ function isWithin(root: string, target: string): boolean {
   const rel = path.relative(path.resolve(root), path.resolve(target))
   return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel)
 }
+function encodeField(value: string): string {
+  return encodeURIComponent(value)
+}
+
+/** One percent-encoded track line for the Rust album/catalog builders. */
+function encodeTrackLine(track: Track): string {
+  return [
+    encodeField(track.locator),
+    encodeField(track.title),
+    encodeField(track.album),
+    encodeField(track.albumArtist || ''),
+    encodeField(track.artist),
+    encodeField(track.trackNo == null ? '' : String(track.trackNo)),
+    encodeField(track.discNo == null ? '' : String(track.discNo)),
+    encodeField(track.year == null ? '' : String(track.year)),
+    encodeField(track.duration == null ? '' : String(track.duration)),
+    encodeField(String(track.addedAt ?? 0)),
+    encodeField(track.folder || '')
+  ].join('\t')
+}
+
 const BATCH_SIZE = 25
 
 /** True only when a path is definitely missing (not merely unreadable). */
@@ -1074,50 +1096,8 @@ export class LibraryService {
   }
 
   private async writeCatalogNow(): Promise<void> {
-    interface AlbumEntry {
-      artist: string
-      album: string
-      year?: number
-      trackCount: number
-      duration: number
-      tracks: { title: string; artist: string; trackNo?: number; duration?: number; file: string }[]
-    }
-    interface ArtistEntry {
-      name: string
-      trackCount: number
-      albums: string[]
-    }
-    const albums = new Map<string, AlbumEntry>()
-    const artists = new Map<string, ArtistEntry>()
-
-    for (const t of [...this.tracks.values()].sort(compareTracks)) {
-      const artist = t.albumArtist || t.artist
-      const key = `${artist}\u0000${t.album}`
-      let album = albums.get(key)
-      if (!album) {
-        album = { artist, album: t.album, year: t.year, trackCount: 0, duration: 0, tracks: [] }
-        albums.set(key, album)
-      }
-      album.trackCount += 1
-      album.duration += t.duration ?? 0
-      if (!album.year && t.year) album.year = t.year
-      album.tracks.push({
-        title: t.title,
-        artist: t.artist,
-        trackNo: t.trackNo,
-        duration: t.duration,
-        file: t.locator
-      })
-
-      let group = artists.get(artist)
-      if (!group) {
-        group = { name: artist, trackCount: 0, albums: [] }
-        artists.set(artist, group)
-      }
-      group.trackCount += 1
-      if (!group.albums.includes(t.album)) group.albums.push(t.album)
-    }
-
-    await this.store.writeCatalog([...albums.values()], [...artists.values()])
+    const input = [...this.tracks.values()].map(encodeTrackLine).join('\n')
+    const catalog = buildCatalogCore(input)
+    await this.store.writeCatalog(catalog.albums, catalog.artists)
   }
 }

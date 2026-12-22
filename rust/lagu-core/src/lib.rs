@@ -1,7 +1,11 @@
+pub mod coverart;
 pub mod discovery;
 mod json;
 mod json_parse;
+pub mod lyrics;
+pub mod metadata;
 mod palette;
+pub mod queue;
 
 use json::{
     json_f64, json_opt_i64, json_string, json_string_array, json_usize_array, pct_decode,
@@ -504,6 +508,138 @@ fn build_folders_json(tracks: &[CoreTrack]) -> String {
     out
 }
 
+struct CatalogAlbum {
+    artist: String,
+    album: String,
+    year: Option<i64>,
+    track_count: usize,
+    duration: f64,
+    tracks: Vec<String>,
+}
+
+struct CatalogArtist {
+    name: String,
+    track_count: usize,
+    albums: Vec<String>,
+}
+
+fn catalog_track_json(track: &CoreTrack) -> String {
+    let mut out = format!(
+        "{{\"title\":{},\"artist\":{}",
+        json_string(&track.title),
+        json_string(&track.artist)
+    );
+    if let Some(track_no) = track.track_no {
+        out.push_str(&format!(",\"trackNo\":{}", track_no));
+    }
+    if let Some(duration) = track.duration {
+        out.push_str(&format!(",\"duration\":{}", json_f64(duration)));
+    }
+    out.push_str(&format!(
+        ",\"file\":{}}}",
+        json_string(&track.locator)
+    ));
+    out
+}
+
+/// Human-readable album/artist catalog for ~/Lagu/catalog.
+fn build_catalog_json(tracks: &[CoreTrack]) -> String {
+    let mut order: Vec<usize> = (0..tracks.len()).collect();
+    order.sort_by(|&a, &b| compare_tracks(tracks, a, b));
+
+    let mut albums: Vec<CatalogAlbum> = Vec::new();
+    let mut album_lookup: HashMap<String, usize> = HashMap::new();
+    let mut artists: Vec<CatalogArtist> = Vec::new();
+    let mut artist_lookup: HashMap<String, usize> = HashMap::new();
+
+    for &index in &order {
+        let track = &tracks[index];
+        let artist = if track.album_artist.is_empty() {
+            track.artist.as_str()
+        } else {
+            track.album_artist.as_str()
+        };
+        let key = format!("{}\u{0}{}", artist, track.album);
+        let album_idx = if let Some(&existing) = album_lookup.get(&key) {
+            existing
+        } else {
+            albums.push(CatalogAlbum {
+                artist: artist.to_string(),
+                album: track.album.clone(),
+                year: track.year.filter(|year| *year != 0),
+                track_count: 0,
+                duration: 0.0,
+                tracks: Vec::new(),
+            });
+            let created = albums.len() - 1;
+            album_lookup.insert(key, created);
+            created
+        };
+        let album = &mut albums[album_idx];
+        album.track_count += 1;
+        album.duration += track.duration.unwrap_or(0.0);
+        if album.year.is_none() {
+            if let Some(year) = track.year.filter(|year| *year != 0) {
+                album.year = Some(year);
+            }
+        }
+        album.tracks.push(catalog_track_json(track));
+
+        let artist_idx = if let Some(&existing) = artist_lookup.get(artist) {
+            existing
+        } else {
+            artists.push(CatalogArtist {
+                name: artist.to_string(),
+                track_count: 0,
+                albums: Vec::new(),
+            });
+            let created = artists.len() - 1;
+            artist_lookup.insert(artist.to_string(), created);
+            created
+        };
+        let group = &mut artists[artist_idx];
+        group.track_count += 1;
+        if !group.albums.iter().any(|name| *name == track.album) {
+            group.albums.push(track.album.clone());
+        }
+    }
+
+    let mut out = String::from("{\"albums\":[");
+    for (i, album) in albums.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&format!(
+            "{{\"artist\":{},\"album\":{}",
+            json_string(&album.artist),
+            json_string(&album.album)
+        ));
+        if let Some(year) = album.year {
+            out.push_str(&format!(",\"year\":{}", year));
+        }
+        out.push_str(&format!(
+            ",\"trackCount\":{},\"duration\":{},\"tracks\":[{}]}}",
+            album.track_count,
+            json_f64(album.duration),
+            album.tracks.join(",")
+        ));
+    }
+    out.push_str("],\"artists\":[");
+    for (i, artist) in artists.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&format!(
+            "{{\"name\":{},\"trackCount\":{},\"albums\":{}}}",
+            json_string(&artist.name),
+            artist.track_count,
+            json_string_array(&artist.albums)
+        ));
+    }
+    out.push_str("]}");
+    out
+}
+
 // ---------------------------------------------------------------------------
 // Exports
 // ---------------------------------------------------------------------------
@@ -726,6 +862,70 @@ pub unsafe extern "C" fn discovery_plan(ptr: *const u8, len: usize) -> *const u8
 pub unsafe extern "C" fn discovery_evaluate(ptr: *const u8, len: usize) -> *const u8 {
     let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
     set_out(discovery::evaluate_json(&text))
+}
+
+// ---------------------------------------------------------------------------
+// Lyrics, cover art, metadata helpers, queue state and catalog
+// ---------------------------------------------------------------------------
+
+#[no_mangle]
+pub unsafe extern "C" fn lyrics_parse_lrc(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(lyrics::parse_lrc_json(&text))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn lyrics_parse_embedded(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(lyrics::parse_embedded_json(&text))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn lyrics_pick_search(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(lyrics::pick_search_json(&text))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn lyrics_pick_exact(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(lyrics::pick_exact_text(&text))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cover_plan(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(coverart::plan_json(&text))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cover_pick(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(coverart::pick_json_from_input(&text))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn filename_infer(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(metadata::filename_infer_json(&text))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn pick_folder_art(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(metadata::pick_folder_art_json(&text))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn queue_apply(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(queue::apply_json(&text))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn build_catalog(ptr: *const u8, len: usize) -> *const u8 {
+    let tracks = parse_tracks(input(ptr, len));
+    set_out(build_catalog_json(&tracks))
 }
 
 #[cfg(test)]

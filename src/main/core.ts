@@ -29,6 +29,16 @@ interface CoreExports {
   out_ptr(): number
   discovery_plan(ptr: number, len: number): number
   discovery_evaluate(ptr: number, len: number): number
+  lyrics_parse_lrc(ptr: number, len: number): number
+  lyrics_parse_embedded(ptr: number, len: number): number
+  lyrics_pick_search(ptr: number, len: number): number
+  lyrics_pick_exact(ptr: number, len: number): number
+  cover_plan(ptr: number, len: number): number
+  cover_pick(ptr: number, len: number): number
+  filename_infer(ptr: number, len: number): number
+  pick_folder_art(ptr: number, len: number): number
+  queue_apply(ptr: number, len: number): number
+  build_catalog(ptr: number, len: number): number
 }
 
 const wasm = (
@@ -83,20 +93,26 @@ function getCore(): CoreExports {
   return core
 }
 
-function callJson<T>(input: string, call: (core: CoreExports, ptr: number, len: number) => number): T {
+function callText(input: string, call: (core: CoreExports, ptr: number, len: number) => number): string {
   const instance = getCore()
   const data = Buffer.from(input, 'utf8')
   const length = data.length
   const ptr = instance.alloc(Math.max(1, length))
+  let outPtr = 0
+  let outLen = 0
   try {
     if (length > 0) new Uint8Array(instance.memory.buffer, ptr, length).set(data)
-    const outPtr = call(instance, ptr, length)
-    const outLen = instance.out_len()
-    const output = Buffer.from(instance.memory.buffer, outPtr, outLen).toString('utf8')
-    return JSON.parse(output) as T
+    outPtr = call(instance, ptr, length)
+    outLen = instance.out_len()
   } finally {
     instance.dealloc(ptr, length)
   }
+  // Read after dealloc so a grown memory buffer is always current.
+  return Buffer.from(instance.memory.buffer, outPtr, outLen).toString('utf8')
+}
+
+function callJson<T>(input: string, call: (core: CoreExports, ptr: number, len: number) => number): T {
+  return JSON.parse(callText(input, call)) as T
 }
 
 /** Build the discovery plan (query, mode and missing fields) for a track. */
@@ -110,5 +126,101 @@ export function planDiscoveryCore(trackJson: string): DiscoveryPlanCore {
 export function evaluateDiscoveryCore(inputJson: string): DiscoveryOutcomeCore {
   return callJson<DiscoveryOutcomeCore>(inputJson, (instance, ptr, len) =>
     instance.discovery_evaluate(ptr, len)
+  )
+}
+
+interface ParsedLyricsCore {
+  synced: boolean
+  enhanced?: boolean
+  lines: {
+    time: number | null
+    text: string
+    words?: { time: number; text: string }[]
+  }[]
+  plain?: string
+}
+
+interface ParsedEmbeddedLyricsCore extends ParsedLyricsCore {
+  found: boolean
+}
+
+interface SearchLyricsCore {
+  found: boolean
+  empty: boolean
+  lyrics: string
+  score: number
+  synced?: boolean
+  enhanced?: boolean
+}
+
+interface CoverPlanCore {
+  valid: boolean
+  term: string
+  entity: 'album' | 'song'
+}
+
+interface CoverPickCore {
+  url: string
+  id: string
+  ext: string
+  score: number
+}
+
+interface FilenameInferCore {
+  artist: string | null
+  title: string
+  trackNo: number | null
+}
+
+export function parseLrcCore(content: string): ParsedLyricsCore {
+  return callJson<ParsedLyricsCore>(content, (instance, ptr, len) =>
+    instance.lyrics_parse_lrc(ptr, len)
+  )
+}
+
+export function parseEmbeddedLyricsCore(tagsJson: string): ParsedEmbeddedLyricsCore {
+  return callJson<ParsedEmbeddedLyricsCore>(tagsJson, (instance, ptr, len) =>
+    instance.lyrics_parse_embedded(ptr, len)
+  )
+}
+
+export function pickSearchLyricsCore(inputJson: string): SearchLyricsCore {
+  return callJson<SearchLyricsCore>(inputJson, (instance, ptr, len) =>
+    instance.lyrics_pick_search(ptr, len)
+  )
+}
+
+export function pickExactLyricsCore(raw: string): string {
+  return callText(raw, (instance, ptr, len) => instance.lyrics_pick_exact(ptr, len))
+}
+
+export function coverPlanCore(inputJson: string): CoverPlanCore {
+  return callJson<CoverPlanCore>(inputJson, (instance, ptr, len) =>
+    instance.cover_plan(ptr, len)
+  )
+}
+
+export function coverPickCore(inputJson: string): CoverPickCore | null {
+  return callJson<CoverPickCore | null>(inputJson, (instance, ptr, len) =>
+    instance.cover_pick(ptr, len)
+  )
+}
+
+export function inferFilenameCore(base: string): FilenameInferCore {
+  return callJson<FilenameInferCore>(base, (instance, ptr, len) =>
+    instance.filename_infer(ptr, len)
+  )
+}
+
+export function pickFolderArtCore(inputJson: string): string | null {
+  const result = callJson<unknown>(inputJson, (instance, ptr, len) =>
+    instance.pick_folder_art(ptr, len)
+  )
+  return typeof result === 'string' && result.length > 0 ? result : null
+}
+
+export function buildCatalogCore(input: string): { albums: unknown[]; artists: unknown[] } {
+  return callJson<{ albums: unknown[]; artists: unknown[] }>(input, (instance, ptr, len) =>
+    instance.build_catalog(ptr, len)
   )
 }

@@ -2,13 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AppSettings, QueueState, RepeatMode, Track } from '@shared/types'
 import { engine } from '@renderer/player/engine'
 import {
+  addToQueueState,
   currentId,
-  makeQueue,
-  moveItem,
+  moveInQueueState,
   nextIndex,
+  playContextQueue,
+  playNextQueue,
+  playTrackQueue,
   prevIndex,
-  shuffleArray,
-  unshuffleOrder
+  removeFromQueueState,
+  toggleShuffleQueue
 } from '@renderer/player/queue'
 import { resetPlaybackTime } from '@renderer/state/usePlaybackTime'
 
@@ -191,29 +194,20 @@ export function usePlayer(
 
   const playContext = useCallback((tracks: Track[], startIndex: number) => {
     if (tracks.length === 0) return
-    const ids = tracks.map((t) => t.id)
-    const s = settingsRef.current
-    const index = Math.max(0, Math.min(startIndex, ids.length - 1))
     autoplayRef.current = true
     setError(null)
-    if (s.shuffle) {
-      const selected = ids[index]
-      const rest = ids.filter((_, i) => i !== index)
-      setQueue({ order: [selected, ...shuffleArray(rest)], index: 0, original: ids })
-    } else {
-      setQueue(makeQueue(ids, index))
-    }
+    setQueue(
+      playContextQueue(
+        tracks.map((track) => track.id),
+        startIndex,
+        settingsRef.current.shuffle
+      )
+    )
   }, [])
 
   const playTrack = useCallback((track: Track) => {
-    const q = queueRef.current
-    const idx = q.order.indexOf(track.id)
     autoplayRef.current = true
-    if (idx >= 0) {
-      setQueue((prev) => ({ ...prev, index: idx }))
-    } else {
-      setQueue((prev) => ({ ...prev, order: [...prev.order, track.id], index: prev.order.length }))
-    }
+    setQueue((prev) => playTrackQueue(prev, track.id))
   }, [])
 
   const toggle = useCallback(() => {
@@ -243,51 +237,31 @@ export function usePlayer(
 
   const playNext = useCallback((track: Track) => {
     setQueue((prev) => {
-      if (prev.order.length === 0) {
-        autoplayRef.current = true
-        return makeQueue([track.id], 0)
-      }
-      const at = prev.index < 0 ? prev.order.length : prev.index + 1
-      const order = [...prev.order]
-      order.splice(at, 0, track.id)
-      return { ...prev, order }
+      if (prev.order.length === 0) autoplayRef.current = true
+      return playNextQueue(prev, track.id)
     })
   }, [])
 
   const addToQueue = useCallback((track: Track) => {
     setQueue((prev) => {
-      if (prev.order.length === 0) {
-        autoplayRef.current = true
-        return makeQueue([track.id], 0)
-      }
-      return { ...prev, order: [...prev.order, track.id] }
+      if (prev.order.length === 0) autoplayRef.current = true
+      return addToQueueState(prev, track.id)
     })
   }, [])
 
   const removeFromQueue = useCallback((index: number) => {
     setQueue((prev) => {
       if (index < 0 || index >= prev.order.length) return prev
-      const order = prev.order.filter((_, i) => i !== index)
-      let idx = prev.index
-      if (index < prev.index) {
-        idx -= 1
-      } else if (index === prev.index) {
+      if (index === prev.index) {
         loadedIdRef.current = null
         autoplayRef.current = true
-        idx = order.length === 0 ? -1 : Math.min(idx, order.length - 1)
       }
-      return { ...prev, order, index: idx }
+      return removeFromQueueState(prev, index)
     })
   }, [])
 
   const moveInQueue = useCallback((from: number, to: number) => {
-    setQueue((prev) => {
-      if (from === to) return prev
-      const currentTrackId = prev.order[prev.index]
-      const order = moveItem(prev.order, from, to)
-      const index = currentTrackId ? order.indexOf(currentTrackId) : prev.index
-      return { ...prev, order, index }
-    })
+    setQueue((prev) => (from === to ? prev : moveInQueueState(prev, from, to)))
   }, [])
 
   const clearQueue = useCallback(() => {
@@ -307,22 +281,7 @@ export function usePlayer(
   const toggleShuffle = useCallback(() => {
     const nextShuffle = !settingsRef.current.shuffle
     update({ shuffle: nextShuffle })
-    if (nextShuffle) {
-      setQueue((prev) => {
-        const cur = prev.order[prev.index]
-        if (!cur) return prev
-        const rest = prev.order.filter((_, i) => i !== prev.index)
-        return { order: [cur, ...shuffleArray(rest)], index: 0, original: prev.order }
-      })
-    } else {
-      setQueue((prev) => {
-        if (!prev.original) return prev
-        const cur = prev.order[prev.index]
-        const order = unshuffleOrder(prev.order, prev.original)
-        const index = cur ? order.indexOf(cur) : prev.index
-        return { order, index }
-      })
-    }
+    setQueue((prev) => toggleShuffleQueue(prev, nextShuffle))
   }, [update])
 
   const cycleRepeat = useCallback(() => {

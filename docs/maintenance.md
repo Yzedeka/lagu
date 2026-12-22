@@ -35,6 +35,50 @@ what was removed, and how the changes were verified.
   queue button/progress) and **Find metadata online** in track/album context
   menus; `npm test` now exercises the discovery exports with synthetic
   provider fixtures.
+- **Lyrics parsing and LRCLIB matching.** `rust/lagu-core/src/lyrics.rs` now
+  owns LRC and Enhanced LRC parsing (line/word timestamps, metadata tags,
+  multi-stamp lines, sorting, plain and mixed fallback), embedded lyrics tag
+  normalisation and LRCLIB exact/search candidate scoring. New exports:
+  `lyrics_parse_lrc`, `lyrics_parse_embedded`, `lyrics_pick_search` and
+  `lyrics_pick_exact`. `src/main/lyrics.ts` is reduced to file resolution,
+  URL building and HTTP transport.
+- **Cover-art and artist-image matching.** `rust/lagu-core/src/coverart.rs`
+  builds the iTunes/Deezer query plan, tokenises names with the original
+  stopword and feature-bracket rules, scores cover candidates with the same
+  confidence gates, and picks artist images. `src/main/coverart.ts` keeps only
+  the fetch/download transport.
+- **Queue state transitions.** `rust/lagu-core/src/queue.rs` (exported as
+  `queue_apply`) handles play-context shuffle, play-track append/select,
+  play-next insertion, add, remove index adjustment, move and shuffle on/off
+  restoration. The `usePlayer` callbacks now only store the returned state and
+  update player refs.
+- **Filename and folder-art helpers.** `rust/lagu-core/src/metadata.rs`
+  infers artist/title/track number from filename patterns and chooses folder
+  cover art using the conventional basename order.
+- **Catalog builder.** The album/artist catalog JSON written to
+  `~/Lagu/catalog/` is produced by the Rust core (`build_catalog`) from encoded
+  tracks, using the same album/artist grouping keys and ordering.
+
+Together the second migration pass replaced roughly 600 lines of TypeScript
+implementation with about 1,500 lines of tested Rust (plus small typed
+wrappers in `src/main/core.ts` and `src/renderer/src/wasm/laguCore.ts`). No
+JavaScript matching/parsing implementations were left behind, and no new
+dependencies were added.
+
+## Branding refresh
+
+- Adopted the updated assets from `Branding/`: the gradient app icon
+  (`lagu-icon.png`), colour note mark (`note-color.png`), mesh-gradient
+  backdrop (`mesh-gradient.png`), frame/social card (`lagu-frame.png/.svg`) and
+  the existing wordmark.
+- Replaced the old app icon in `src/renderer/src/icons/app_icon.png`,
+  `website/public/favicon.png`, `build/icon.png` and regenerated the
+  multi-size `build/icon.ico`. The app top bar keeps the old monochrome simple
+  mark, while the website header/footer use the colour note mark; the website
+  hero uses an optimised `mesh-gradient.webp` backdrop and `og-image.png` is
+  generated from the new frame. The old monochrome copy was removed from the
+  website asset folder (the renderer keeps `simple-lagu-icon.png` for the top
+  bar, and the source kit remains in `Branding/`).
 
 ## Removed and simplified
 
@@ -81,12 +125,20 @@ No packages were removed in this pass because none were unused.
   shuffle and unshuffle, palette generation, and online metadata discovery
   (title-only popularity, capitalization, duration steering and rejection,
   wrong-artist rejection, distinct title parentheses, fill-only versus
-  overwrite, collaboration clustering, and graceful no-source handling).
+  overwrite, collaboration clustering, and graceful no-source handling), plus
+  the second-pass exports: Enhanced/plain/mixed/multi-stamp LRC parsing,
+  embedded lyrics tags, LRCLIB exact and search scoring, iTunes/Deezer cover
+  and artist-image confidence gates, filename inference, folder-art
+  preference, catalog generation and every queue state transition.
 - `npm run typecheck` and `npm run build` for the desktop app, including the
   main-process copy of the inlined WASM core.
 - Runtime checks in the running app covered Now Playing with the visualizer,
   Library, an album detail view and Settings, plus automatic background
   metadata discovery after a scan, the Settings -> Metadata toggle and queue
   button, the track context-menu action, and the manual discovery API on live
-  iTunes/Deezer responses.
-- Website `npm run typecheck` and `npm run build` after adding this page.
+  iTunes/Deezer responses. After the second pass: cached/online lyrics parsed
+  through Rust, a live artist-image lookup through Rust, playback queue
+  shuffle/restore via the UI, and the regenerated `~/Lagu/catalog` files.
+- Website `npm run typecheck` and `npm run build` after adding this page, the
+  updated docs and the new branding; the home page was checked in a headless
+  browser for the new colour mark and mesh-gradient backdrop.

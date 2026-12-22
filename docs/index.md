@@ -9,7 +9,8 @@ It is not a streaming client and not a web dashboard. It is a small, practical
 tool for people who keep their music on disk.
 
 > Built with Electron, React and TypeScript, with a Rust/WebAssembly core for
-> the renderer's heavy data logic.
+> parsing, matching, queue state and data logic shared by the renderer and the
+> main process.
 
 ## What it does
 

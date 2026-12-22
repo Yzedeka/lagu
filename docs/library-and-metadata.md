@@ -41,7 +41,8 @@ Known audio formats Chromium cannot decode (`wma`, `ape`, `aiff`, `dsf`, `mpc`,
 
 Tags are read with `music-metadata`. When tags are missing, Lagu falls back to
 common filename patterns (`01 - Artist - Title`, `Artist - Title`, `01. Title`)
-and folder names so the file is still usable.
+and folder names so the file is still usable. Filename inference and the
+folder-art preference order are handled by the Rust core (`metadata.rs`).
 
 Artwork is found in this order:
 
@@ -53,7 +54,7 @@ Artwork is found in this order:
 3. Walking up parent folders (up to four levels).
 4. Optional online lookup (`Settings -> Artwork -> Look up covers online`),
    using the iTunes Search API with Deezer as fallback and confidence scoring
-   so a wrong cover is rejected rather than guessed.
+   in Rust (`coverart.rs`) so a wrong cover is rejected rather than guessed.
 
 Covers are cached as compressed hash-named files in `~/Lagu/artwork/`.
 

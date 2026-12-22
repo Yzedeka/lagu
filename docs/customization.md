@@ -113,5 +113,14 @@ shows your current keys.
 
 - The interface uses a bundled Material Symbols Rounded subset and the Inter
   variable font, so the app works fully offline.
-- The branding assets live in `Branding/`; the window/app icon source is
-  `src/renderer/src/icons/app_icon.png` (from `Branding/lagu-icon.png`).
+- The updated branding assets live in `Branding/`: the gradient app icon
+  (`lagu-icon.png`), the tight colour note mark (`note-color.png`), the white
+  wordmark (`lagu-wordmark.png`), the mesh-gradient backdrop and frame
+  (`mesh-gradient.png`, `lagu-frame.png/.svg`) and the monochrome kit icon.
+- The window/app icon, website favicon and packaging icons come from
+  `Branding/lagu-icon.png` (`src/renderer/src/icons/app_icon.png`,
+  `website/public/favicon.png`, `build/icon.png` and `build/icon.ico`). The app
+  top bar keeps the monochrome simple mark (inverted on light/grey themes),
+  while the website header/footer use the colour note mark; the website hero
+  backdrop and social card use the new mesh gradient and frame. The README
+  header uses the gradient app icon.

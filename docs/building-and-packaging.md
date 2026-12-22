@@ -50,9 +50,10 @@ as a base64 data URL so production builds work from `file://`.
 - **Flatpak** - manifest, desktop entry and launcher live in `flatpak/`; build
   with `npm run dist:flatpak` or `bash scripts/build-flatpak.sh`.
 
-The packaged app ships `src/renderer/src/icons/app_icon.png` (sourced from
-`Branding/lagu-icon.png`) as an extra resource so the main process can set the
-window icon. `build/icon.png` and `build/icon.ico` are the packaging icons.
+The packaged app ships `src/renderer/src/icons/app_icon.png` (the updated
+gradient icon from `Branding/lagu-icon.png`) as an extra resource so the main
+process can set the window icon. `build/icon.png` and the multi-size
+`build/icon.ico` are generated from the same source icon.
 
 ## Auto-updates
 

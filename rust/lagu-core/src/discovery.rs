@@ -102,7 +102,7 @@ const ALBUM_EDITION_TOKENS: &[&str] = &[
 // Text helpers
 // ---------------------------------------------------------------------------
 
-fn clean_text(value: &str) -> String {
+pub(crate) fn clean_text(value: &str) -> String {
     value
         .replace('\0', " ")
         .split_whitespace()
@@ -114,12 +114,12 @@ fn collapse_spaces(value: &str) -> String {
     value.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn is_unknown(value: &str) -> bool {
+pub(crate) fn is_unknown(value: &str) -> bool {
     let lower = clean_text(value).to_lowercase();
     UNKNOWN_VALUES.iter().any(|word| lower == *word)
 }
 
-fn fold_text(value: &str) -> String {
+pub(crate) fn fold_text(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for ch in value.to_lowercase().chars() {
         let code = ch as u32;

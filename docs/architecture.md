@@ -10,13 +10,13 @@ src/
   main/          Node: filesystem, network transport, scanning, persistence
     index.ts        app lifecycle, window, single-instance, open-with
     ipc.ts          typed IPC handlers
-    library.ts      library service: folders, scans, overrides, artwork, discovery, pins, playlists
+    library.ts      library service: folders, scans, overrides, artwork, discovery, catalog, pins, playlists
     scanner.ts      async directory walk + bounded-concurrency pool
-    metadata.ts     tags + folder artwork discovery (music-metadata)
+    metadata.ts     tags + folder artwork discovery (music-metadata); name helpers in Rust
     discovery.ts    online metadata discovery: iTunes/Deezer transport
-    core.ts         main-process loader for the shared Rust/WASM core
-    lyrics.ts       LRC parsing, sidecar/embedded lyrics, LRCLIB lookup
-    coverart.ts     iTunes/Deezer cover scoring and download
+    core.ts         main-process loader/wrappers for the shared Rust/WASM core
+    lyrics.ts       lyrics resolution and HTTP transport (LRC parsing/scoring in Rust)
+    coverart.ts     iTunes/Deezer cover and artist-image transport (selection in Rust)
     protocol.ts     lagu:// media scheme with HTTP range support
     store.ts        crash-safe persistence in ~/Lagu
     updater.ts      electron-updater checks and install
@@ -33,7 +33,7 @@ src/
     wasm/           laguCore.ts bridge + compiled lagu_core.wasm
     styles/         global.css + redesign.css
 rust/
-  lagu-core/      zero-dependency Rust crate compiled to WebAssembly
+  lagu-core/      zero-dependency Rust crate compiled to WebAssembly (renderer + main)
 shared/         types, IPC channel names, keybinds, media helpers
 ```
 
@@ -45,8 +45,8 @@ shared/         types, IPC channel names, keybinds, media helpers
   responses so seeking works. Access is gated by `LibraryService.canServe()`
   (library folders, cached artwork, or files opened from the OS). For online
   metadata discovery, main performs the iTunes/Deezer HTTP requests and calls
-  the shared Rust/WASM discovery functions for planning, scoring and patch
-  building.
+  the shared Rust/WASM functions for planning, scoring, lyric matching, cover
+  selection, filename/folder-art helpers and catalog building.
 - **Preload** exposes a single typed object, `window.lagu`, over
   `contextBridge`. `contextIsolation` is on, `nodeIntegration` is off and the
   renderer is sandboxed.
@@ -57,7 +57,7 @@ shared/         types, IPC channel names, keybinds, media helpers
 ## Rust/WASM core
 
 The pure data logic lives in `rust/lagu-core` and is compiled to
-`wasm32-unknown-unknown` (currently a ~249 KB module):
+`wasm32-unknown-unknown` (currently a ~311 KB module):
 
 - **Album module** - album keys, folder/CD-disc grouping, guest-artist merging,
   album/artist/folder construction and album sorting.
@@ -74,19 +74,36 @@ The pure data logic lives in `rust/lagu-core` and is compiled to
   The module performs no network or UI work, so it can be reused unchanged by a
   future Tauri command or native Rust service; `src/main/discovery.ts` is only
   the HTTP transport adapter.
+- **Lyrics module** (`lyrics.rs`) - parses LRC and Enhanced LRC (word timings,
+  metadata tags, multi-stamp lines, mixed/plain fallback), normalises embedded
+  lyrics tags, and picks the best LRCLIB exact/search result using artist,
+  title, duration, synced and Enhanced-LRC scoring.
+- **Cover art module** (`coverart.rs`) - plans the iTunes/Deezer cover query
+  (including placeholder handling), tokenises with stopword/feature stripping,
+  scores cover candidates with confidence gates, and picks artist images.
+- **Metadata helpers** (`metadata.rs`) - filename pattern inference
+  (`01 - Artist - Title`, `Artist - Title`, `01. Title`) and folder-art
+  preference selection (`cover.*`, `folder-*`, stem match, first image).
+- **Queue state module** (`queue.rs`) - `queue_apply` handles play-context
+  shuffle, play/pause insertion, add, remove index adjustment, move and
+  shuffle on/off restoration. `usePlayer` only stores the returned state.
+- **Catalog builder** - produces the human-readable album/artist catalog JSON
+  written to `~/Lagu/catalog/`.
 
 A tiny hand-written JSON/percent-encoded boundary avoids pulling in serde or
-proc-macros. The TS wrappers in `lib/album.ts`, `player/queue.ts` and
-`theme/palette.ts` keep a small typed API over the core. `theme/palette.ts`
-exposes `visualizerColors()` so the canvas visualizer precomputes its bar
-colours from the artwork palette in Rust instead of rebuilding colour strings
-on every animation frame.
+proc-macros. The renderer wrappers in `lib/album.ts`, `player/queue.ts` and
+`theme/palette.ts` keep a small typed API over the core, and `src/main/core.ts`
+exposes the same Rust parsing, matching, queue and catalog functions to the
+main process. `theme/palette.ts` exposes `visualizerColors()` so the canvas
+visualizer precomputes its bar colours from the artwork palette in Rust
+instead of rebuilding colour strings on every animation frame.
 
 `wasm/laguCore.ts` inlines the `.wasm` as a base64 data URL (through a small
 Vite plugin) and instantiates it with top-level await, so dependent modules only
 evaluate when the core is ready and the app works from `file://` as well as
 HTTP. The main process inlines the same module through `src/main/core.ts` and
-instantiates it synchronously for discovery. `npm run build:wasm` rebuilds the
+instantiates it synchronously for discovery, lyrics, cover art, filename
+helpers and catalog generation. `npm run build:wasm` rebuilds the
 module for both sides.
 
 ## Playback engine

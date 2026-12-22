@@ -33,41 +33,48 @@ function nextSeed(): number {
   return ((mixed + Math.imul(seedCounter, 0x9e3779b1)) >>> 0) || 1
 }
 
-export function shuffleArray<T>(items: T[]): T[] {
-  if (items.length <= 1) return [...items]
-  const encoded = encodeList(items.map((item) => String(item)))
-  const seed = nextSeed()
-  return withInput(encoded, (ptr, len) =>
-    JSON.parse(decodeOutput(wasmCore.shuffle_items(ptr, len, seed)))
-  ) as T[]
+/** Send a state transition to the Rust queue module. */
+function applyQueue(input: Record<string, unknown>): QueueState {
+  return withInput(JSON.stringify(input), (ptr, len) =>
+    JSON.parse(decodeOutput(wasmCore.queue_apply(ptr, len)))
+  ) as QueueState
 }
 
-/**
- * Puts a shuffled queue back into its pre-shuffle order. Tracks removed since
- * shuffling stay removed, and tracks added since keep their place at the end.
- */
-export function unshuffleOrder(order: string[], original: string[]): string[] {
-  const orderText = encodeList(order)
-  const originalText = encodeList(original)
-  return withInput(orderText, (orderPtr, orderLen) =>
-    withInput(originalText, (origPtr, origLen) =>
-      JSON.parse(
-        decodeOutput(wasmCore.unshuffle_order(orderPtr, orderLen, origPtr, origLen))
-      )
-    )
-  ) as string[]
+export function playContextQueue(order: string[], index: number, shuffle: boolean): QueueState {
+  return applyQueue({
+    op: 'play_context',
+    order: [...order],
+    index,
+    shuffle,
+    seed: nextSeed()
+  })
 }
 
-export function moveItem<T>(items: T[], from: number, to: number): T[] {
-  if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) {
-    return items
-  }
-  const encoded = encodeList(items.map((item) => String(item)))
-  return withInput(encoded, (ptr, len) =>
-    JSON.parse(decodeOutput(wasmCore.move_item(ptr, len, from, to)))
-  ) as T[]
+export function playTrackQueue(queue: QueueState, trackId: string): QueueState {
+  return applyQueue({ op: 'play_track', ...queue, trackId })
 }
 
-export function makeQueue(order: string[], index: number): QueueState {
-  return { order: [...order], index }
+export function playNextQueue(queue: QueueState, trackId: string): QueueState {
+  return applyQueue({ op: 'play_next', ...queue, trackId })
+}
+
+export function addToQueueState(queue: QueueState, trackId: string): QueueState {
+  return applyQueue({ op: 'add', ...queue, trackId })
+}
+
+export function removeFromQueueState(queue: QueueState, removeIndex: number): QueueState {
+  return applyQueue({ op: 'remove', ...queue, removeIndex })
+}
+
+export function moveInQueueState(queue: QueueState, from: number, to: number): QueueState {
+  return applyQueue({ op: 'move', ...queue, from, to })
+}
+
+export function toggleShuffleQueue(queue: QueueState, nextShuffle: boolean): QueueState {
+  return applyQueue({
+    op: 'toggle_shuffle',
+    ...queue,
+    nextShuffle,
+    seed: nextSeed()
+  })
 }

@@ -271,13 +271,13 @@ export interface UnsupportedFile {
   extension: string
 }
 
-export interface LyricWord {
+interface LyricWord {
   /** Milliseconds from start. */
   time: number
   text: string
 }
 
-export interface LyricsLine {
+interface LyricsLine {
   /** Milliseconds from start, or null for unsynchronized lyrics. */
   time: number | null
   text: string

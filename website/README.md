@@ -7,8 +7,12 @@ static site on **Cloudflare Pages**.
 ## Stack
 
 - **Vite + React + TypeScript**
-- Reuses the app's branding (`simple-lagu-icon.png`, `lagu-wordmark.png`,
-  app icon), Inter typeface and Material Symbols icon font.
+- Reuses the app's updated branding: the colour note mark (`note-color.png`)
+  in the header/footer, white wordmark (`lagu-wordmark.png`), gradient app
+  icon/favicon (`Branding/lagu-icon.png`), the `mesh-gradient.webp` hero
+  backdrop (optimised from `Branding/mesh-gradient.png`) and `og-image.png`
+  social card (from `Branding/lagu-frame.png`), plus the Inter typeface and
+  Material Symbols icon font.
 - **Docs are rendered from `../docs`**: the same Markdown as the repository, so
   the site and the docs never drift apart.
 - **Screenshots** in `public/screenshots/` are real 2560 × 1440 captures from
@@ -44,7 +48,8 @@ bindings are required. The site is fully static.
 ```
 index.html
 public/
-  favicon.png
+  favicon.png           gradient app icon
+  og-image.png          social card from Branding/lagu-frame.png
   screenshots/          2560 × 1440 captures from the r1.0 app
 src/
   App.tsx               hash routes (home / download / docs)
@@ -52,7 +57,7 @@ src/
   config.ts             repo, sponsor and OS helpers
   styles.css            site design system
   icons/                Material Symbols wrappers
-  assets/               app icon, simple icon, wordmark
+  assets/               colour note mark, wordmark, mesh-gradient backdrop
   components/
     Nav.tsx             sticky header with the brand centred
     Hero.tsx            headline, download CTA, Now Playing capture

@@ -41,6 +41,8 @@ up lyrics automatically when a track with no local lyrics starts playing.
 - Synchronized or word-by-word (Enhanced LRC) results are preferred over plain
   lyrics, and plain lyrics are used as a fallback.
 - Online results are cached to disk and never overwrite an uploaded `.lrc`.
+- LRC/Enhanced LRC parsing, embedded-lyrics normalisation and LRCLIB candidate
+  matching run in the Rust core (`rust/lagu-core/src/lyrics.rs`).
 
 ## Enhanced LRC (word-by-word)
 

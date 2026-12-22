@@ -73,7 +73,8 @@ folder names.
   (tens of thousands of tracks) increase startup time and memory use.
 - The queue is virtualized, but the song/album/artist grids render all tiles in
   the grid.
-- Rust/WASM is used for pure data logic (renderer album/queue/palette helpers
-  and metadata discovery shared with the main process), not for audio decoding
-  or file IO; the main process still owns filesystem, metadata and network
-  work.
+- Rust/WASM is used for pure data logic (album grouping, queue state,
+  palette math, metadata discovery, LRC parsing, LRCLIB and cover-art
+  matching, filename/folder-art helpers and catalog generation), not for audio
+  decoding or file IO; the main process still owns filesystem, network and
+  persistence work.

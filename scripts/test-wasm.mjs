@@ -580,6 +580,361 @@ assert(
   `no sources handled: ${JSON.stringify(noSource)}`
 )
 
+// --- Lyrics parsing and LRCLIB matching -----------------------------------
+const lrcParsed = readJson(
+  '[ar:Artist]\n[00:01.50]Hello\n[00:03.00]<00:03.00>World <00:03.50>again\n',
+  (p, l) => out(core.lyrics_parse_lrc(p, l))
+)
+assert(
+  lrcParsed.synced === true &&
+    lrcParsed.enhanced === true &&
+    lrcParsed.lines.length === 2 &&
+    lrcParsed.lines[0].time === 1500 &&
+    lrcParsed.lines[0].text === 'Hello' &&
+    lrcParsed.lines[1].time === 3000 &&
+    lrcParsed.lines[1].text === 'World again' &&
+    lrcParsed.lines[1].words.length === 2 &&
+    lrcParsed.lines[1].words[1].time === 3500,
+  `enhanced LRC parse: ${JSON.stringify(lrcParsed)}`
+)
+const lrcPlain = readJson('Line one\nLine two\n', (p, l) => out(core.lyrics_parse_lrc(p, l)))
+assert(
+  lrcPlain.synced === false &&
+    lrcPlain.lines.length === 0 &&
+    lrcPlain.plain === 'Line one\nLine two',
+  `plain LRC parse: ${JSON.stringify(lrcPlain)}`
+)
+const lrcMixed = readJson('[00:01.00]One\nplain line\n', (p, l) => out(core.lyrics_parse_lrc(p, l)))
+assert(
+  lrcMixed.synced === false && lrcMixed.lines.length === 0 && lrcMixed.plain.includes('plain line'),
+  `mixed LRC parse: ${JSON.stringify(lrcMixed)}`
+)
+const lrcMulti = readJson('[00:01.00][00:05.00]Chorus\n', (p, l) => out(core.lyrics_parse_lrc(p, l)))
+assert(
+  lrcMulti.synced === true &&
+    lrcMulti.lines.length === 2 &&
+    lrcMulti.lines[0].time === 1000 &&
+    lrcMulti.lines[1].time === 5000,
+  `multi-stamp LRC parse: ${JSON.stringify(lrcMulti)}`
+)
+const lrcEmpty = readJson('[ar:Artist]\n', (p, l) => out(core.lyrics_parse_lrc(p, l)))
+assert(
+  lrcEmpty.synced === false && lrcEmpty.lines.length === 0 && lrcEmpty.plain === '',
+  'metadata-only LRC'
+)
+
+const embeddedParsed = readJson(
+  JSON.stringify([
+    {
+      syncText: [
+        { timestamp: 2000, text: 'Later' },
+        { timestamp: 1000, text: 'Earlier' }
+      ]
+    }
+  ]),
+  (p, l) => out(core.lyrics_parse_embedded(p, l))
+)
+assert(
+  embeddedParsed.found === true &&
+    embeddedParsed.synced === true &&
+    embeddedParsed.lines[0].text === 'Earlier' &&
+    embeddedParsed.lines[1].text === 'Later',
+  `embedded lyrics: ${JSON.stringify(embeddedParsed)}`
+)
+const embeddedPlain = readJson(
+  JSON.stringify([{ text: '  plain embedded  ' }]),
+  (p, l) => out(core.lyrics_parse_embedded(p, l))
+)
+assert(
+  embeddedPlain.found === true && embeddedPlain.synced === false && embeddedPlain.plain === 'plain embedded',
+  'embedded plain lyrics'
+)
+assert(
+  readJson('[]', (p, l) => out(core.lyrics_parse_embedded(p, l))).found === false,
+  'no embedded lyrics'
+)
+
+const exactSynced = withInput(
+  JSON.stringify({ instrumental: false, syncedLyrics: ' [00:01.00]Hi ', plainLyrics: 'Hi' }),
+  (p, l) => out(core.lyrics_pick_exact(p, l))
+)
+assert(exactSynced === '[00:01.00]Hi', `exact lyrics: ${exactSynced}`)
+const exactInstrumental = withInput(
+  JSON.stringify({ instrumental: true, plainLyrics: 'Hi' }),
+  (p, l) => out(core.lyrics_pick_exact(p, l))
+)
+assert(exactInstrumental === '', 'instrumental exact lyrics ignored')
+const exactPlain = withInput(
+  JSON.stringify({ plainLyrics: '  only plain  ' }),
+  (p, l) => out(core.lyrics_pick_exact(p, l))
+)
+assert(exactPlain === 'only plain', 'exact plain lyrics')
+
+const lrclibList = [
+  {
+    trackName: 'Song',
+    artistName: 'Artist',
+    duration: 210,
+    plainLyrics: 'plain words'
+  },
+  {
+    trackName: 'Song',
+    artistName: 'Artist',
+    duration: 211,
+    syncedLyrics: '<00:01.00>Hello <00:02.00>world'
+  }
+]
+const lyricPick = readJson(
+  JSON.stringify({ artist: 'Artist', title: 'Song', duration: 210, payload: JSON.stringify(lrclibList) }),
+  (p, l) => out(core.lyrics_pick_search(p, l))
+)
+assert(
+  lyricPick.found === true &&
+    lyricPick.empty === false &&
+    lyricPick.enhanced === true &&
+    lyricPick.lyrics.includes('Hello'),
+  `LRCLIB pick: ${JSON.stringify(lyricPick)}`
+)
+const lyricWrongArtist = readJson(
+  JSON.stringify({ artist: 'Somebody Else', title: 'Song', duration: 210, payload: JSON.stringify(lrclibList) }),
+  (p, l) => out(core.lyrics_pick_search(p, l))
+)
+assert(lyricWrongArtist.found === false && lyricWrongArtist.empty === false, 'LRCLIB artist gate')
+const lyricEmpty = readJson(
+  JSON.stringify({ artist: 'Artist', title: 'Song', payload: '[]' }),
+  (p, l) => out(core.lyrics_pick_search(p, l))
+)
+assert(lyricEmpty.found === false && lyricEmpty.empty === true, 'LRCLIB empty list')
+
+// --- Cover art planning and picking ----------------------------------------
+const coverPlan = readJson(
+  JSON.stringify({ artist: 'Unknown Artist', album: 'Unknown Album', title: 'Dreams' }),
+  (p, l) => out(core.cover_plan(p, l))
+)
+assert(
+  coverPlan.valid === true && coverPlan.term === 'Dreams' && coverPlan.entity === 'song',
+  `title-only cover plan: ${JSON.stringify(coverPlan)}`
+)
+const albumCoverPlan = readJson(
+  JSON.stringify({ artist: 'Fleetwood Mac', album: 'Rumours', title: 'Dreams' }),
+  (p, l) => out(core.cover_plan(p, l))
+)
+assert(
+  albumCoverPlan.term === 'Fleetwood Mac Rumours' && albumCoverPlan.entity === 'album',
+  'album cover plan'
+)
+const itunesCoverPayload = {
+  results: [
+    {
+      artistName: 'Some Other Band',
+      collectionName: 'Dreams',
+      artworkUrl100: 'https://img.example/100x100bb.jpg',
+      collectionId: 1
+    },
+    {
+      artistName: 'Fleetwood Mac',
+      collectionName: 'Rumours',
+      artworkUrl100: 'https://img.example/100x100bb.jpg',
+      collectionId: 2
+    }
+  ]
+}
+const itunesPick = readJson(
+  JSON.stringify({
+    mode: 'cover',
+    provider: 'itunes',
+    query: { artist: 'Fleetwood Mac', album: 'Rumours', title: 'Dreams', name: '' },
+    payload: JSON.stringify(itunesCoverPayload)
+  }),
+  (p, l) => out(core.cover_pick(p, l))
+)
+assert(
+  itunesPick &&
+    itunesPick.url === 'https://img.example/600x600bb.jpg' &&
+    itunesPick.id === '2' &&
+    itunesPick.ext === 'jpg' &&
+    itunesPick.score >= 0.55,
+  `iTunes cover pick: ${JSON.stringify(itunesPick)}`
+)
+const itunesReject = readJson(
+  JSON.stringify({
+    mode: 'cover',
+    provider: 'itunes',
+    query: { artist: 'Fleetwood Mac', album: 'Rumours', title: 'Dreams', name: '' },
+    payload: JSON.stringify({
+      results: [
+        {
+          artistName: 'Some Other Band',
+          collectionName: 'Totally Different',
+          artworkUrl100: 'https://img.example/100x100bb.jpg'
+        }
+      ]
+    })
+  }),
+  (p, l) => out(core.cover_pick(p, l))
+)
+assert(itunesReject === null, 'iTunes cover confidence gate')
+
+const deezerCoverPick = readJson(
+  JSON.stringify({
+    mode: 'cover',
+    provider: 'deezer',
+    query: { artist: 'Fleetwood Mac', album: 'Rumours', title: 'Dreams', name: '' },
+    payload: JSON.stringify({
+      data: [
+        {
+          title: 'Dreams',
+          artist: { name: 'Fleetwood Mac' },
+          album: {
+            id: 55,
+            title: 'Rumours',
+            cover_xl: 'https://cdn.example/cover.webp'
+          }
+        }
+      ]
+    })
+  }),
+  (p, l) => out(core.cover_pick(p, l))
+)
+assert(
+  deezerCoverPick &&
+    deezerCoverPick.url === 'https://cdn.example/cover.webp' &&
+    deezerCoverPick.id === '55' &&
+    deezerCoverPick.ext === 'webp',
+  `Deezer cover pick: ${JSON.stringify(deezerCoverPick)}`
+)
+const artistImagePick = readJson(
+  JSON.stringify({
+    mode: 'artist',
+    provider: 'deezer',
+    query: { name: 'Fleetwood Mac' },
+    payload: JSON.stringify({
+      data: [
+        { name: 'Wrong Person', picture_xl: 'https://cdn.example/wrong.jpg' },
+        { name: 'Fleetwood Mac', picture_big: 'https://cdn.example/mac.png' }
+      ]
+    })
+  }),
+  (p, l) => out(core.cover_pick(p, l))
+)
+assert(
+  artistImagePick && artistImagePick.url === 'https://cdn.example/mac.png' && artistImagePick.ext === 'png',
+  `artist image pick: ${JSON.stringify(artistImagePick)}`
+)
+
+// --- Metadata filename and folder-art helpers ------------------------------
+const inferred = readJson('07 - Daft Punk - Around The World', (p, l) =>
+  out(core.filename_infer(p, l))
+)
+assert(
+  inferred.artist === 'Daft Punk' &&
+    inferred.title === 'Around The World' &&
+    inferred.trackNo === 7,
+  `filename inference: ${JSON.stringify(inferred)}`
+)
+const inferredPlain = readJson('Just A Song', (p, l) => out(core.filename_infer(p, l)))
+assert(
+  inferredPlain.artist === null &&
+    inferredPlain.title === 'Just A Song' &&
+    inferredPlain.trackNo === null,
+  `plain filename inference: ${JSON.stringify(inferredPlain)}`
+)
+const folderArt = readJson(
+  JSON.stringify({ names: ['random.jpg', 'folder-front.png', 'cover.jpg'], preferredStem: 'Album' }),
+  (p, l) => out(core.pick_folder_art(p, l))
+)
+assert(folderArt === 'cover.jpg', `folder art conventional name: ${folderArt}`)
+const folderStem = readJson(
+  JSON.stringify({ names: ['random.jpg', 'Album.png'], preferredStem: 'album' }),
+  (p, l) => out(core.pick_folder_art(p, l))
+)
+assert(folderStem === 'Album.png', `folder art stem match: ${folderStem}`)
+const folderNone = readJson(
+  JSON.stringify({ names: ['readme.txt'], preferredStem: 'album' }),
+  (p, l) => out(core.pick_folder_art(p, l))
+)
+assert(folderNone === null, 'folder art none')
+
+// --- Catalog builder -------------------------------------------------------
+const catalogLine = (locator, title, trackNo, duration) =>
+  [locator, title, 'Record', 'Artist A', 'Artist A', trackNo, '', '2020', duration, '1', '/music']
+    .map(encodeURIComponent)
+    .join('\t')
+const catalogInput = [
+  catalogLine('/music/b.mp3', 'Two', '2', '220'),
+  catalogLine('/music/a.mp3', 'One', '1', '180')
+].join('\n')
+const catalog = readJson(catalogInput, (p, l) => out(core.build_catalog(p, l)))
+assert(
+  catalog.albums.length === 1 &&
+    catalog.albums[0].artist === 'Artist A' &&
+    catalog.albums[0].album === 'Record' &&
+    catalog.albums[0].year === 2020 &&
+    catalog.albums[0].trackCount === 2 &&
+    catalog.albums[0].duration === 400 &&
+    catalog.albums[0].tracks.length === 2 &&
+    catalog.albums[0].tracks[0].title === 'One' &&
+    catalog.albums[0].tracks[1].title === 'Two' &&
+    catalog.artists.length === 1 &&
+    catalog.artists[0].name === 'Artist A' &&
+    catalog.artists[0].trackCount === 2 &&
+    JSON.stringify(catalog.artists[0].albums) === JSON.stringify(['Record']),
+  `catalog builder: ${JSON.stringify(catalog)}`
+)
+
+// --- Queue state transitions -----------------------------------------------
+const qApply = (input) => readJson(JSON.stringify(input), (p, l) => out(core.queue_apply(p, l)))
+
+const shuffledQueue = qApply({ op: 'play_context', order: ['a', 'b', 'c', 'd'], index: 2, shuffle: true, seed: 123 })
+assert(
+  shuffledQueue.index === 0 &&
+    shuffledQueue.order[0] === 'c' &&
+    shuffledQueue.order.length === 4 &&
+    JSON.stringify([...shuffledQueue.order].sort()) === JSON.stringify(['a', 'b', 'c', 'd']) &&
+    JSON.stringify(shuffledQueue.original) === JSON.stringify(['a', 'b', 'c', 'd']),
+  `play context shuffle: ${JSON.stringify(shuffledQueue)}`
+)
+const plainQueue = qApply({ op: 'play_context', order: ['a', 'b', 'c'], index: 9, shuffle: false })
+assert(
+  plainQueue.index === 2 && JSON.stringify(plainQueue.order) === JSON.stringify(['a', 'b', 'c']) && plainQueue.original === undefined,
+  `play context clamp: ${JSON.stringify(plainQueue)}`
+)
+const toggledOff = qApply({ op: 'toggle_shuffle', ...shuffledQueue, nextShuffle: false })
+assert(
+  JSON.stringify(toggledOff.order) === JSON.stringify(['a', 'b', 'c', 'd']) &&
+    toggledOff.index === 2 &&
+    toggledOff.original === undefined,
+  `toggle shuffle off restores original: ${JSON.stringify(toggledOff)}`
+)
+const playedExisting = qApply({ op: 'play_track', order: ['a', 'b'], index: 0, trackId: 'b' })
+assert(playedExisting.index === 1 && playedExisting.order.length === 2, 'play existing track')
+const playedNew = qApply({ op: 'play_track', order: ['a', 'b'], index: 0, trackId: 'c' })
+assert(
+  playedNew.index === 2 && JSON.stringify(playedNew.order) === JSON.stringify(['a', 'b', 'c']),
+  'play new track appends'
+)
+const playedNext = qApply({ op: 'play_next', order: ['a', 'b'], index: 0, trackId: 'x' })
+assert(JSON.stringify(playedNext.order) === JSON.stringify(['a', 'x', 'b']) && playedNext.index === 0, 'play next inserts')
+const addedQueue = qApply({ op: 'add', order: ['a'], index: 0, trackId: 'b' })
+assert(JSON.stringify(addedQueue.order) === JSON.stringify(['a', 'b']) && addedQueue.index === 0, 'add to queue')
+const removedBefore = qApply({ op: 'remove', order: ['a', 'b', 'c'], index: 2, removeIndex: 0 })
+assert(
+  JSON.stringify(removedBefore.order) === JSON.stringify(['b', 'c']) && removedBefore.index === 1,
+  'remove before current adjusts index'
+)
+const removedCurrent = qApply({ op: 'remove', order: ['a', 'b', 'c'], index: 2, removeIndex: 2 })
+assert(
+  JSON.stringify(removedCurrent.order) === JSON.stringify(['a', 'b']) && removedCurrent.index === 1,
+  'remove current clamps index'
+)
+const movedQueue = qApply({ op: 'move', order: ['a', 'b', 'c'], index: 1, from: 1, to: 2 })
+assert(
+  JSON.stringify(movedQueue.order) === JSON.stringify(['a', 'c', 'b']) && movedQueue.index === 2,
+  `move queue keeps current track: ${JSON.stringify(movedQueue)}`
+)
+const emptyRemove = qApply({ op: 'remove', order: ['a'], index: 0, removeIndex: 0 })
+assert(emptyRemove.index === -1 && emptyRemove.order.length === 0, 'remove last queue entry')
+
 console.log(
-  `[lagu] WASM smoke tests passed (${viz.length} gradient stops checked, ${albums.length} album, ${artists.artists.length} artist, ${folders.length} folder, metadata discovery ${popular.match.artist})`
+  `[lagu] WASM smoke tests passed (${viz.length} gradient stops checked, ${albums.length} album, ${artists.artists.length} artist, ${folders.length} folder, metadata discovery ${popular.match.artist}, lyrics/cover/queue helpers)`
 )

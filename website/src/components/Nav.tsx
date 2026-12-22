@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import simpleLaguIcon from '@/assets/simple-lagu-icon.png'
+import noteColorIcon from '@/assets/note-color.png'
 import wordmark from '@/assets/lagu-wordmark.png'
 import { APP, DONATE_URL } from '@/config'
 import { jumpToSection } from '@/lib/scroll'
@@ -34,7 +34,7 @@ export function Nav() {
         </nav>
 
         <a className="site-header__brand" href="#/" aria-label={`${APP.name} home`}>
-          <img className="site-header__icon" src={simpleLaguIcon} alt="" draggable={false} />
+          <img className="site-header__icon" src={noteColorIcon} alt="" draggable={false} />
           <img className="site-header__wordmark" src={wordmark} alt={APP.name} draggable={false} />
         </a>
 

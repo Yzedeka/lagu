@@ -33,7 +33,7 @@ Lagu is a desktop player for your own music library. Add folders from your disk 
 - **Themes and layout**: Black, Dark, Grey and Light themes, artwork or fixed accent colour, adjustable corner radius, density, font, zoom and performance mode.
 - **Metadata discovery**: a Rust module fills missing artist, album, year, genre and track details from iTunes/Deezer, using song length to reject wrong versions and picking the most popular song when a file only has a title. Fill-only by default, saved as overrides.
 - **Keybinds**: every app action can be rebound in Settings -> Keybinds.
-- **Rust/WASM core**: album grouping, queue logic, artwork palette extraction and online metadata matching run in a small Rust core compiled to WebAssembly and shared by the renderer and main process.
+- **Rust/WASM core**: album grouping, queue state transitions, artwork palette extraction, online metadata matching, LRC/Enhanced LRC parsing, LRCLIB and cover-art scoring, filename/folder-art inference and catalog building run in a zero-dependency Rust core compiled to WebAssembly and shared by the renderer and main process.
 
 ## Keyboard shortcuts
 
@@ -75,7 +75,7 @@ Fixed controls:
 
 - **Desktop shell**: Electron with electron-vite and electron-builder.
 - **UI**: React 19 and TypeScript, with Material Symbols icons and the Inter typeface.
-- **Rust core**: zero-dependency crate in `rust/lagu-core`, compiled to `wasm32-unknown-unknown` and inlined into both the renderer and the main process. Metadata discovery keeps its matching logic in Rust; the main process only performs HTTP requests.
+- **Rust core**: zero-dependency crate in `rust/lagu-core`, compiled to `wasm32-unknown-unknown` and inlined into both the renderer and the main process. Discovery, lyrics, cover-art matching, queue state, filename inference and catalog building keep their logic in Rust; the Node side only performs file/network I/O and renders the UI.
 - **Audio**: HTMLAudioElement playback through a Web Audio graph for crossfade, 8D audio and the visualizer. Local files are served through the `lagu://` protocol with HTTP range support.
 - **Metadata**: `music-metadata` for tags, folder artwork and embedded covers.
 - **Website**: Vite and React in `website/`; docs are rendered from the same Markdown files in `docs/`.
@@ -107,7 +107,7 @@ src/
 rust/lagu-core/  zero-dependency Rust crate compiled to WebAssembly
 docs/            Markdown documentation, also rendered by the website
 website/         Vite + React marketing site and docs reader
-Branding/        app icon, simple icon and wordmark assets
+Branding/        gradient app icon, colour note mark, wordmark, frame and mesh-gradient assets
 scripts/         WASM, Flatpak, Arch and APK helper scripts
 ```
 

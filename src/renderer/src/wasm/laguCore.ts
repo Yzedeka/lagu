@@ -16,6 +16,7 @@ interface CoreExports {
   shuffle_items(ptr: number, len: number, seed: number): number
   unshuffle_order(orderPtr: number, orderLen: number, originalPtr: number, originalLen: number): number
   move_item(ptr: number, len: number, from: number, to: number): number
+  queue_apply(ptr: number, len: number): number
   palette_from_color(ptr: number, len: number, isLight: number): number
   extract_palette(ptr: number, len: number, isLight: number): number
   visualizer_colors(ptr: number, len: number, count: number): number

@@ -1,4 +1,4 @@
-import simpleLaguIcon from '@/assets/simple-lagu-icon.png'
+import noteColorIcon from '@/assets/note-color.png'
 import wordmark from '@/assets/lagu-wordmark.png'
 import { APP, DONATE_URL, REPO_URL } from '@/config'
 import { jumpToSection } from '@/lib/scroll'
@@ -8,7 +8,7 @@ export function Footer() {
     <footer className="footer">
       <div className="footer__inner">
         <a className="footer__brand" href="#/" aria-label={`${APP.name} home`}>
-          <img className="footer__icon" src={simpleLaguIcon} alt="" draggable={false} />
+          <img className="footer__icon" src={noteColorIcon} alt="" draggable={false} />
           <img className="footer__wordmark" src={wordmark} alt={APP.name} draggable={false} />
         </a>
 
