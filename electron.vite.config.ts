@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
@@ -9,7 +10,7 @@ import type { Plugin } from 'vite'
 // scripts and a websocket for HMR.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' lagu: data: blob: https:",
   "font-src 'self' data:",
@@ -32,6 +33,21 @@ function cspPlugin(): Plugin {
         injectTo: 'head-prepend'
       }
     ]
+  }
+}
+
+/** Inline the Rust/WASM core as a base64 data URL so the renderer works from file:// too. */
+function wasmInlinePlugin(): Plugin {
+  return {
+    name: 'lagu-wasm-inline',
+    enforce: 'pre',
+    load(id) {
+      const [file, query] = id.split('?')
+      if (query !== 'inline' || !file.endsWith('.wasm')) return null
+      this.addWatchFile(file)
+      const base64 = readFileSync(file).toString('base64')
+      return `export default "data:application/wasm;base64,${base64}"`
+    }
   }
 }
 
@@ -61,6 +77,6 @@ export default defineConfig({
         '@renderer': resolve('src/renderer/src')
       }
     },
-    plugins: [react(), cspPlugin()]
+    plugins: [wasmInlinePlugin(), react(), cspPlugin()]
   }
 })

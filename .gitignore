@@ -6,6 +6,10 @@ out/
 dist/
 website/dist/
 
+# Rust build output
+rust/target/
+rust/lagu-core/target/
+
 # Packaged artifacts (keep the icons below)
 build/*
 !build/icon.png

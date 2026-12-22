@@ -1,36 +1,45 @@
 import type { QueueState, RepeatMode } from '@shared/types'
+import { decodeOutput, encodeField, wasmCore, withInput } from '@renderer/wasm/laguCore'
 
-export function currentId(queue: QueueState): string | null {
-  if (queue.index < 0 || queue.index >= queue.order.length) return null
-  return queue.order[queue.index] ?? null
+function encodeList(items: string[]): string {
+  return items.map(encodeField).join('\n')
 }
 
-/**
- * Index to play after the current one, or null to stop. Shuffle is applied to
- * `order` itself when it is turned on, so stepping is linear in both modes.
- */
+export function currentId(queue: QueueState): string | null {
+  const input = encodeList(queue.order)
+  const id = withInput(input, (ptr, len) =>
+    decodeOutput(wasmCore.queue_current_id(ptr, len, queue.index))
+  )
+  return id.length > 0 ? id : null
+}
+
+/** Index to play after the current one, or null to stop. */
 export function nextIndex(queue: QueueState, repeat: RepeatMode): number | null {
-  const { index, order } = queue
-  if (order.length === 0) return null
-  if (index + 1 < order.length) return index + 1
-  return repeat === 'all' ? 0 : null
+  const index = wasmCore.queue_nav(queue.index, queue.order.length, 1, repeat === 'all' ? 1 : 0)
+  return index < 0 ? null : index
 }
 
 /** Index to play before the current one, or null to stay. */
 export function prevIndex(queue: QueueState, repeat: RepeatMode): number | null {
-  const { index, order } = queue
-  if (order.length === 0) return null
-  if (index - 1 >= 0) return index - 1
-  return repeat === 'all' ? order.length - 1 : null
+  const index = wasmCore.queue_nav(queue.index, queue.order.length, -1, repeat === 'all' ? 1 : 0)
+  return index < 0 ? null : index
+}
+
+let seedCounter = 0
+
+function nextSeed(): number {
+  seedCounter = (seedCounter + 1) >>> 0
+  const mixed = (Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0xffffffff)
+  return ((mixed + Math.imul(seedCounter, 0x9e3779b1)) >>> 0) || 1
 }
 
 export function shuffleArray<T>(items: T[]): T[] {
-  const copy = [...items]
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[copy[i], copy[j]] = [copy[j], copy[i]]
-  }
-  return copy
+  if (items.length <= 1) return [...items]
+  const encoded = encodeList(items.map((item) => String(item)))
+  const seed = nextSeed()
+  return withInput(encoded, (ptr, len) =>
+    JSON.parse(decodeOutput(wasmCore.shuffle_items(ptr, len, seed)))
+  ) as T[]
 }
 
 /**
@@ -38,32 +47,25 @@ export function shuffleArray<T>(items: T[]): T[] {
  * shuffling stay removed, and tracks added since keep their place at the end.
  */
 export function unshuffleOrder(order: string[], original: string[]): string[] {
-  const remaining = new Map<string, number>()
-  for (const id of order) remaining.set(id, (remaining.get(id) ?? 0) + 1)
-  const restored: string[] = []
-  for (const id of original) {
-    const left = remaining.get(id) ?? 0
-    if (left === 0) continue
-    restored.push(id)
-    remaining.set(id, left - 1)
-  }
-  for (const id of order) {
-    const left = remaining.get(id) ?? 0
-    if (left === 0) continue
-    restored.push(id)
-    remaining.set(id, left - 1)
-  }
-  return restored
+  const orderText = encodeList(order)
+  const originalText = encodeList(original)
+  return withInput(orderText, (orderPtr, orderLen) =>
+    withInput(originalText, (origPtr, origLen) =>
+      JSON.parse(
+        decodeOutput(wasmCore.unshuffle_order(orderPtr, orderLen, origPtr, origLen))
+      )
+    )
+  ) as string[]
 }
 
 export function moveItem<T>(items: T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) {
     return items
   }
-  const copy = [...items]
-  const [item] = copy.splice(from, 1)
-  copy.splice(to, 0, item)
-  return copy
+  const encoded = encodeList(items.map((item) => String(item)))
+  return withInput(encoded, (ptr, len) =>
+    JSON.parse(decodeOutput(wasmCore.move_item(ptr, len, from, to)))
+  ) as T[]
 }
 
 export function makeQueue(order: string[], index: number): QueueState {
