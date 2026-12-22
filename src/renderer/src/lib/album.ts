@@ -68,6 +68,13 @@ function trackLines(tracks: Track[]): string {
   return tracks.map(coreTrack).join('\n')
 }
 
+const UNKNOWN_ALBUM = 'Unknown Album'
+
+function hasAlbumName(name: string): boolean {
+  const trimmed = name.trim()
+  return trimmed.length > 0 && trimmed.toLowerCase() !== UNKNOWN_ALBUM.toLowerCase()
+}
+
 function rehydrateAlbum(raw: CoreAlbum, tracks: Track[]): Album {
   return {
     key: raw.key,
@@ -91,7 +98,9 @@ export function buildAlbums(tracks: Track[]): Album[] {
   const raw = withInput(input, (ptr, len) =>
     JSON.parse(decodeOutput(wasmCore.build_albums(ptr, len)))
   ) as CoreAlbum[]
-  return raw.map((album) => rehydrateAlbum(album, tracks))
+  return raw
+    .map((album) => rehydrateAlbum(album, tracks))
+    .filter((album) => hasAlbumName(album.name))
 }
 
 /**
@@ -135,13 +144,15 @@ export function buildArtists(tracks: Track[]): ArtistGroup[] {
   ) as CoreArtists
   const albums = raw.albums.map((album) => rehydrateAlbum(album, tracks))
   return raw.artists.map((group) => {
-    const groupAlbums = group.albumIndices
+    const allAlbums = group.albumIndices
       .map((i) => albums[i])
       .filter((album): album is Album => Boolean(album))
     return {
       name: group.name,
-      albums: groupAlbums,
-      tracks: groupAlbums.flatMap((album) => album.tracks),
+      // Albums without a real title stay available for the track list, but are
+      // not shown as album cards in the artist's Albums tab.
+      albums: allAlbums.filter((album) => hasAlbumName(album.name)),
+      tracks: allAlbums.flatMap((album) => album.tracks),
       trackCount: group.trackCount
     }
   })

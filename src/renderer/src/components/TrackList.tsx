@@ -26,6 +26,7 @@ interface TrackListProps {
   currentTrackId?: string | null
   showAlbum?: boolean
   showArtwork?: boolean
+  showArtist?: boolean
   emptyMessage?: string
 }
 
@@ -39,6 +40,7 @@ export function TrackList({
   currentTrackId,
   showAlbum = true,
   showArtwork = true,
+  showArtist = showAlbum,
   emptyMessage = 'Nothing here yet.'
 }: TrackListProps) {
   return (
@@ -50,7 +52,7 @@ export function TrackList({
       empty={<div className="empty-state">{emptyMessage}</div>}
       renderRow={(track, index) => {
         const isCurrent = track.id === currentTrackId
-        const subtitle = showAlbum ? track.artist : undefined
+        const subtitle = showArtist ? track.artist : undefined
         return (
           <div
             className={`track-row ${isCurrent ? 'track-row--playing' : ''}`}

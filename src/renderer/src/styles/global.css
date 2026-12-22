@@ -1576,14 +1576,6 @@ button,
   gap: 6px;
 }
 
-.profile__kind {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-
 .profile__name {
   margin: 0;
   font-size: 34px;
@@ -1678,13 +1670,6 @@ button,
   flex: 1 1 160px;
   min-width: 120px;
   max-width: 320px;
-}
-
-.profile__count {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--text-faint);
-  font-variant-numeric: tabular-nums;
 }
 
 .profile__body {

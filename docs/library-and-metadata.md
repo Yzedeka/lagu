@@ -4,8 +4,10 @@
 
 Click the folder button in the top-left (or open Settings / the empty library)
 and choose **Add folder**. The **Folders** tab inside the library lists every
-folder, with buttons to rescan or remove it. Adding several folders is fine;
-each is scanned independently and remembered between sessions.
+folder, with buttons to rescan or remove it. Click the chevron on a folder row
+to open a dropdown of the songs in that folder, or click the folder itself to
+open its full track page. Adding several folders is fine; each is scanned
+independently and remembered between sessions.
 
 Removing a folder from Lagu **never deletes your files** - it only stops
 indexing them.
@@ -72,7 +74,9 @@ override) is exact. Audio files are never written to.
 - Albums are grouped by folder + album name, then by tagged artist. Guest
   artists such as `Artist feat. Guest` are merged into the same album where
   they belong together, and multi-disc `CD1` / `Disc 2` subfolders are treated
-  as their parent album.
+  as their parent album. Tracks with no album tag (or `Unknown Album`) are left
+  out of the Albums tab and its counts, but still appear under Songs and on
+  their artist's Tracks tab.
 - Album sorting is configurable in **Settings -> Library** and from the Sort
   button on the Albums tab.
 - Artist and folder groups are derived from the same library data.

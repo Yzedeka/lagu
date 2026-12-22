@@ -83,6 +83,19 @@ assert(
 )
 assert(albums[0].duration === 400, `album duration: ${albums[0].duration}`)
 
+const withLoose = `${tracks}\n${trackLine('/music/loose.mp3', 'Loose', 'Artist B', 'Unknown Album')}`
+const namedAlbums = readJson(withLoose, (p, l) => out(core.build_albums(p, l)))
+assert(
+  namedAlbums.length === 1 && namedAlbums[0].name === 'Record',
+  `unknown albums are hidden: ${JSON.stringify(namedAlbums.map((a) => a.name))}`
+)
+const looseArtists = readJson(withLoose, (p, l) => out(core.build_artists(p, l)))
+assert(
+  looseArtists.artists.length === 2 &&
+    looseArtists.artists.some((a) => a.name === 'Artist B' && a.trackCount === 1),
+  'artist grouping keeps tracks without an album'
+)
+
 const artists = readJson(tracks, (p, l) => out(core.build_artists(p, l)))
 assert(
   artists.artists.length === 1 && artists.artists[0].trackCount === 2,

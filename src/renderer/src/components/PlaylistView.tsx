@@ -54,7 +54,7 @@ export function PlaylistView({
   }
 
   return (
-    <div className="profile">
+    <div className="profile profile--playlist">
       <header className="profile__hero">
         <div className="playlist-art-edit">
           <PlaylistArt playlist={playlist} byId={byId} className="profile__art" iconSize={56} />
@@ -70,7 +70,6 @@ export function PlaylistView({
         </div>
 
         <div className="profile__info">
-          <div className="profile__kind">Playlist</div>
           {editing ? (
             <input
               className="text-input playlist__name-input"
@@ -92,17 +91,25 @@ export function PlaylistView({
               {playlist.name}
               <button
                 type="button"
-                className="icon-btn"
+                className="icon-btn profile__name-edit"
                 title="Rename playlist"
+                aria-label="Rename playlist"
                 onClick={() => setEditing(true)}
               >
-                <EditIcon size={15} />
+                <EditIcon size={16} />
               </button>
             </h1>
           )}
           <div className="profile__meta">
-            {tracks.length} track{tracks.length === 1 ? '' : 's'}
-            {tracks.length > 0 ? ` · ${formatTotalDuration(total)}` : ''}
+            <span>
+              {tracks.length} track{tracks.length === 1 ? '' : 's'}
+            </span>
+            {tracks.length > 0 && (
+              <>
+                <span className="profile__meta-dot">{'\u00b7'}</span>
+                <span>{formatTotalDuration(total)}</span>
+              </>
+            )}
           </div>
 
           <div className="profile__actions">
@@ -117,11 +124,12 @@ export function PlaylistView({
             </button>
             <button
               type="button"
-              className="ghost-btn ghost-btn--danger"
+              className="profile__action-btn profile__action-btn--danger"
               title="Delete playlist"
+              aria-label="Delete playlist"
               onClick={onDelete}
             >
-              <TrashIcon size={14} /> Delete
+              <TrashIcon size={16} />
             </button>
           </div>
         </div>
@@ -137,7 +145,7 @@ export function PlaylistView({
           onAddToQueue={onAddToQueue}
           onFindCover={onFindCover}
           onContextMenu={onTrackContextMenu}
-          emptyMessage="This playlist is empty. Right-click a track and choose “Add to playlist…”."
+          emptyMessage='This playlist is empty. Right-click a track and choose "Add to playlist".'
         />
       </div>
     </div>

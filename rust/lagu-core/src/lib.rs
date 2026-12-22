@@ -392,6 +392,19 @@ fn compute_albums(tracks: &[CoreTrack]) -> Vec<AlbumOut> {
     albums
 }
 
+fn has_album_name(name: &str) -> bool {
+    let trimmed = name.trim();
+    !trimmed.is_empty() && !trimmed.eq_ignore_ascii_case(UNKNOWN_ALBUM)
+}
+
+/// Albums shown in the Albums tab: tracks without a real album tag are left
+/// out instead of producing a pile of "Unknown Album" cards.
+fn albums_for_display(tracks: &[CoreTrack]) -> Vec<AlbumOut> {
+    let mut albums = compute_albums(tracks);
+    albums.retain(|album| has_album_name(&album.name));
+    albums
+}
+
 struct AlbumSortKey {
     key: String,
     name: String,
@@ -496,7 +509,7 @@ fn build_folders_json(tracks: &[CoreTrack]) -> String {
 #[no_mangle]
 pub unsafe extern "C" fn build_albums(ptr: *const u8, len: usize) -> *const u8 {
     let tracks = parse_tracks(input(ptr, len));
-    set_out(albums_json(&compute_albums(&tracks)))
+    set_out(albums_json(&albums_for_display(&tracks)))
 }
 
 #[no_mangle]
@@ -736,6 +749,22 @@ mod tests {
         let b = track("Two", "Artist", "Record", "/music/artist/record/CD2");
         let albums = compute_albums(&[a, b]);
         assert_eq!(albums.len(), 1);
+    }
+
+    #[test]
+    fn albums_without_a_name_are_hidden_from_album_lists() {
+        let known = track("One", "Artist", "Record", "/music/a");
+        let loose = track("Loose", "Artist", "Unknown Album", "/music/b");
+        let display = albums_for_display(&[known, loose]);
+        assert_eq!(display.len(), 1);
+        assert_eq!(display[0].name, "Record");
+        assert_eq!(display[0].track_indices, vec![0]);
+
+        // Loose tracks stay in the internal grouping so artist pages keep them.
+        let all = compute_albums(&[track("Loose", "Artist", "Unknown Album", "/music/b")]);
+        assert_eq!(all.len(), 1);
+        let unnamed = albums_for_display(&[track("Blank", "Artist", "", "/music/c")]);
+        assert!(unnamed.is_empty());
     }
 
     #[test]

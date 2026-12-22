@@ -4,6 +4,7 @@ interface SearchBarProps {
   value: string
   placeholder?: string
   compact?: boolean
+  autoFocus?: boolean
   onChange: (value: string) => void
   onSubmit: () => void
   onClear: () => void
@@ -12,8 +13,9 @@ interface SearchBarProps {
 /** Pill-shaped search field with a leading magnifier; submits on Enter. */
 export function SearchBar({
   value,
-  placeholder = 'Search your library…',
+  placeholder = 'Search your library...',
   compact,
+  autoFocus,
   onChange,
   onSubmit,
   onClear
@@ -27,6 +29,7 @@ export function SearchBar({
         value={value}
         placeholder={placeholder}
         spellCheck={false}
+        autoFocus={autoFocus}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') onSubmit()

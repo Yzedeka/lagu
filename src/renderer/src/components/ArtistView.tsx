@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Track } from '@shared/types'
 import { AlbumArt } from './AlbumArt'
-import { ArtistIcon, EditIcon, PauseIcon, PlayIcon } from '@renderer/icons'
+import { ArtistIcon, EditIcon, PauseIcon, PlayIcon, SearchIcon } from '@renderer/icons'
 import { SearchBar } from './SearchBar'
 import { AlbumGrid } from './AlbumGrid'
 import { TrackList } from './TrackList'
@@ -46,6 +46,7 @@ export function ArtistView({
   const [draft, setDraft] = useState('')
   const [tab, setTab] = useState<'albums' | 'tracks'>('albums')
   const [query, setQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -84,7 +85,7 @@ export function ArtistView({
   }
 
   return (
-    <div className="profile">
+    <div className="profile profile--artist">
       <header className="profile__hero">
         {image ? (
           <img className="profile__art profile__art--round art" src={image} alt="" draggable={false} />
@@ -97,11 +98,21 @@ export function ArtistView({
         )}
 
         <div className="profile__info">
-          <div className="profile__kind">Artist</div>
           <h1 className="profile__name">{name}</h1>
           <div className="profile__meta">
-            {tracks.length} track{tracks.length === 1 ? '' : 's'} - {albums.length} album
-            {albums.length === 1 ? '' : 's'} - {formatTotalDuration(total)}
+            <span>
+              {tracks.length} track{tracks.length === 1 ? '' : 's'}
+            </span>
+            {albums.length > 0 && (
+              <>
+                <span className="profile__meta-dot">{'\u00b7'}</span>
+                <span>
+                  {albums.length} album{albums.length === 1 ? '' : 's'}
+                </span>
+              </>
+            )}
+            <span className="profile__meta-dot">{'\u00b7'}</span>
+            <span>{formatTotalDuration(total)}</span>
           </div>
 
           <div className="profile__actions">
@@ -123,7 +134,7 @@ export function ArtistView({
                   className="text-input"
                   rows={3}
                   value={draft}
-                  placeholder="Write a short bio for this artist…"
+                  placeholder="Write a short bio for this artist..."
                   autoFocus
                   onChange={(e) => setDraft(e.target.value)}
                 />
@@ -146,12 +157,22 @@ export function ArtistView({
             ) : bio ? (
               <div className="profile__bio-text">
                 <p>{bio}</p>
-                <button type="button" className="icon-btn" title="Edit bio" onClick={() => setEditing(true)}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  title="Edit bio"
+                  aria-label="Edit bio"
+                  onClick={() => setEditing(true)}
+                >
                   <EditIcon size={15} />
                 </button>
               </div>
             ) : (
-              <button type="button" className="ghost-btn" onClick={() => setEditing(true)}>
+              <button
+                type="button"
+                className="ghost-btn profile__bio-add"
+                onClick={() => setEditing(true)}
+              >
                 <EditIcon size={14} /> Add a bio
               </button>
             )}
@@ -160,7 +181,7 @@ export function ArtistView({
       </header>
 
       <div className="profile__toolbar">
-        <div className="segmented">
+        <div className="segmented profile__tabs">
           <button
             type="button"
             className={tab === 'albums' ? 'button--active' : ''}
@@ -176,29 +197,46 @@ export function ArtistView({
             Tracks
           </button>
         </div>
-        <SearchBar
-          value={query}
-          placeholder={tab === 'albums' ? 'Search albums…' : 'Search tracks…'}
-          compact
-          onChange={setQuery}
-          onSubmit={() => undefined}
-          onClear={() => setQuery('')}
-        />
-        <span className="profile__count">
-          {tab === 'albums'
-            ? `${filteredAlbums.length} album${filteredAlbums.length === 1 ? '' : 's'}`
-            : `${filteredTracks.length} track${filteredTracks.length === 1 ? '' : 's'}`}
-        </span>
+        {searchOpen ? (
+          <SearchBar
+            value={query}
+            placeholder={tab === 'albums' ? 'Search albums...' : 'Search tracks...'}
+            compact
+            autoFocus
+            onChange={setQuery}
+            onSubmit={() => undefined}
+            onClear={() => {
+              setQuery('')
+              setSearchOpen(false)
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className="profile__search-btn"
+            title={tab === 'albums' ? 'Search albums' : 'Search tracks'}
+            aria-label={tab === 'albums' ? 'Search albums' : 'Search tracks'}
+            onClick={() => setSearchOpen(true)}
+          >
+            <SearchIcon size={18} />
+          </button>
+        )}
       </div>
 
       <div className="profile__body">
         {tab === 'albums' ? (
-          <AlbumGrid
-            albums={filteredAlbums}
-            onOpen={onOpenAlbum}
-            onPlay={(album) => onPlayContext(album.tracks, 0)}
-            onContextMenu={onAlbumContextMenu}
-          />
+          filteredAlbums.length === 0 ? (
+            <div className="empty-state">
+              {query ? 'No matching albums.' : 'No albums for this artist.'}
+            </div>
+          ) : (
+            <AlbumGrid
+              albums={filteredAlbums}
+              onOpen={onOpenAlbum}
+              onPlay={(album) => onPlayContext(album.tracks, 0)}
+              onContextMenu={onAlbumContextMenu}
+            />
+          )
         ) : (
           <TrackList
             tracks={filteredTracks}

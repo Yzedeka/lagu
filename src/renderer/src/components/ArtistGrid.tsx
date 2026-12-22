@@ -92,8 +92,8 @@ function ArtistCard({
       </div>
 
       <div className="artist-card__meta">
-        {group.albums.length} album{group.albums.length === 1 ? '' : 's'} · {group.trackCount} track
-        {group.trackCount === 1 ? '' : 's'}
+        {group.albums.length > 0 ? `${group.albums.length} album${group.albums.length === 1 ? '' : 's'} · ` : ''}
+        {group.trackCount} track{group.trackCount === 1 ? '' : 's'}
       </div>
     </div>
   )

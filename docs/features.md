@@ -44,14 +44,16 @@
 
 - **Songs** - searchable grid or list of every track, with a grid/list toggle.
 - **Albums** - artwork grid with sorting by artist, name, year, date added or
-  track count, ascending or descending.
+  track count, ascending or descending. Tracks without an album tag are not
+  listed as albums.
 - **Artists** - simple artist cards; open one for albums, tracks, an editable
   bio and album art.
 - **Playlists** - build collections from any track context menu. Playlist
   covers use a custom image when set, otherwise a 2x2 mosaic of the first four
   track covers. A pencil button on the playlist page changes the cover.
-- **Folders** - add, rescan and remove library folders. Removing a folder never
-  deletes files.
+- **Folders** - add, rescan and remove library folders. The chevron on each
+  folder row opens a dropdown listing the songs inside that folder. Removing a
+  folder never deletes files.
 - Optional **playlists sidebar** on the left (off by default, toggle in
   Settings -> Panels or press `V`). Hidden when you have no playlists.
 - **Pins** - right-click an album, artist, track or playlist and choose Pin; pins

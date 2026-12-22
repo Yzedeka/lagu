@@ -19,6 +19,7 @@ import {
 } from '@renderer/lib/album'
 import { AlbumGrid } from './AlbumGrid'
 import {
+  ChevronDownIcon,
   ChevronLeftIcon,
   CloudDownloadIcon,
   FolderIcon,
@@ -147,6 +148,7 @@ export function Browse({
   const [artist, setArtist] = useState<string | null>(null)
   const [playlistId, setPlaylistId] = useState<string | null>(null)
   const [folderPath, setFolderPath] = useState<string | null>(null)
+  const [expandedFolder, setExpandedFolder] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null)
   const [edit, setEdit] = useState<EditState | null>(null)
   const [confirm, setConfirm] = useState<{ ids: string[] } | null>(null)
@@ -160,6 +162,7 @@ export function Browse({
     setArtist(null)
     setFolderPath(null)
     setPlaylistId(null)
+    setExpandedFolder(null)
     setLibQuery('')
   }, [section])
 
@@ -229,6 +232,8 @@ export function Browse({
     () => (folderPath ? tracks.filter((t) => (t.folder || '(streams)') === folderPath) : []),
     [tracks, folderPath]
   )
+  const tracksForFolder = (path: string): Track[] =>
+    tracks.filter((t) => (t.folder || '(streams)') === path)
   const selectedPlaylist = playlistId ? playlists.find((p) => p.id === playlistId) ?? null : null
   const playlistTracks = useMemo(
     () =>
@@ -683,33 +688,74 @@ export function Browse({
         )}
         {folders.map((folder) => {
           const group = folderGroups.find((g) => g.path === folder.path)
+          const expanded = expandedFolder === folder.id
+          const folderSongs = expanded ? tracksForFolder(folder.path) : []
+          const count = folderSongs.length
+          const name = folderName(folder.path)
           return (
-            <div key={folder.id} className="folder-row">
-              <button type="button" className="folder-row__main" onClick={() => setFolderPath(folder.path)}>
-                <span className="folder-row__icon">
-                  <FolderIcon size={16} />
-                </span>
-                <span className="folder-row__text">
-                  <span className="folder-row__name">{folderName(folder.path)}</span>
-                  <span className="folder-row__path">{folder.path}</span>
-                </span>
-              </button>
-              <span className="folder-row__meta">
-                {group?.trackCount ?? 0} tracks · {formatTotalDuration(group?.duration ?? 0)}
-              </span>
-              <div className="folder-row__actions">
-                <button type="button" className="icon-btn" title="Rescan this folder" onClick={() => onRescan()}>
-                  <RefreshIcon size={15} />
-                </button>
+            <div key={folder.id} className="folder-entry">
+              <div className="folder-row">
                 <button
                   type="button"
-                  className="icon-btn icon-btn--danger"
-                  title="Remove folder"
-                  onClick={() => onRemoveFolder(folder.id)}
+                  className="folder-row__toggle"
+                  title={expanded ? 'Hide songs' : 'Show songs'}
+                  aria-label={expanded ? `Hide songs in ${name}` : `Show songs in ${name}`}
+                  aria-expanded={expanded}
+                  onClick={() => setExpandedFolder(expanded ? null : folder.id)}
                 >
-                  <TrashIcon size={15} />
+                  <ChevronDownIcon size={16} />
                 </button>
+                <button type="button" className="folder-row__main" onClick={() => setFolderPath(folder.path)}>
+                  <span className="folder-row__icon">
+                    <FolderIcon size={16} />
+                  </span>
+                  <span className="folder-row__text">
+                    <span className="folder-row__name">{name}</span>
+                    <span className="folder-row__path">{folder.path}</span>
+                  </span>
+                </button>
+                <span className="folder-row__meta">
+                  {group?.trackCount ?? 0} tracks {'\u00b7'} {formatTotalDuration(group?.duration ?? 0)}
+                </span>
+                <div className="folder-row__actions">
+                  <button type="button" className="icon-btn" title="Rescan this folder" onClick={() => onRescan()}>
+                    <RefreshIcon size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn--danger"
+                    title="Remove folder"
+                    onClick={() => onRemoveFolder(folder.id)}
+                  >
+                    <TrashIcon size={15} />
+                  </button>
+                </div>
               </div>
+              {expanded && (
+                <div className="folder-dropdown">
+                  {count === 0 ? (
+                    <div className="folder-dropdown__empty">No songs in this folder.</div>
+                  ) : (
+                    <div
+                      className="folder-dropdown__list"
+                      style={{ height: Math.min(count, 6) * 44 }}
+                    >
+                      <TrackList
+                        tracks={folderSongs}
+                        currentTrackId={currentTrackId}
+                        showAlbum={false}
+                        showArtist
+                        onPlay={(i) => onPlayContext(folderSongs, i)}
+                        onPlayNext={onPlayNext}
+                        onAddToQueue={onAddToQueue}
+                        onFindCover={onFindCover}
+                        onContextMenu={openTrackMenu}
+                        emptyMessage="No songs in this folder."
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )
         })}

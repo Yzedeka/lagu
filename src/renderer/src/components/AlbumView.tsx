@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Track } from '@shared/types'
 import type { Album } from '@renderer/lib/album'
 import { AlbumArt } from './AlbumArt'
-import { PauseIcon, PlayIcon } from '@renderer/icons'
+import { PauseIcon, PlayIcon, SearchIcon } from '@renderer/icons'
 import { SearchBar } from './SearchBar'
 import { TrackList } from './TrackList'
 import { formatTotalDuration } from '@renderer/lib/format'
@@ -33,6 +33,7 @@ export function AlbumView({
   onOpenArtist
 }: AlbumViewProps) {
   const [query, setQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const artTrack = album.tracks.find((t) => t.hasArtwork) ?? album.tracks[0]
   const playingHere = playing && album.tracks.some((t) => t.id === currentTrackId)
 
@@ -45,13 +46,12 @@ export function AlbumView({
   }, [album.tracks, query])
 
   return (
-    <div className="profile">
+    <div className="profile profile--album">
       <header className="profile__hero">
         <div className="profile__artwrap">
           <AlbumArt trackId={artTrack?.id} className="profile__art" iconSize={56} />
         </div>
         <div className="profile__info">
-          <div className="profile__kind">Album</div>
           <h1 className="profile__name">{album.name}</h1>
           <div className="profile__meta">
             <button
@@ -61,8 +61,18 @@ export function AlbumView({
             >
               {album.artist}
             </button>
-            {album.year ? ` · ${album.year}` : ''} · {album.tracks.length} track
-            {album.tracks.length === 1 ? '' : 's'} · {formatTotalDuration(album.duration)}
+            {album.year ? (
+              <>
+                <span className="profile__meta-dot">{'\u00b7'}</span>
+                <span>{album.year}</span>
+              </>
+            ) : null}
+            <span className="profile__meta-dot">{'\u00b7'}</span>
+            <span>
+              {album.tracks.length} track{album.tracks.length === 1 ? '' : 's'}
+            </span>
+            <span className="profile__meta-dot">{'\u00b7'}</span>
+            <span>{formatTotalDuration(album.duration)}</span>
           </div>
           <div className="profile__actions">
             <button
@@ -79,17 +89,30 @@ export function AlbumView({
       </header>
 
       <div className="profile__toolbar">
-        <SearchBar
-          value={query}
-          placeholder="Search this album…"
-          compact
-          onChange={setQuery}
-          onSubmit={() => undefined}
-          onClear={() => setQuery('')}
-        />
-        <span className="profile__count">
-          {filtered.length} track{filtered.length === 1 ? '' : 's'}
-        </span>
+        {searchOpen ? (
+          <SearchBar
+            value={query}
+            placeholder="Search this album..."
+            compact
+            autoFocus
+            onChange={setQuery}
+            onSubmit={() => undefined}
+            onClear={() => {
+              setQuery('')
+              setSearchOpen(false)
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className="profile__search-btn"
+            title="Search this album"
+            aria-label="Search this album"
+            onClick={() => setSearchOpen(true)}
+          >
+            <SearchIcon size={18} />
+          </button>
+        )}
       </div>
 
       <div className="profile__body">
