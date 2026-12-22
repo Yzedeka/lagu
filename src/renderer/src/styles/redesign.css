@@ -1810,17 +1810,20 @@
 
 .app--redesign .settings__row {
   margin: 0;
-  padding: 13px 2px;
-  border-radius: 0;
-  border-bottom: 1px solid var(--shell-border);
+  padding: 11px 10px;
+  gap: 18px;
+  border-radius: calc(var(--radius) + 4px);
+  border-bottom: none;
+  transition: background-color 0.15s var(--ease);
 }
 
 .app--redesign .settings__row:hover {
-  background: transparent;
+  background: color-mix(in srgb, var(--shell-text) 3.5%, transparent);
 }
 
-.app--redesign .settings__row:last-child {
-  border-bottom: none;
+.app--redesign .settings__control .segmented {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .app--redesign .settings__label {

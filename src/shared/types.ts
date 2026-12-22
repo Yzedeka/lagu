@@ -52,6 +52,12 @@ export type AlbumSort = 'artist' | 'name' | 'year' | 'added' | 'tracks'
 
 export type VisualizerStyle = 'bars' | 'round' | 'mirror' | 'dots' | 'wave'
 
+export type VisualizerBars = 28 | 52 | 80
+
+type SeekStep = 5 | 10 | 15 | 30
+
+type VolumeStep = 2 | 5 | 10
+
 /** An item pinned to the sidebar for quick access. */
 export interface PinnedItem {
   id: string
@@ -110,6 +116,8 @@ export interface AppSettings {
   visualizer: boolean
   /** Shape of the Now Playing spectrum visualizer. */
   visualizerStyle: VisualizerStyle
+  /** Number of bars/dots/wave samples drawn across the spectrum. */
+  visualizerBars: VisualizerBars
   showQueue: boolean
   showLyrics: boolean
   /** Visual theme. */
@@ -133,6 +141,8 @@ export interface AppSettings {
   autoLyrics: boolean
   /** Global lyrics timing offset in ms. Positive delays lyrics. */
   lyricsOffset: number
+  /** Scroll the lyric column to keep the active line centred. */
+  lyricsAutoScroll: boolean
   /** Right queue panel width in px (user-resizable). */
   queueWidth: number
   /** Look up missing album art online (opt-in network feature). */
@@ -161,9 +171,17 @@ export interface AppSettings {
   showPlaylistsSidebar: boolean
   /** Queue row density. */
   queueMode: QueueMode
+  /** Show the fullscreen button at the bottom right of the main area. */
+  showFullscreenButton: boolean
+  /** Hide the player bar in fullscreen Now Playing until the pointer nears it. */
+  fullscreenAutoHide: boolean
+  /** Seconds skipped by the left/right arrow keys. */
+  seekStep: SeekStep
+  /** Volume percentage changed by the up/down arrow keys. */
+  volumeStep: VolumeStep
 }
 
-export type QueueMode = 'normal' | 'compact' | 'tiny'
+export type QueueMode = 'normal' | 'compact'
 
 export type LyricsAlign = 'center' | 'left'
 

@@ -16,11 +16,11 @@ use the keybind for Now Playing.
   hues from the artwork. They colour the visualizer bars, the timeline fill, the
   volume fill and the interface accent.
 - **Visualizer** - five shapes mapped logarithmically across the audible
-  spectrum: **Bars** (default), **Round** pill caps, **Mirror** (bars centred
-  vertically), **Dots** (columns of dots) and **Wave** (smooth filled curve).
-  It eases smoothly between frames while playing and rests in a quiet varied
-  silhouette when paused. Turn it off or change its style under Settings ->
-  Panels.
+  spectrum: **Wave** (default, a smooth filled curve), **Bars**, **Round** pill
+  caps, **Mirror** (bars centred vertically) and **Dots** (columns of dots).
+  Choose 28, 52 or 80 bars for a sparser or denser spectrum. It eases smoothly
+  between frames while playing and rests in a quiet varied silhouette when
+  paused. Turn it off or change its style under Settings -> Panels.
 
 ## Bottom bar
 

@@ -2189,16 +2189,6 @@ button,
   opacity: 1;
 }
 
-.ghost-btn--danger {
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
-}
-
-.ghost-btn--danger:hover:not(:disabled) {
-  color: var(--danger);
-  border-color: var(--danger);
-}
-
 .addpl__list {
   display: flex;
   flex-direction: column;

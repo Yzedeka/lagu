@@ -171,7 +171,7 @@ export function App() {
 
   // Fullscreen Now Playing: tuck the bottom bar away and reveal it when the
   // pointer approaches the bottom edge of the screen.
-  const immersive = isFullscreen && selection === 'now'
+  const immersive = isFullscreen && selection === 'now' && settings.fullscreenAutoHide
   useEffect(() => {
     if (!immersive) {
       setBarRevealed(false)
@@ -317,19 +317,19 @@ export function App() {
       switch (e.key) {
         case 'ArrowRight':
           e.preventDefault()
-          p.seek(Math.min(total, engine.currentTime + 5))
+          p.seek(Math.min(total, engine.currentTime + s.seekStep))
           break
         case 'ArrowLeft':
           e.preventDefault()
-          p.seek(Math.max(0, engine.currentTime - 5))
+          p.seek(Math.max(0, engine.currentTime - s.seekStep))
           break
         case 'ArrowUp':
           e.preventDefault()
-          p.setVolume(Math.min(1, s.volume + 0.05))
+          p.setVolume(Math.min(1, s.volume + s.volumeStep / 100))
           break
         case 'ArrowDown':
           e.preventDefault()
-          p.setVolume(Math.max(0, s.volume - 0.05))
+          p.setVolume(Math.max(0, s.volume - s.volumeStep / 100))
           break
         default:
           break
@@ -419,6 +419,7 @@ export function App() {
         trackId={player.currentTrack?.id ?? null}
         offset={player.currentTrack?.lyricsOffset ?? settings.lyricsOffset}
         revision={lyricsRevision}
+        autoScroll={settings.lyricsAutoScroll}
         actions={lyricsActions}
       />
     ),
@@ -426,6 +427,7 @@ export function App() {
       player.currentTrack?.id,
       player.currentTrack?.lyricsOffset,
       settings.lyricsOffset,
+      settings.lyricsAutoScroll,
       lyricsRevision,
       lyricsActions
     ]
@@ -592,6 +594,7 @@ export function App() {
               error={player.error}
               showVisualizer={settings.visualizer}
               visualizerStyle={settings.visualizerStyle}
+              visualizerBars={settings.visualizerBars}
               showLyrics={lyricsOpen}
               disc={settings.nowPlayingDisc}
               colors={palette.colors}
@@ -672,16 +675,18 @@ export function App() {
             />
           )}
 
-          <button
-            ref={fullscreenBtnRef}
-            type="button"
-            className="player-fullscreen"
-            title={isFullscreen ? 'Exit fullscreen (F)' : 'Fullscreen (F)'}
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-            onClick={toggleFullscreen}
-          >
-            {isFullscreen ? <FullscreenExitIcon size={26} /> : <FullscreenIcon size={26} />}
-          </button>
+          {settings.showFullscreenButton && (
+            <button
+              ref={fullscreenBtnRef}
+              type="button"
+              className="player-fullscreen"
+              title={isFullscreen ? 'Exit fullscreen (F)' : 'Fullscreen (F)'}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+              onClick={toggleFullscreen}
+            >
+              {isFullscreen ? <FullscreenExitIcon size={26} /> : <FullscreenIcon size={26} />}
+            </button>
+          )}
         </main>
 
         {queueOpen && (

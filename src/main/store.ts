@@ -20,7 +20,8 @@ export const defaultSettings: AppSettings = {
   shuffle: false,
   repeat: 'off',
   visualizer: true,
-  visualizerStyle: 'bars',
+  visualizerStyle: 'wave',
+  visualizerBars: 52,
   showQueue: false,
   showLyrics: false,
   theme: 'black',
@@ -34,6 +35,7 @@ export const defaultSettings: AppSettings = {
   eightD: false,
   autoLyrics: true,
   lyricsOffset: 0,
+  lyricsAutoScroll: true,
   queueWidth: 300,
   fetchArtworkOnline: true,
   albumSort: 'artist',
@@ -47,7 +49,11 @@ export const defaultSettings: AppSettings = {
   performanceMode: false,
   nowPlayingDisc: false,
   showPlaylistsSidebar: false,
-  queueMode: 'normal'
+  queueMode: 'normal',
+  showFullscreenButton: true,
+  fullscreenAutoHide: true,
+  seekStep: 5,
+  volumeStep: 5
 }
 
 /**

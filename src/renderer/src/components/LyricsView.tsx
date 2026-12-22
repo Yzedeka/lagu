@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Lyrics } from '@shared/types'
 import { usePlaybackTime } from '@renderer/state/usePlaybackTime'
 import { EditIcon } from '@renderer/icons'
@@ -11,12 +11,14 @@ interface LyricsViewProps {
   offset: number
   /** Bump to force a reload (after importing via the pencil). */
   revision?: number
+  /** Keep the active lyric line centred as playback advances. */
+  autoScroll?: boolean
   /** Optional actions (find online, upload .lrc, timing) shown with the lyrics. */
   actions?: ReactNode
 }
 
 /** Synchronized lyrics rendered on the background - no chrome, no boxes. */
-export function LyricsView({ trackId, offset, revision = 0, actions }: LyricsViewProps) {
+export function LyricsView({ trackId, offset, revision = 0, autoScroll = true, actions }: LyricsViewProps) {
   const currentTime = usePlaybackTime()
   const [lyrics, setLyrics] = useState<Lyrics | null>(null)
   const [loading, setLoading] = useState(false)
@@ -24,20 +26,23 @@ export function LyricsView({ trackId, offset, revision = 0, actions }: LyricsVie
   const lineRefs = useRef<(HTMLParagraphElement | null)[]>([])
   const lastLyricsRef = useRef<Lyrics | null>(null)
 
-  const reload = useCallback(async () => {
+  useEffect(() => {
+    let cancelled = false
     if (!trackId) {
       setLyrics(null)
+      setLoading(false)
       return
     }
     setLoading(true)
-    setLyrics(await api.track.lyrics(trackId))
-    setLoading(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void api.track.lyrics(trackId).then((value) => {
+      if (cancelled) return
+      setLyrics(value)
+      setLoading(false)
+    })
+    return () => {
+      cancelled = true
+    }
   }, [trackId, revision])
-
-  useEffect(() => {
-    void reload()
-  }, [reload])
 
   const matchMs = currentTime * 1000 - offset
 
@@ -64,7 +69,7 @@ export function LyricsView({ trackId, offset, revision = 0, actions }: LyricsVie
   }, [lyrics, activeIndex, matchMs])
 
   useEffect(() => {
-    if (activeIndex < 0) return
+    if (activeIndex < 0 || !autoScroll) return
     const el = lineRefs.current[activeIndex]
     const scroller = scrollerRef.current
     if (!el || !scroller) return
@@ -72,7 +77,7 @@ export function LyricsView({ trackId, offset, revision = 0, actions }: LyricsVie
     lastLyricsRef.current = lyrics
     const top = el.offsetTop - scroller.clientHeight / 2 + el.clientHeight / 2
     scroller.scrollTo({ top: Math.max(0, top), behavior: instant ? 'auto' : 'smooth' })
-  }, [activeIndex, lyrics])
+  }, [activeIndex, lyrics, autoScroll])
 
   const hasLyrics = Boolean(lyrics && (lyrics.synced || lyrics.plain))
   const fab = actions ? (

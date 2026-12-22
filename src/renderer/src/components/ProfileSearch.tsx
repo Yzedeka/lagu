@@ -74,7 +74,7 @@ export function ProfileSearch({ value, placeholder, onChange, onClear }: Profile
         className="profile-search__clear"
         title="Clear search"
         aria-label="Clear search"
-        tabIndex={open ? 0 : -1}
+        tabIndex={open && value ? 0 : -1}
         onClick={() => {
           onClear()
           inputRef.current?.focus()

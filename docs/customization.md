@@ -29,7 +29,10 @@ The search box filters settings across every category as you type.
 | **Queue style** | Normal or Compact rows |
 | **Queue width** | 210-560 px slider |
 | **Audio visualizer** | Shows/hides the spectrum visualizer in Now Playing |
-| **Visualizer style** | Bars, Round, Mirror, Dots or Wave |
+| **Visualizer style** | Wave (default), Bars, Round, Mirror or Dots |
+| **Visualizer bars** | Sparse (28), Normal (52) or Dense (80) |
+| **Fullscreen button** | Shows/hides the fullscreen button at the bottom right |
+| **Auto-hide player bar in fullscreen** | Tucks the player bar away in fullscreen Now Playing until the pointer nears the bottom |
 
 ## Playback
 
@@ -38,11 +41,14 @@ The search box filters settings across every category as you type.
 | **Vinyl disc in Now Playing** | Off: slightly rounded album cover. On: spinning vinyl record |
 | **8D audio** | Rotating spatial audio effect for local files |
 | **Crossfade** | Blend the end of a track into the next (0-20 s) |
+| **Seek step** | How far the left/right arrow keys jump (5, 10, 15 or 30 s) |
+| **Volume step** | How much the up/down arrow keys change volume (2%, 5% or 10%) |
 | **Scan on startup** | Incrementally rescan library folders on launch |
 
 ## Lyrics
 
 - **Auto-scan lyrics online** - automatically look up missing lyrics via LRCLIB.
+- **Auto-scroll lyrics** - keep the active lyric line centred as the track plays.
 - **Timing offset** - global shift in seconds.
 - **Text size** - 11-30 px.
 - **Alignment** - center or left.

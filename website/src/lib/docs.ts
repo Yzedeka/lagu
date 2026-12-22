@@ -12,7 +12,7 @@ import buildingMd from '../../../docs/building-and-packaging.md?raw'
 import limitationsMd from '../../../docs/limitations.md?raw'
 import maintenanceMd from '../../../docs/maintenance.md?raw'
 
-export interface Doc {
+interface Doc {
   slug: string
   title: string
   summary: string

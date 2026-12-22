@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export type RouteName = 'home' | 'download' | 'linux' | 'docs'
-
-export interface Route {
-  name: RouteName
+interface Route {
+  name: 'home' | 'download' | 'linux' | 'docs'
   param?: string
 }
 
@@ -30,8 +28,4 @@ export function useRoute(): Route {
   }, [])
 
   return route
-}
-
-export function navigate(to: string): void {
-  location.hash = to
 }

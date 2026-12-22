@@ -79,8 +79,8 @@ const ALBUM_SORTS: { id: AlbumSort; label: string }[] = [
 
 const CATEGORIES: { id: CategoryId; label: string; icon: typeof PaletteIcon }[] = [
   { id: 'appearance', label: 'Appearance', icon: PaletteIcon },
-  { id: 'panels', label: 'Panels', icon: AnimationIcon },
   { id: 'playback', label: 'Playback', icon: GraphicEqIcon },
+  { id: 'panels', label: 'Panels', icon: AnimationIcon },
   { id: 'lyrics', label: 'Lyrics', icon: LyricsIcon },
   { id: 'library', label: 'Library', icon: LibraryIcon },
   { id: 'artwork', label: 'Artwork', icon: ImageIcon },
@@ -98,7 +98,7 @@ interface RowDef {
   control: ReactNode
 }
 
-function Segmented<T extends string>({
+function Segmented<T extends string | number>({
   value,
   options,
   onChange
@@ -321,82 +321,6 @@ export function SettingsView({
       'scale size'
     ),
 
-    // --- Panels -----------------------------------------------------------
-    row(
-      'panels',
-      'show-queue',
-      'Show queue',
-      <Switch on={settings.showQueue} onChange={(showQueue) => update({ showQueue })} />,
-      'Toggle the Queue panel (Q).'
-    ),
-    row(
-      'panels',
-      'show-playlists-sidebar',
-      'Show playlists on the left',
-      <Switch
-        on={settings.showPlaylistsSidebar}
-        onChange={(showPlaylistsSidebar) => update({ showPlaylistsSidebar })}
-      />,
-      'Show a playlists sidebar on the left when you have playlists (V). Hidden while empty.',
-      'playlist sidebar left panel'
-    ),
-    row(
-      'panels',
-      'queue-mode',
-      'Queue style',
-      <Segmented
-        value={settings.queueMode}
-        options={[
-          { id: 'normal', label: 'Normal' },
-          { id: 'compact', label: 'Compact' }
-        ]}
-        onChange={(queueMode) => update({ queueMode })}
-      />,
-      'How dense the queue rows are.',
-      'queue density compact tiny normal'
-    ),
-    row(
-      'panels',
-      'queue-width',
-      'Queue width',
-      <div className="settings__slider">
-        <Range
-          value={settings.queueWidth}
-          min={210}
-          max={560}
-          onChange={(v) => update({ queueWidth: Math.round(v) })}
-          ariaLabel="Queue width"
-        />
-      </div>,
-      `${Math.round(settings.queueWidth)}px`,
-      'panel width resize'
-    ),
-    row(
-      'panels',
-      'visualizer',
-      'Audio visualizer',
-      <Switch on={settings.visualizer} onChange={(visualizer) => update({ visualizer })} />,
-      'React to the playing audio.'
-    ),
-    row(
-      'panels',
-      'visualizer-style',
-      'Visualizer style',
-      <Segmented
-        value={settings.visualizerStyle}
-        options={[
-          { id: 'bars', label: 'Bars' },
-          { id: 'round', label: 'Round' },
-          { id: 'mirror', label: 'Mirror' },
-          { id: 'dots', label: 'Dots' },
-          { id: 'wave', label: 'Wave' }
-        ]}
-        onChange={(visualizerStyle) => update({ visualizerStyle })}
-      />,
-      'Shape of the spectrum: bars, round pills, mirrored bars, dots or a smooth wave.',
-      'visualizer equalizer spectrum shape round bars dots wave mirror'
-    ),
-
     // --- Playback ---------------------------------------------------------
     row(
       'playback',
@@ -438,11 +362,158 @@ export function SettingsView({
     ),
     row(
       'playback',
+      'seek-step',
+      'Seek step',
+      <Segmented
+        value={settings.seekStep}
+        options={[
+          { id: 5, label: '5s' },
+          { id: 10, label: '10s' },
+          { id: 15, label: '15s' },
+          { id: 30, label: '30s' }
+        ]}
+        onChange={(seekStep) => update({ seekStep })}
+      />,
+      'How far the left and right arrow keys jump.',
+      'arrow keyboard skip seconds'
+    ),
+    row(
+      'playback',
+      'volume-step',
+      'Volume step',
+      <Segmented
+        value={settings.volumeStep}
+        options={[
+          { id: 2, label: '2%' },
+          { id: 5, label: '5%' },
+          { id: 10, label: '10%' }
+        ]}
+        onChange={(volumeStep) => update({ volumeStep })}
+      />,
+      'How much the up and down arrow keys change the volume.',
+      'arrow keyboard volume'
+    ),
+    row(
+      'playback',
       'scan-startup',
       'Scan on startup',
       <Switch on={settings.scanOnStartup} onChange={(scanOnStartup) => update({ scanOnStartup })} />,
       'Rescan your library folders each time Lagu launches.',
       'startup refresh rescan'
+    ),
+
+    // --- Panels -----------------------------------------------------------
+    row(
+      'panels',
+      'show-queue',
+      'Show queue',
+      <Switch on={settings.showQueue} onChange={(showQueue) => update({ showQueue })} />,
+      'Toggle the Queue panel (Q).'
+    ),
+    row(
+      'panels',
+      'show-playlists-sidebar',
+      'Show playlists on the left',
+      <Switch
+        on={settings.showPlaylistsSidebar}
+        onChange={(showPlaylistsSidebar) => update({ showPlaylistsSidebar })}
+      />,
+      'Show a playlists sidebar on the left when you have playlists (V). Hidden while empty.',
+      'playlist sidebar left panel'
+    ),
+    row(
+      'panels',
+      'queue-mode',
+      'Queue style',
+      <Segmented
+        value={settings.queueMode}
+        options={[
+          { id: 'normal', label: 'Normal' },
+          { id: 'compact', label: 'Compact' }
+        ]}
+        onChange={(queueMode) => update({ queueMode })}
+      />,
+      'How dense the queue rows are.',
+      'queue density compact normal'
+    ),
+    row(
+      'panels',
+      'queue-width',
+      'Queue width',
+      <div className="settings__slider">
+        <Range
+          value={settings.queueWidth}
+          min={210}
+          max={560}
+          onChange={(v) => update({ queueWidth: Math.round(v) })}
+          ariaLabel="Queue width"
+        />
+      </div>,
+      `${Math.round(settings.queueWidth)}px`,
+      'panel width resize'
+    ),
+    row(
+      'panels',
+      'visualizer',
+      'Audio visualizer',
+      <Switch on={settings.visualizer} onChange={(visualizer) => update({ visualizer })} />,
+      'React to the playing audio.'
+    ),
+    row(
+      'panels',
+      'visualizer-style',
+      'Visualizer style',
+      <Segmented
+        value={settings.visualizerStyle}
+        options={[
+          { id: 'bars', label: 'Bars' },
+          { id: 'round', label: 'Round' },
+          { id: 'mirror', label: 'Mirror' },
+          { id: 'dots', label: 'Dots' },
+          { id: 'wave', label: 'Wave' }
+        ]}
+        onChange={(visualizerStyle) => update({ visualizerStyle })}
+      />,
+      'Shape of the spectrum: Wave (default), Bars, Round pills, Mirror or Dots.',
+      'visualizer equalizer spectrum shape round bars dots wave mirror'
+    ),
+    row(
+      'panels',
+      'visualizer-bars',
+      'Visualizer bars',
+      <Segmented
+        value={settings.visualizerBars}
+        options={[
+          { id: 28, label: 'Sparse' },
+          { id: 52, label: 'Normal' },
+          { id: 80, label: 'Dense' }
+        ]}
+        onChange={(visualizerBars) => update({ visualizerBars })}
+      />,
+      'How many bars, dots or wave samples are drawn across the spectrum.',
+      'density count resolution samples'
+    ),
+    row(
+      'panels',
+      'fullscreen-button',
+      'Fullscreen button',
+      <Switch
+        on={settings.showFullscreenButton}
+        onChange={(showFullscreenButton) => update({ showFullscreenButton })}
+      />,
+      'Show the fullscreen button at the bottom right. Press F to toggle fullscreen at any time.',
+      'hide expand fullscreen'
+    ),
+    row(
+      'panels',
+      'fullscreen-auto-hide',
+      'Auto-hide player bar in fullscreen',
+      <Switch
+        on={settings.fullscreenAutoHide}
+        onChange={(fullscreenAutoHide) => update({ fullscreenAutoHide })}
+      />,
+      'Tuck the player bar away in fullscreen Now Playing until the pointer nears the bottom edge.',
+      'fullscreen immersive bar'
     ),
 
     // --- Lyrics -----------------------------------------------------------
@@ -452,6 +523,17 @@ export function SettingsView({
       'Auto-scan lyrics online',
       <Switch on={settings.autoLyrics} onChange={(autoLyrics) => update({ autoLyrics })} />,
       'Look up lyrics for tracks that have none. Prefers word-by-word (Enhanced LRC).'
+    ),
+    row(
+      'lyrics',
+      'lyrics-follow',
+      'Auto-scroll lyrics',
+      <Switch
+        on={settings.lyricsAutoScroll}
+        onChange={(lyricsAutoScroll) => update({ lyricsAutoScroll })}
+      />,
+      'Keep the active lyric line centred as the track plays.',
+      'center follow scroll'
     ),
     row(
       'lyrics',
@@ -523,25 +605,6 @@ export function SettingsView({
     // --- Library ----------------------------------------------------------
     row(
       'library',
-      'track-count',
-      'Tracks',
-      <span className="settings__value">{trackCount}</span>,
-      'Songs currently in your library.'
-    ),
-    row(
-      'library',
-      'hidden',
-      'Hidden items',
-      <div className="swatches">
-        <span className="settings__value">{hiddenCount}</span>
-        <button type="button" className="ghost-btn" onClick={onRestoreHidden} disabled={hiddenCount === 0}>
-          Restore
-        </button>
-      </div>,
-      'Tracks you removed from the library. Their files are untouched.'
-    ),
-    row(
-      'library',
       'track-numbers',
       'Show track numbers',
       <Switch
@@ -582,6 +645,25 @@ export function SettingsView({
       />
     ),
 
+    row(
+      'library',
+      'track-count',
+      'Tracks',
+      <span className="settings__value">{trackCount}</span>,
+      'Songs currently in your library.'
+    ),
+    row(
+      'library',
+      'hidden',
+      'Hidden items',
+      <div className="swatches">
+        <span className="settings__value">{hiddenCount}</span>
+        <button type="button" className="ghost-btn" onClick={onRestoreHidden} disabled={hiddenCount === 0}>
+          Restore
+        </button>
+      </div>,
+      'Tracks you removed from the library. Their files are untouched.'
+    ),
     // --- Artwork ----------------------------------------------------------
     row(
       'artwork',

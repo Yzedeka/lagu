@@ -3,7 +3,6 @@ import type { VisualizerStyle } from '@shared/types'
 import { engine } from '@renderer/player/engine'
 import { visualizerColors } from '@renderer/theme/palette'
 
-const BAR_COUNT = 52
 const FALLBACK_COLOR = 'rgb(125, 151, 184)'
 
 interface VisualizerProps {
@@ -12,6 +11,8 @@ interface VisualizerProps {
   colors: string[]
   /** Shape of the spectrum visualizer. */
   style?: VisualizerStyle
+  /** How many bars, dots or wave samples to draw. */
+  barCount?: number
 }
 
 /**
@@ -20,9 +21,10 @@ interface VisualizerProps {
  * settle into a quiet resting shape. Supports plain bars, round caps, mirrored
  * bars, dots and a smooth wave.
  */
-export function Visualizer({ playing, colors, style = 'bars' }: VisualizerProps) {
+export function Visualizer({ playing, colors, style = 'wave', barCount = 52 }: VisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const barColors = useMemo(() => visualizerColors(colors, BAR_COUNT), [colors])
+  const count = Math.max(2, Math.min(160, Math.floor(barCount) || 52))
+  const barColors = useMemo(() => visualizerColors(colors, count), [colors, count])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -50,7 +52,7 @@ export function Visualizer({ playing, colors, style = 'bars' }: VisualizerProps)
     const analyser = engine.analyser
     const bins = analyser ? analyser.frequencyBinCount : 0
     const data = analyser ? new Uint8Array(bins) : null
-    const levels = new Float32Array(BAR_COUNT)
+    const levels = new Float32Array(count)
 
     // A calm, varied silhouette when nothing is driving the analyser, so the
     // bar area still reads as a visualizer while paused or idle.
@@ -63,13 +65,13 @@ export function Visualizer({ playing, colors, style = 'bars' }: VisualizerProps)
         0.14 * Math.sin(i * 0.23 + t * 0.32 + 0.4)
       return Math.max(0.06, Math.min(0.54, 0.05 + wave * 0.3))
     }
-    for (let i = 0; i < BAR_COUNT; i += 1) levels[i] = idleLevel(i, performance.now())
+    for (let i = 0; i < count; i += 1) levels[i] = idleLevel(i, performance.now())
 
     // Logarithmic band mapping across the audible spectrum.
     const minBin = 2
     const maxBin = bins > 0 ? Math.max(minBin + 1, Math.floor(bins * 0.72)) : 1
     const binFor = (i: number): number => {
-      const t = i / (BAR_COUNT - 1)
+      const t = i / (count - 1)
       return Math.min(bins - 1, Math.round(minBin * (maxBin / minBin) ** t))
     }
 
@@ -90,7 +92,7 @@ export function Visualizer({ playing, colors, style = 'bars' }: VisualizerProps)
       if (analyser && data) analyser.getByteFrequencyData(data)
       const now = performance.now()
 
-      for (let i = 0; i < BAR_COUNT; i += 1) {
+      for (let i = 0; i < count; i += 1) {
         let target: number
         if (analyser && data && playing) {
           const centre = binFor(i)
@@ -109,10 +111,10 @@ export function Visualizer({ playing, colors, style = 'bars' }: VisualizerProps)
 
       if (style === 'wave') {
         const points: { x: number; y: number }[] = []
-        for (let i = 0; i < BAR_COUNT; i += 1) {
+        for (let i = 0; i < count; i += 1) {
           const level = Math.max(0.03, Math.min(1, levels[i]))
           points.push({
-            x: (i / (BAR_COUNT - 1)) * width,
+            x: (i / (count - 1)) * width,
             y: height - level * height * 0.9
           })
         }
@@ -129,8 +131,8 @@ export function Visualizer({ playing, colors, style = 'bars' }: VisualizerProps)
         }
         const gradient = ctx.createLinearGradient(0, 0, width, 0)
         gradient.addColorStop(0, barColors[0] ?? FALLBACK_COLOR)
-        gradient.addColorStop(0.5, barColors[Math.floor(BAR_COUNT / 2)] ?? FALLBACK_COLOR)
-        gradient.addColorStop(1, barColors[BAR_COUNT - 1] ?? FALLBACK_COLOR)
+        gradient.addColorStop(0.5, barColors[Math.floor(count / 2)] ?? FALLBACK_COLOR)
+        gradient.addColorStop(1, barColors[count - 1] ?? FALLBACK_COLOR)
 
         topPath()
         ctx.lineTo(width, height)
@@ -151,14 +153,14 @@ export function Visualizer({ playing, colors, style = 'bars' }: VisualizerProps)
       }
 
       const gap = Math.max(2, Math.min(10, width * 0.0085))
-      const barWidth = Math.max(1.5, (width - gap * (BAR_COUNT - 1)) / BAR_COUNT)
+      const barWidth = Math.max(1.5, (width - gap * (count - 1)) / count)
       const radius = style === 'bars' ? Math.min(barWidth / 2, 2) : barWidth / 2
 
       if (style === 'dots') {
         const dotRadius = Math.max(1.5, Math.min(barWidth * 0.34, 3.5))
         const step = dotRadius * 2 + Math.max(2.5, dotRadius * 1.1)
         const slots = Math.max(1, Math.floor((height - 2) / step))
-        for (let i = 0; i < BAR_COUNT; i += 1) {
+        for (let i = 0; i < count; i += 1) {
           const cx = i * (barWidth + gap) + barWidth / 2
           const level = Math.max(0.02, Math.min(1, levels[i]))
           const lit = Math.max(1, Math.round(level * slots))
@@ -175,7 +177,7 @@ export function Visualizer({ playing, colors, style = 'bars' }: VisualizerProps)
         return
       }
 
-      for (let i = 0; i < BAR_COUNT; i += 1) {
+      for (let i = 0; i < count; i += 1) {
         const level = Math.max(0.02, Math.min(1, levels[i]))
         const x = i * (barWidth + gap)
         ctx.fillStyle = barColors[i] ?? FALLBACK_COLOR
