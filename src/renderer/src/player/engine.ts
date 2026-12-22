@@ -14,7 +14,6 @@ export type EngineEvent = 'play' | 'pause' | 'time' | 'duration' | 'ended' | 'er
  */
 export class PlayerEngine {
   private readonly fileEls: [HTMLAudioElement, HTMLAudioElement]
-  private readonly streamEl: HTMLAudioElement
   private ctx: AudioContext | null = null
   private master: GainNode | null = null
   private mix: GainNode | null = null
@@ -25,7 +24,6 @@ export class PlayerEngine {
   private readonly sources: (MediaElementAudioSourceNode | null)[] = [null, null]
   private readonly gains: (GainNode | null)[] = [null, null]
   private slot = 0
-  private streamActive = false
   private currentId: string | null = null
   private nextTrack: Track | null = null
   private crossfadeSeconds = 0
@@ -46,11 +44,8 @@ export class PlayerEngine {
       el.crossOrigin = 'anonymous'
     }
     this.fileEls = [a, b]
-    this.streamEl = new Audio()
-    this.streamEl.preload = 'metadata'
     this.wire(a)
     this.wire(b)
-    this.wire(this.streamEl)
   }
 
   on(event: EngineEvent, cb: () => void): () => void {
@@ -71,7 +66,7 @@ export class PlayerEngine {
   }
 
   private active(): HTMLAudioElement {
-    return this.streamActive ? this.streamEl : this.fileEls[this.slot]
+    return this.fileEls[this.slot]
   }
 
   private wire(el: HTMLAudioElement): void {
@@ -237,26 +232,20 @@ export class PlayerEngine {
     this.nextTrack = null
     this.stopAll()
 
-    this.streamActive = track.source === 'url'
-    if (this.streamActive) {
-      this.streamEl.src = playableUrl(track)
-      this.streamEl.load()
-    } else {
-      this.ensureGraph(this.slot)
-      const gain = this.gains[this.slot]
-      if (gain && this.ctx) {
-        gain.gain.cancelScheduledValues(this.ctx.currentTime)
-        gain.gain.setValueAtTime(1, this.ctx.currentTime)
-      }
-      const el = this.fileEls[this.slot]
-      el.src = playableUrl(track)
-      el.load()
+    this.ensureGraph(this.slot)
+    const gain = this.gains[this.slot]
+    if (gain && this.ctx) {
+      gain.gain.cancelScheduledValues(this.ctx.currentTime)
+      gain.gain.setValueAtTime(1, this.ctx.currentTime)
     }
+    const el = this.fileEls[this.slot]
+    el.src = playableUrl(track)
+    el.load()
     this.currentId = track.id
 
     if (!autoplay) return
     try {
-      if (this.ctx && this.ctx.state === 'suspended' && !this.streamActive) await this.ctx.resume()
+      if (this.ctx && this.ctx.state === 'suspended') await this.ctx.resume()
       if (token !== this.loadToken) return
       await this.active().play()
       this.startTicker()
@@ -268,7 +257,7 @@ export class PlayerEngine {
 
   async play(): Promise<void> {
     try {
-      if (this.ctx && this.ctx.state === 'suspended' && !this.streamActive) await this.ctx.resume()
+      if (this.ctx && this.ctx.state === 'suspended') await this.ctx.resume()
       await this.active().play()
       this.startTicker()
     } catch (err) {
@@ -286,7 +275,7 @@ export class PlayerEngine {
   }
 
   private stopAll(): void {
-    for (const el of [...this.fileEls, this.streamEl]) {
+    for (const el of this.fileEls) {
       try {
         el.pause()
       } catch {
@@ -318,13 +307,11 @@ export class PlayerEngine {
     const v = Math.min(1, Math.max(0, volume))
     this.fileEls[0].volume = v
     this.fileEls[1].volume = v
-    this.streamEl.volume = v
   }
 
   setMuted(muted: boolean): void {
     this.fileEls[0].muted = muted
     this.fileEls[1].muted = muted
-    this.streamEl.muted = muted
   }
 
   setCrossfade(seconds: number): void {
@@ -341,7 +328,7 @@ export class PlayerEngine {
   /** Preload / remember the track to blend into. */
   setNextTrack(track: Track | null): void {
     this.nextTrack = track
-    if (!track || track.source === 'url' || this.crossfadeSeconds <= 0 || this.crossfading) return
+    if (!track || this.crossfadeSeconds <= 0 || this.crossfading) return
     const inSlot = 1 - this.slot
     const el = this.fileEls[inSlot]
     const url = playableUrl(track)
@@ -369,7 +356,7 @@ export class PlayerEngine {
   }
 
   private tick(): void {
-    if (this.crossfading || this.streamActive || this.crossfadeSeconds <= 0) return
+    if (this.crossfading || this.crossfadeSeconds <= 0) return
     const next = this.nextTrack
     if (!next || !this.currentId) return
     const dur = this.duration

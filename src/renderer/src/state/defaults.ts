@@ -8,8 +8,7 @@ export const defaultSettings: AppSettings = {
   shuffle: false,
   repeat: 'off',
   visualizer: true,
-  showSidebar: true,
-  showQueue: true,
+  showQueue: false,
   showLyrics: false,
   theme: 'black',
   accentMode: 'artwork',
@@ -22,12 +21,8 @@ export const defaultSettings: AppSettings = {
   eightD: false,
   autoLyrics: true,
   lyricsOffset: 0,
-  sidebarWidth: 212,
   queueWidth: 300,
   fetchArtworkOnline: true,
-  downloadFolder: '',
-  downloadFormat: 'mp3',
-  downloadQuality: 'best',
   albumSort: 'artist',
   albumSortDesc: false,
   zoom: 1,
@@ -38,10 +33,8 @@ export const defaultSettings: AppSettings = {
   keybindings: { ...DEFAULT_KEYBINDINGS },
   performanceMode: false,
   nowPlayingDisc: false,
-  queueMode: 'normal',
-  cover3d: false,
-  discordRpc: false,
-  discordClientId: ''
+  showPlaylistsSidebar: false,
+  queueMode: 'normal'
 }
 
 export const ACCENT_PRESETS: { name: string; value: string }[] = [

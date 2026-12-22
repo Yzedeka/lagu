@@ -1,11 +1,5 @@
 import type {
   AppSettings,
-  AddUrlResult,
-  DownloadJobStatus,
-  DownloadRequest,
-  DownloadSearchResult,
-  DownloadStartResult,
-  DownloadToolStatus,
   Lyrics,
   LibraryFolder,
   MetadataPatch,
@@ -26,7 +20,6 @@ export const IPC = {
   libraryAddFolder: 'library:add-folder',
   libraryRemoveFolder: 'library:remove-folder',
   libraryRescan: 'library:rescan',
-  libraryAddUrl: 'library:add-url',
   libraryRemoveTracks: 'library:remove-tracks',
   libraryTrash: 'library:trash',
   libraryRestoreHidden: 'library:restore-hidden',
@@ -40,12 +33,6 @@ export const IPC = {
   artworkFetch: 'artwork:fetch',
   artworkFetchMissing: 'artwork:fetch-missing',
   artworkArtistImage: 'artwork:artist-image',
-  downloadsSearch: 'downloads:search',
-  downloadsStart: 'downloads:start',
-  downloadsCancel: 'downloads:cancel',
-  downloadsPickFolder: 'downloads:pick-folder',
-  downloadsDefaultFolder: 'downloads:default-folder',
-  downloadsToolStatus: 'downloads:tool-status',
   pinsGet: 'pins:get',
   pinsSet: 'pins:set',
   playlistsGet: 'playlists:get',
@@ -67,7 +54,6 @@ export const IPC = {
   settingsGet: 'settings:get',
   settingsSet: 'settings:set',
   settingsReset: 'settings:reset',
-  discordUpdate: 'discord:update',
   cacheClearArtwork: 'cache:clear-artwork',
   cacheClearLyrics: 'cache:clear-lyrics',
   queueGet: 'queue:get',
@@ -81,7 +67,6 @@ export const IPC = {
   evtDone: 'library:done',
   evtRefresh: 'library:refresh',
   evtArtworkProgress: 'artwork:progress',
-  evtDownloadProgress: 'downloads:progress',
   evtFullscreen: 'window:fullscreen-changed',
   evtUpdate: 'update:changed'
 } as const
@@ -95,16 +80,6 @@ export interface LibraryDone {
 export interface LibraryBatch {
   tracks: Track[]
   unsupported: UnsupportedFile[]
-}
-
-/** The "now playing" info broadcast to Discord. */
-export interface DiscordPresence {
-  title: string
-  artist: string
-  album?: string
-  position?: number
-  duration?: number
-  playing: boolean
 }
 
 /** The typed surface exposed on `window.lagu` by the preload script. */
@@ -121,7 +96,6 @@ export interface LaguApi {
     addFolder(path: string): Promise<LibraryFolder | null>
     removeFolder(id: string): Promise<LibraryFolder[]>
     rescan(folderId?: string): Promise<void>
-    addUrl(url: string): Promise<AddUrlResult>
     /** Remove tracks from the library (files untouched). */
     remove(trackIds: string[]): Promise<void>
     /** Move the tracks' files to the OS trash and remove them. */
@@ -140,8 +114,8 @@ export interface LaguApi {
     importLyrics(trackId: string): Promise<Lyrics | null>
     /** Remove imported lyrics, falling back to sidecar/embedded. */
     clearLyrics(trackId: string): Promise<Lyrics>
-    /** Fetch lyrics online if none exist locally (opt-in). */
-    autoFetchLyrics(trackId: string): Promise<void>
+    /** Fetch lyrics online if none exist locally (opt-in unless forced). */
+    autoFetchLyrics(trackId: string, force?: boolean): Promise<void>
   }
   settings: {
     get(): Promise<AppSettings>
@@ -162,24 +136,6 @@ export interface LaguApi {
     artistImage(name: string): Promise<string | null>
     /** Delete every cached cover image; returns how many were removed. */
     clearCache(): Promise<number>
-  }
-  downloads: {
-    /** Search YouTube for downloadable tracks via yt-dlp. */
-    search(query: string): Promise<{
-      ok: boolean
-      results?: DownloadSearchResult[]
-      error?: string
-    }>
-    /** Download one search result into the chosen folder and add it to the library. */
-    start(request: DownloadRequest): Promise<DownloadStartResult>
-    /** Stop the active download, if any. */
-    cancel(): Promise<boolean>
-    /** Pick a destination folder for downloads. */
-    pickFolder(): Promise<string | null>
-    /** Resolve the effective default download folder. */
-    defaultFolder(): Promise<string>
-    /** Check whether the bundled/system yt-dlp is usable. */
-    toolStatus(): Promise<DownloadToolStatus>
   }
   pins: {
     get(): Promise<PinnedItem[]>
@@ -202,10 +158,6 @@ export interface LaguApi {
   app: {
     dataFolder(): Promise<string>
     openDataFolder(): Promise<string>
-  }
-  discord: {
-    /** Push the current track (or null to clear) to Discord Rich Presence. */
-    update(info: DiscordPresence | null): void
   }
   update: {
     get(): Promise<UpdateStatus>
@@ -239,8 +191,6 @@ export interface LaguApi {
     onRefresh(cb: () => void): () => void
     /** Progress for online artwork lookups. */
     onArtworkProgress(cb: (p: { done: number; total: number }) => void): () => void
-    /** Download search / download job updates. */
-    onDownloadProgress(cb: (status: DownloadJobStatus) => void): () => void
     /** Fired when the OS opens one or more audio files with Lagu. */
     onOpenFiles(cb: (paths: string[]) => void): () => void
   }

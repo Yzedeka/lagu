@@ -132,10 +132,6 @@ export async function getLyrics(track: Track, store: Store): Promise<Lyrics> {
     }
   }
 
-  if (track.source !== 'file') {
-    return { synced: false, source: 'none', lines: [] }
-  }
-
   const sidecar = await readSidecarLrc(track.locator)
   if (sidecar) {
     const parsed = parseLrc(sidecar)

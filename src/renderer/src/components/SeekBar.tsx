@@ -20,7 +20,7 @@ export function SeekBar({ timeClass, duration, disabled, onSeek }: SeekBarProps)
     <>
       <span className={timeClass}>{formatTime(currentTime)}</span>
       <Range
-        className="range--progress"
+        className="range--progress range--gradient"
         value={currentTime}
         max={duration || 1}
         onChange={onSeek}

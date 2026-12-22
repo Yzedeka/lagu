@@ -78,6 +78,9 @@ export function Range({
 
   const shown = dragging ? preview : value
   const pct = Math.min(100, Math.max(0, ((shown - min) / span) * 100))
+  // Gradient ranges show the artwork palette stretched across the whole track,
+  // so the colour under a point reflects its position rather than the fill.
+  const gradient = !vertical && (className ?? '').includes('range--gradient')
 
   return (
     <div
@@ -103,7 +106,18 @@ export function Range({
       <div className="range-track">
         <div
           className="range-fill"
-          style={vertical ? { height: `${pct}%` } : { width: `${pct}%` }}
+          style={
+            gradient
+              ? {
+                  width: `${pct}%`,
+                  backgroundImage: 'var(--cover-gradient)',
+                  backgroundSize: pct > 0 ? `${(100 / pct) * 100}% 100%` : '100% 100%',
+                  backgroundRepeat: 'no-repeat'
+                }
+              : vertical
+                ? { height: `${pct}%` }
+                : { width: `${pct}%` }
+          }
         />
       </div>
       <div

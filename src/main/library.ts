@@ -9,7 +9,7 @@ import type {
 import type { LibraryFolder, AppSettings, PinnedItem, Playlist, ScanProgress, Track, TrackOverride, UnsupportedFile, MetadataPatch } from '@shared/types'
 import { compareTracks } from '@shared/sort'
 import type { Store } from './store'
-import { extensionOf, readTrack, SUPPORTED_EXTENSIONS, KNOWN_UNSUPPORTED_EXTENSIONS, trackFromUrl, clearMetadataCaches } from './metadata'
+import { extensionOf, readTrack, SUPPORTED_EXTENSIONS, KNOWN_UNSUPPORTED_EXTENSIONS, clearMetadataCaches } from './metadata'
 import { fetchOnlineLyrics, getLyrics } from './lyrics'
 import { mapPool, walkFiles } from './scanner'
 import { mediaUrlFor } from '@shared/media'
@@ -484,7 +484,7 @@ export class LibraryService {
     const removed: string[] = []
     for (const id of trackIds) {
       const track = this.baseTracks.get(id) ?? this.tracks.get(id)
-      if (!track || track.source !== 'file') {
+      if (!track) {
         removed.push(id)
         continue
       }
@@ -639,7 +639,7 @@ export class LibraryService {
     if (this.folders.some((folder) => isWithin(folder.path, filePath))) return true
     const resolved = path.resolve(filePath)
     for (const track of this.tracks.values()) {
-      if (track.source === 'file' && path.resolve(track.locator) === resolved) return true
+      if (path.resolve(track.locator) === resolved) return true
     }
     return false
   }
@@ -665,14 +665,6 @@ export class LibraryService {
     return this.tracks.get(id)
   }
 
-  async addUrl(rawUrl: string): Promise<{ ok: boolean; track?: Track; error?: string }> {
-    const { track, error } = trackFromUrl(rawUrl)
-    if (!track) return { ok: false, error }
-    this.registerTrack(track)
-    this.persist()
-    return { ok: true, track: { ...this.tracks.get(track.id)! } }
-  }
-
   async artworkUrl(trackId: string): Promise<string | null> {
     const track = this.tracks.get(trackId)
     if (!track || !track.artworkFile) return null
@@ -695,8 +687,8 @@ export class LibraryService {
    * Fetch lyrics online for a track that has none locally (opt-in). Prefers
    * timestamped / Enhanced LRC, falling back to plain lyrics. Cached to disk.
    */
-  async autoFetchLyrics(trackId: string): Promise<void> {
-    if (!this.store.settings.autoLyrics) return
+  async autoFetchLyrics(trackId: string, force = false): Promise<void> {
+    if (!force && !this.store.settings.autoLyrics) return
     const track = this.tracks.get(trackId)
     if (!track) return
     const existing = await getLyrics(track, this.store)
@@ -873,7 +865,7 @@ export class LibraryService {
         // could not reach (e.g. an unreadable subfolder) are kept.
         const found = new Set(files)
         for (const [trackId, track] of this.baseTracks) {
-          if (track.folder !== folder.path || track.source !== 'file') continue
+          if (track.folder !== folder.path) continue
           if (found.has(track.locator)) {
             if (registered.has(trackId)) continue
           } else if (!(await isGone(track.locator))) {

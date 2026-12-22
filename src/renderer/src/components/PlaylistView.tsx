@@ -18,6 +18,7 @@ interface PlaylistViewProps {
   onTrackContextMenu: (track: Track, x: number, y: number) => void
   onRename: (name: string) => void
   onDelete: () => void
+  onSetCover: () => void
 }
 
 export function PlaylistView({
@@ -32,7 +33,8 @@ export function PlaylistView({
   onFindCover,
   onTrackContextMenu,
   onRename,
-  onDelete
+  onDelete,
+  onSetCover
 }: PlaylistViewProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(playlist.name)
@@ -54,7 +56,18 @@ export function PlaylistView({
   return (
     <div className="profile">
       <header className="profile__hero">
-        <PlaylistArt playlist={playlist} byId={byId} className="profile__art" iconSize={56} />
+        <div className="playlist-art-edit">
+          <PlaylistArt playlist={playlist} byId={byId} className="profile__art" iconSize={56} />
+          <button
+            type="button"
+            className="playlist-art-edit__btn"
+            title="Change playlist cover"
+            aria-label="Change playlist cover"
+            onClick={onSetCover}
+          >
+            <EditIcon size={16} />
+          </button>
+        </div>
 
         <div className="profile__info">
           <div className="profile__kind">Playlist</div>

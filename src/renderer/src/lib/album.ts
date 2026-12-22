@@ -41,7 +41,6 @@ function leadArtist(name: string): string {
 
 /** Folder a file lives in, treating "CD1"/"Disc 2" subfolders as their parent. */
 function albumFolder(track: Track): string | null {
-  if (track.source !== 'file') return null
   const parts = track.locator.split(/[\\/]/)
   parts.pop()
   if (parts.length > 1 && /^(?:cd|dis[ck])\s*\d+$/i.test(parts[parts.length - 1])) parts.pop()

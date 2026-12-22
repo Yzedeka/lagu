@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Lyrics } from '@shared/types'
 import { usePlaybackTime } from '@renderer/state/usePlaybackTime'
+import { EditIcon } from '@renderer/icons'
 
 const api = window.lagu
 
@@ -10,10 +11,12 @@ interface LyricsViewProps {
   offset: number
   /** Bump to force a reload (after importing via the pencil). */
   revision?: number
+  /** Optional actions (find online, upload .lrc, timing) shown with the lyrics. */
+  actions?: ReactNode
 }
 
 /** Synchronized lyrics rendered on the background - no chrome, no boxes. */
-export function LyricsView({ trackId, offset, revision = 0 }: LyricsViewProps) {
+export function LyricsView({ trackId, offset, revision = 0, actions }: LyricsViewProps) {
   const currentTime = usePlaybackTime()
   const [lyrics, setLyrics] = useState<Lyrics | null>(null)
   const [loading, setLoading] = useState(false)
@@ -29,6 +32,7 @@ export function LyricsView({ trackId, offset, revision = 0 }: LyricsViewProps) {
     setLoading(true)
     setLyrics(await api.track.lyrics(trackId))
     setLoading(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackId, revision])
 
   useEffect(() => {
@@ -71,44 +75,72 @@ export function LyricsView({ trackId, offset, revision = 0 }: LyricsViewProps) {
   }, [activeIndex, lyrics])
 
   const hasLyrics = Boolean(lyrics && (lyrics.synced || lyrics.plain))
+  const fab = actions ? (
+    <div className="lyrics-fab">
+      <button type="button" className="lyrics-fab__trigger" title="Lyrics options" aria-label="Lyrics options">
+        <EditIcon size={16} />
+      </button>
+      <div className="lyrics-fab__options">{actions}</div>
+    </div>
+  ) : null
 
-  if (loading) return <div className="lyrics-empty">Loading…</div>
-  if (!hasLyrics) return <div className="lyrics-empty">No lyrics for this track.</div>
+  if (loading) {
+    return (
+      <div className="lyrics-box lyrics-box--empty">
+        <div className="lyrics-empty">Loading…</div>
+      </div>
+    )
+  }
+
+  if (!hasLyrics) {
+    return (
+      <div className="lyrics-box lyrics-box--empty">
+        <div className="lyrics-empty">No lyrics for this track.</div>
+        {fab}
+      </div>
+    )
+  }
 
   if (!lyrics?.synced) {
     return (
-      <div className="lyrics-plain" ref={scrollerRef}>
-        {lyrics?.plain}
+      <div className="lyrics-box">
+        <div className="lyrics-plain" ref={scrollerRef}>
+          {lyrics?.plain}
+        </div>
+        {fab}
       </div>
     )
   }
 
   return (
-    <div className="lyrics-lines" ref={scrollerRef}>
-      {lyrics.lines.map((line, i) => (
-        <p
-          key={`${line.time}-${i}`}
-          ref={(el) => {
-            lineRefs.current[i] = el
-          }}
-          className={`lyric-line ${i === activeIndex ? 'lyric-line--active' : i < activeIndex ? 'lyric-line--past' : ''}`}
-        >
-          {i === activeIndex && line.words ? (
-            line.words.map((word, w) => (
-              <span
-                key={`${word.time}-${w}`}
-                className={`lyric-word ${
-                  w < wordIndex ? 'lyric-word--done' : w === wordIndex ? 'lyric-word--current' : ''
-                }`}
-              >
-                {word.text}{' '}
-              </span>
-            ))
-          ) : (
-            line.text || '\u00A0'
-          )}
-        </p>
-      ))}
+    <div className="lyrics-box">
+      <div className="lyrics-lines" ref={scrollerRef}>
+        {lyrics.lines.map((line, i) => (
+          <p
+            key={`${line.time}-${i}`}
+            ref={(el) => {
+              lineRefs.current[i] = el
+            }}
+            className={`lyric-line ${i === activeIndex ? 'lyric-line--active' : i < activeIndex ? 'lyric-line--past' : ''}`}
+          >
+            {i === activeIndex && line.words ? (
+              line.words.map((word, w) => (
+                <span
+                  key={`${word.time}-${w}`}
+                  className={`lyric-word ${
+                    w < wordIndex ? 'lyric-word--done' : w === wordIndex ? 'lyric-word--current' : ''
+                  }`}
+                >
+                  {word.text}{' '}
+                </span>
+              ))
+            ) : (
+              line.text || '\u00A0'
+            )}
+          </p>
+        ))}
+      </div>
+      {fab}
     </div>
   )
 }

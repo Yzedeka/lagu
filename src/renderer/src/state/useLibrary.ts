@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { AddUrlResult, LibraryFolder, PinnedItem, ScanError, ScanProgress, Track, UnsupportedFile } from '@shared/types'
+import type { LibraryFolder, PinnedItem, ScanError, ScanProgress, Track, UnsupportedFile } from '@shared/types'
 import { compareTracks } from '@shared/sort'
 import { bumpArtworkVersion } from '@renderer/state/useArtwork'
 
@@ -22,7 +22,6 @@ export interface LibraryModel {
   addFolder: () => Promise<string | null>
   removeFolder: (id: string) => Promise<void>
   rescan: (folderId?: string) => Promise<void>
-  addUrl: (url: string) => Promise<AddUrlResult>
   fetchArtwork: (trackId: string) => Promise<void>
   fetchMissingArtwork: () => Promise<number>
   removeTracks: (trackIds: string[]) => Promise<void>
@@ -152,15 +151,6 @@ export function useLibrary(): LibraryModel {
     await api.library.rescan(folderId)
   }, [])
 
-  const addUrl = useCallback(
-    async (url: string) => {
-      const result = await api.library.addUrl(url)
-      if (result.ok && result.track) mergeTracks([result.track])
-      return result
-    },
-    [mergeTracks]
-  )
-
   const byId = useMemo(() => new Map(tracks.map((t) => [t.id, t])), [tracks])
 
   const fetchArtwork = useCallback(async (trackId: string) => {
@@ -204,7 +194,6 @@ export function useLibrary(): LibraryModel {
     addFolder,
     removeFolder,
     rescan,
-    addUrl,
     fetchArtwork,
     fetchMissingArtwork,
     removeTracks,

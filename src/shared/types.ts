@@ -3,13 +3,10 @@
  * Keep this file dependency-free so it can be imported from anywhere.
  */
 
-export type TrackSource = 'file' | 'url'
-
 export interface Track {
-  /** Stable identifier. For files this is the absolute path; for URLs the URL. */
+  /** Stable identifier - the absolute filesystem path. */
   id: string
-  source: TrackSource
-  /** Absolute filesystem path or remote URL. */
+  /** Absolute filesystem path. */
   locator: string
   title: string
   artist: string
@@ -57,76 +54,6 @@ export type AccentMode = 'artwork' | 'fixed'
 export type Density = 'comfortable' | 'compact'
 
 export type AlbumSort = 'artist' | 'name' | 'year' | 'added' | 'tracks'
-
-/** Audio container used when downloading from an online source. */
-export type DownloadFormat = 'mp3' | 'm4a' | 'opus'
-
-/** Requested audio quality for lossy download formats. */
-export type DownloadQuality = 'best' | '320' | '192' | '128'
-
-/** One search hit returned by yt-dlp. */
-export interface DownloadSearchResult {
-  id: string
-  title: string
-  uploader: string
-  duration?: number
-  thumbnail?: string
-  url: string
-}
-
-export interface DownloadRequest {
-  url: string
-  title: string
-  /** Destination folder override; falls back to the configured default. */
-  folder?: string
-  format?: DownloadFormat
-  quality?: DownloadQuality
-  /** Download every entry of a playlist/album link. Auto-detected when omitted. */
-  playlist?: boolean
-}
-
-export type DownloadPhase =
-  | 'idle'
-  | 'searching'
-  | 'downloading'
-  | 'processing'
-  | 'done'
-  | 'error'
-  | 'cancelled'
-
-export interface DownloadJobStatus {
-  phase: DownloadPhase
-  title?: string
-  /** 0-100 while downloading (overall for playlists). */
-  percent?: number
-  /** Entries finished / total entries when downloading a playlist. */
-  completed?: number
-  total?: number
-  message?: string
-  file?: string
-  track?: Track
-}
-
-export interface DownloadStartResult {
-  ok: boolean
-  track?: Track
-  tracks?: Track[]
-  error?: string
-  cancelled?: boolean
-}
-
-export interface DownloadToolStatus {
-  available: boolean
-  /** Absolute path or command used to run yt-dlp. */
-  command?: string
-  version?: string
-  bundled: boolean
-  /** ffmpeg is required to convert downloads to MP3/M4A/Opus. */
-  ffmpeg: boolean
-  /** Absolute path (or PATH command) used for ffmpeg. */
-  ffmpegPath?: string
-  error?: string
-}
 
 /** An item pinned to the sidebar for quick access. */
 export interface PinnedItem {
@@ -184,7 +111,6 @@ export interface AppSettings {
   shuffle: boolean
   repeat: RepeatMode
   visualizer: boolean
-  showSidebar: boolean
   showQueue: boolean
   showLyrics: boolean
   /** Visual theme. */
@@ -208,18 +134,10 @@ export interface AppSettings {
   autoLyrics: boolean
   /** Global lyrics timing offset in ms. Positive delays lyrics. */
   lyricsOffset: number
-  /** Left sidebar width in px (user-resizable). */
-  sidebarWidth: number
   /** Right queue panel width in px (user-resizable). */
   queueWidth: number
   /** Look up missing album art online (opt-in network feature). */
   fetchArtworkOnline: boolean
-  /** Default destination for downloaded music ('' = first library folder). */
-  downloadFolder: string
-  /** Default audio container for downloads. */
-  downloadFormat: DownloadFormat
-  /** Default quality for lossy download formats. */
-  downloadQuality: DownloadQuality
   /** Album grid sort field. */
   albumSort: AlbumSort
   /** Album grid sort direction (true = descending). */
@@ -238,16 +156,12 @@ export interface AppSettings {
   keybindings: Record<string, string>
   /** Performance mode: strip animations, transitions and visual extras. */
   performanceMode: boolean
-  /** Show the Now Playing art as a spinning record instead of the sleeve. */
+  /** Spin the artwork as a record in Now Playing instead of the album cover. */
   nowPlayingDisc: boolean
+  /** Show the playlists sidebar on the left when playlists exist. */
+  showPlaylistsSidebar: boolean
   /** Queue row density. */
   queueMode: QueueMode
-  /** Show album covers as 3D records (disc behind the sleeve). */
-  cover3d: boolean
-  /** Broadcast the playing track to Discord. */
-  discordRpc: boolean
-  /** Discord application id used for Rich Presence. */
-  discordClientId: string
 }
 
 export type QueueMode = 'normal' | 'compact' | 'tiny'
@@ -322,12 +236,6 @@ export interface Lyrics {
   lines: LyricsLine[]
   /** Plain text used when no timestamps are available. */
   plain?: string
-}
-
-export interface AddUrlResult {
-  ok: boolean
-  track?: Track
-  error?: string
 }
 
 export interface LibraryState {

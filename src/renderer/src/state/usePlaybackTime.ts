@@ -17,6 +17,21 @@ function set(next: number): void {
 const sync = (): void => set(engine.currentTime)
 engine.on('time', sync)
 engine.on('loaded', sync)
+engine.on('pause', sync)
+
+// While playing, poll the audio element every frame so the timeline (and
+// lyrics highlighting) advance smoothly instead of in timeupdate steps.
+let raf = 0
+function frame(): void {
+  raf = 0
+  set(engine.currentTime)
+  if (!engine.paused) raf = requestAnimationFrame(frame)
+}
+function startSmoothing(): void {
+  if (raf || engine.paused) return
+  raf = requestAnimationFrame(frame)
+}
+engine.on('play', startSmoothing)
 
 /** Reset the displayed position, e.g. when a new track starts loading. */
 export function resetPlaybackTime(): void {

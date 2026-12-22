@@ -13,6 +13,7 @@ export const DEFAULT_KEYBINDINGS: Record<string, string> = {
   lyrics: 'l',
   queue: 'q',
   toggleSidebar: 'b',
+  togglePlaylists: 'v',
   fullscreen: 'f',
   goNowPlaying: '0',
   goLibrary: '1',

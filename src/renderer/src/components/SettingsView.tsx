@@ -2,9 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type {
   AlbumSort,
   AppSettings,
-  DownloadFormat,
-  DownloadQuality,
-  DownloadToolStatus,
   LyricsAlign,
   ThemeMode
 } from '@shared/types'
@@ -20,11 +17,9 @@ import {
   LibraryIcon,
   LyricsIcon,
   PaletteIcon,
-  WifiIcon,
   ZoomInIcon,
   ZoomOutIcon
 } from '@renderer/icons'
-import { NavList } from './NavList'
 import { Range } from './Range'
 import { SearchBar } from './SearchBar'
 import { KEYBIND_ACTIONS, defaultBindings, keyLabel, normalizeKey } from '@renderer/lib/keybinds'
@@ -50,10 +45,8 @@ type CategoryId =
   | 'playback'
   | 'lyrics'
   | 'library'
-  | 'downloads'
   | 'artwork'
   | 'keybinds'
-  | 'integrations'
   | 'data'
   | 'help'
 
@@ -89,11 +82,9 @@ const CATEGORIES: { id: CategoryId; label: string; icon: typeof PaletteIcon }[] 
   { id: 'panels', label: 'Panels', icon: AnimationIcon },
   { id: 'playback', label: 'Playback', icon: GraphicEqIcon },
   { id: 'lyrics', label: 'Lyrics', icon: LyricsIcon },
-  { id: 'library', label: 'Songs', icon: LibraryIcon },
-  { id: 'downloads', label: 'Downloads', icon: CloudDownloadIcon },
+  { id: 'library', label: 'Library', icon: LibraryIcon },
   { id: 'artwork', label: 'Artwork', icon: ImageIcon },
   { id: 'keybinds', label: 'Keybinds', icon: KeyboardIcon },
-  { id: 'integrations', label: 'Integrations', icon: WifiIcon },
   { id: 'data', label: 'Data', icon: FolderIcon },
   { id: 'help', label: 'Help', icon: LayersIcon }
 ]
@@ -165,8 +156,6 @@ export function SettingsView({
   const [query, setQuery] = useState('')
   const [active, setActive] = useState<CategoryId>('appearance')
   const [dataFolder, setDataFolder] = useState('')
-  const [downloadFolder, setDownloadFolder] = useState('')
-  const [downloadTool, setDownloadTool] = useState<DownloadToolStatus | null>(null)
   const [offsetText, setOffsetText] = useState((settings.lyricsOffset / 1000).toString())
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState('')
@@ -177,16 +166,7 @@ export function SettingsView({
 
   useEffect(() => {
     void api.app.dataFolder().then(setDataFolder)
-    void api.downloads.defaultFolder().then(setDownloadFolder)
-    void api.downloads.toolStatus().then(setDownloadTool)
   }, [])
-
-  const chooseDownloadFolder = async (): Promise<void> => {
-    const picked = await api.downloads.pickFolder()
-    if (!picked) return
-    setDownloadFolder(picked)
-    update({ downloadFolder: picked })
-  }
 
   const row = (
     category: CategoryId,
@@ -323,14 +303,6 @@ export function SettingsView({
     ),
     row(
       'appearance',
-      'cover-3d',
-      '3D album covers',
-      <Switch on={settings.cover3d} onChange={(cover3d) => update({ cover3d })} />,
-      'Show albums as records with a disc behind the sleeve. Square corners while on.',
-      'cover art record disc depth perspective'
-    ),
-    row(
-      'appearance',
       'zoom',
       'Interface zoom',
       <div className="swatches">
@@ -348,37 +320,25 @@ export function SettingsView({
       'Ctrl + / Ctrl − / Ctrl 0',
       'scale size'
     ),
-    row(
-      'appearance',
-      'sidebar-width',
-      'Sidebar width',
-      <div className="settings__slider">
-        <Range
-          value={settings.sidebarWidth}
-          min={150}
-          max={440}
-          onChange={(v) => update({ sidebarWidth: Math.round(v) })}
-          ariaLabel="Sidebar width"
-        />
-      </div>,
-      `${Math.round(settings.sidebarWidth)}px`,
-      'panel width resize'
-    ),
 
     // --- Panels -----------------------------------------------------------
-    row(
-      'panels',
-      'show-sidebar',
-      'Show sidebar',
-      <Switch on={settings.showSidebar} onChange={(showSidebar) => update({ showSidebar })} />,
-      'Toggle the left sidebar (B).'
-    ),
     row(
       'panels',
       'show-queue',
       'Show queue',
       <Switch on={settings.showQueue} onChange={(showQueue) => update({ showQueue })} />,
       'Toggle the Up Next panel (Q).'
+    ),
+    row(
+      'panels',
+      'show-playlists-sidebar',
+      'Show playlists on the left',
+      <Switch
+        on={settings.showPlaylistsSidebar}
+        onChange={(showPlaylistsSidebar) => update({ showPlaylistsSidebar })}
+      />,
+      'Show a playlists sidebar on the left when you have playlists (V). Hidden while empty.',
+      'playlist sidebar left panel'
     ),
     row(
       'panels',
@@ -402,7 +362,7 @@ export function SettingsView({
       <div className="settings__slider">
         <Range
           value={settings.queueWidth}
-          min={140}
+          min={210}
           max={560}
           onChange={(v) => update({ queueWidth: Math.round(v) })}
           ariaLabel="Queue width"
@@ -422,22 +382,19 @@ export function SettingsView({
     // --- Playback ---------------------------------------------------------
     row(
       'playback',
+      'now-disc',
+      'Vinyl disc in Now Playing',
+      <Switch on={settings.nowPlayingDisc} onChange={(nowPlayingDisc) => update({ nowPlayingDisc })} />,
+      'Spin the artwork as a record instead of showing the slightly rounded album cover.',
+      'vinyl record disc spin cover artwork'
+    ),
+    row(
+      'playback',
       'eight-d',
       '8D audio',
       <Switch on={settings.eightD} onChange={(eightD) => update({ eightD })} />,
       'Rotate the sound around your head (local files).',
       'spatial surround'
-    ),
-    row(
-      'playback',
-      'now-disc',
-      'Now Playing disc mode',
-      <Switch
-        on={settings.nowPlayingDisc}
-        onChange={(nowPlayingDisc) => update({ nowPlayingDisc })}
-      />,
-      'Show a spinning record with the cover in the middle instead of the sleeve.',
-      'vinyl record disc spin cover'
     ),
     row(
       'playback',
@@ -607,80 +564,6 @@ export function SettingsView({
       />
     ),
 
-    // --- Downloads --------------------------------------------------------
-    row(
-      'downloads',
-      'download-folder',
-      'Default folder',
-      <div className="swatches">
-        {settings.downloadFolder && (
-          <button
-            type="button"
-            className="ghost-btn"
-            onClick={() => update({ downloadFolder: '' })}
-          >
-            Auto
-          </button>
-        )}
-        <button type="button" className="ghost-btn" onClick={() => void chooseDownloadFolder()}>
-          <FolderIcon size={14} /> Choose…
-        </button>
-      </div>,
-      settings.downloadFolder || `${downloadFolder || 'First library folder'} (automatic)`,
-      'download destination folder music save location'
-    ),
-    row(
-      'downloads',
-      'download-format',
-      'Audio format',
-      <select
-        className="select"
-        value={settings.downloadFormat}
-        aria-label="Download audio format"
-        onChange={(e) => update({ downloadFormat: e.target.value as DownloadFormat })}
-      >
-        <option value="mp3">MP3</option>
-        <option value="m4a">M4A</option>
-        <option value="opus">Opus</option>
-      </select>,
-      'Container used when converting downloads.',
-      'download audio format mp3 m4a opus'
-    ),
-    row(
-      'downloads',
-      'download-quality',
-      'Audio quality',
-      <select
-        className="select"
-        value={settings.downloadQuality}
-        aria-label="Download audio quality"
-        onChange={(e) => update({ downloadQuality: e.target.value as DownloadQuality })}
-      >
-        <option value="best">Best</option>
-        <option value="320">320 kbps</option>
-        <option value="192">192 kbps</option>
-        <option value="128">128 kbps</option>
-      </select>,
-      'Bitrate for lossy downloads. Best keeps the source quality.',
-      'download bitrate quality'
-    ),
-    row(
-      'downloads',
-      'download-tool',
-      'yt-dlp',
-      <span className="settings__value">
-        {downloadTool
-          ? downloadTool.available
-            ? downloadTool.version ?? 'Available'
-            : 'Not found'
-          : 'Checking…'}
-      </span>,
-      downloadTool?.available
-        ? `yt-dlp ${downloadTool.version} - ${downloadTool.ffmpeg ? 'ffmpeg ready' : 'ffmpeg missing, conversions will fail'}`
-        : downloadTool?.error ?? 'Required for searching and downloading.',
-      'yt-dlp youtube download tool ffmpeg binary'
-    ),
-
     // --- Artwork ----------------------------------------------------------
     row(
       'artwork',
@@ -744,31 +627,6 @@ export function SettingsView({
       </button>,
       'Restore every shortcut to its default key.',
       'defaults'
-    ),
-
-    // --- Integrations -----------------------------------------------------
-    row(
-      'integrations',
-      'discord-rpc',
-      'Discord Rich Presence',
-      <Switch on={settings.discordRpc} onChange={(discordRpc) => update({ discordRpc })} />,
-      'Show the track you are playing as your Discord status.',
-      'discord rich presence status'
-    ),
-    row(
-      'integrations',
-      'discord-client',
-      'Discord application ID',
-      <input
-        className="text-input text-input--client"
-        type="text"
-        value={settings.discordClientId}
-        placeholder="Application ID"
-        spellCheck={false}
-        onChange={(e) => update({ discordClientId: e.target.value.trim() })}
-      />,
-      'Create an app at discord.com/developers and paste its Application ID.',
-      'discord client id application'
     ),
 
     // --- Data -------------------------------------------------------------
@@ -877,8 +735,27 @@ export function SettingsView({
 
   return (
     <div className="settings-view">
-      <header className="browse__header settings-view__header">
-        <h2 className="browse__title">Settings</h2>
+      {!q && (
+        <div className="settings-view__bar">
+          <nav className="settings-tabs" role="tablist" aria-label="Settings sections">
+            {CATEGORIES.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                role="tab"
+                aria-selected={active === category.id}
+                className={`library-tab ${active === category.id ? 'is-active' : ''}`}
+                onClick={() => setActive(category.id)}
+              >
+                {category.label}
+              </button>
+            ))}
+          </nav>
+        </div>
+      )}
+
+      <div className="settings-view__head">
+        <h2 className="settings-title">Settings</h2>
         <div className="settings-view__search">
           <SearchBar
             value={query}
@@ -889,18 +766,9 @@ export function SettingsView({
             onClear={() => setQuery('')}
           />
         </div>
-      </header>
+      </div>
 
-      <div className="settings-layout">
-        {!q && (
-          <NavList
-            className="settings-nav"
-            items={CATEGORIES}
-            active={active}
-            onSelect={setActive}
-          />
-        )}
-
+      <div className="settings-view__scroll">
         <div className="settings-view__body">
           {note && (
             <div className="settings-note">

@@ -10,5 +10,5 @@ export function mediaUrlFor(absolutePath: string): string {
 
 /** Resolve the URL an <audio> element should load for a track. */
 export function playableUrl(track: Track): string {
-  return track.source === 'url' ? track.locator : mediaUrlFor(track.locator)
+  return mediaUrlFor(track.locator)
 }

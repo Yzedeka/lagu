@@ -11,6 +11,8 @@ export interface Palette {
   tint: string
   /** Text color that stays readable on top of `accent`. */
   contrast: string
+  /** Ordered stops sampled from the artwork for gradients/visualizers. */
+  colors: string[]
 }
 
 interface Rgb {
@@ -57,6 +59,27 @@ function lightness(c: Rgb): number {
   return (Math.max(c.r, c.g, c.b) + Math.min(c.r, c.g, c.b)) / (2 * 255)
 }
 
+function hueOf({ r, g, b }: Rgb): number {
+  const rn = r / 255
+  const gn = g / 255
+  const bn = b / 255
+  const max = Math.max(rn, gn, bn)
+  const min = Math.min(rn, gn, bn)
+  const d = max - min
+  if (d === 0) return 0
+  let h: number
+  if (max === rn) h = ((gn - bn) / d) % 6
+  else if (max === gn) h = (bn - rn) / d + 2
+  else h = (rn - gn) / d + 4
+  h *= 60
+  return h < 0 ? h + 360 : h
+}
+
+function hueDistance(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360
+  return d > 180 ? 360 - d : d
+}
+
 function mix(a: Rgb, b: Rgb, t: number): Rgb {
   return {
     r: a.r + (b.r - a.r) * t,
@@ -73,7 +96,7 @@ function withAlpha(c: Rgb, alpha: number): string {
  * Build a legible accent set from a source colour, adapting to light or dark
  * chrome so text on top of the accent and the accent itself stay readable.
  */
-export function buildPalette(source: Rgb, isLight: boolean): Palette {
+export function buildPalette(source: Rgb, isLight: boolean, gradient?: Rgb[]): Palette {
   let toned = source
   if (isLight) {
     // On light chrome the accent needs to be dark enough to read as a fill.
@@ -84,12 +107,17 @@ export function buildPalette(source: Rgb, isLight: boolean): Palette {
 
   const bright = isLight ? mix(toned, BLACK, 0.18) : mix(toned, WHITE, 0.28)
   const tint = isLight ? mix(toned, WHITE, 0.88) : mix(toned, BLACK, 0.82)
+  const colors =
+    gradient && gradient.length >= 2
+      ? gradient.map((color) => toHex(color))
+      : [toHex(toned), toHex(bright)]
   return {
     accent: toHex(toned),
     accentBright: toHex(bright),
     accentSoft: withAlpha(toned, isLight ? 0.14 : 0.16),
     tint: toHex(tint),
-    contrast: relativeLuminance(toned) > 0.5 ? '#121212' : '#f4f4f4'
+    contrast: relativeLuminance(toned) > 0.5 ? '#121212' : '#f4f4f4',
+    colors
   }
 }
 
@@ -125,6 +153,12 @@ export async function extractPalette(url: string, isLight: boolean): Promise<Pal
       b: number
       count: number
     }
+    interface Candidate extends Bucket {
+      lightness: number
+      saturation: number
+      hue: number
+      score: number
+    }
     const buckets = new Map<number, Bucket>()
 
     for (let i = 0; i < data.length; i += 4) {
@@ -144,8 +178,7 @@ export async function extractPalette(url: string, isLight: boolean): Promise<Pal
       }
     }
 
-    let best: Rgb | null = null
-    let bestScore = -1
+    const candidates: Candidate[] = []
     for (const bucket of buckets.values()) {
       const color: Rgb = {
         r: bucket.r / bucket.count,
@@ -157,14 +190,31 @@ export async function extractPalette(url: string, isLight: boolean): Promise<Pal
       const sat = saturation(color)
       const midBonus = 1 - Math.abs(l - 0.5) * 1.2
       const score = (sat * 1.6 + 0.25) * Math.pow(bucket.count, 0.35) * Math.max(0.15, midBonus)
-      if (score > bestScore) {
-        bestScore = score
-        best = color
-      }
+      candidates.push({
+        ...color,
+        count: bucket.count,
+        lightness: l,
+        saturation: sat,
+        hue: hueOf(color),
+        score
+      })
     }
 
-    if (!best) return null
-    return buildPalette(best, isLight)
+    if (candidates.length === 0) return null
+    candidates.sort((a, b) => b.score - a.score)
+
+    // Pick up to seven distinct hues from the cover and order them by hue so
+    // gradients and visualizer bars follow the artwork's own colour spread.
+    const picked: Candidate[] = []
+    for (const candidate of candidates) {
+      if (candidate.saturation < 0.2 || candidate.count < 2) continue
+      if (picked.some((existing) => hueDistance(existing.hue, candidate.hue) < 24)) continue
+      picked.push(candidate)
+      if (picked.length >= 7) break
+    }
+    picked.sort((a, b) => a.hue - b.hue)
+
+    return buildPalette(candidates[0], isLight, picked.length >= 2 ? picked : undefined)
   } catch {
     return null
   }
@@ -223,6 +273,7 @@ export function applyTheme({
   root.style.setProperty('--accent-soft', palette.accentSoft)
   root.style.setProperty('--tint', palette.tint)
   root.style.setProperty('--accent-contrast', palette.contrast)
+  root.style.setProperty('--cover-gradient', `linear-gradient(90deg, ${palette.colors.join(', ')})`)
 }
 
 /** Resolve the effective palette for the current settings + artwork. */

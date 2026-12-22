@@ -7,7 +7,6 @@ import { LibraryService } from './library'
 import { registerIpc, wireLibraryEvents } from './ipc'
 import { handleMediaProtocol, registerMediaScheme } from './protocol'
 import { initUpdater } from './updater'
-import { configureDiscord, destroyDiscord } from './discord'
 import { extensionOf, SUPPORTED_EXTENSIONS } from './metadata'
 
 app.setName('Lagu Music Player')
@@ -143,11 +142,6 @@ app.whenReady().then(async () => {
   wireLibraryEvents(getWindow, library)
   library.watchAll()
 
-  configureDiscord({
-    enabled: store.settings.discordRpc,
-    clientId: store.settings.discordClientId
-  })
-
   createWindow()
   initUpdater(getWindow)
 
@@ -169,7 +163,6 @@ app.on('window-all-closed', () => {
 let flushedForQuit = false
 
 app.on('before-quit', (event) => {
-  destroyDiscord()
   library?.stopWatchingAll()
   if (!store || flushedForQuit) return
   // Hold the quit until pending settings/library writes are on disk.

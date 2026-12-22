@@ -10,7 +10,10 @@ interface PlaylistArtProps {
   iconSize?: number
 }
 
-/** A playlist cover: the custom cover if set, else the first available track art. */
+/**
+ * Playlist cover: the custom cover if set, otherwise a 2x2 mosaic of the first
+ * four track/album covers (similar to Spotify's playlist fallback).
+ */
 export function PlaylistArt({ playlist, byId, className, iconSize = 28 }: PlaylistArtProps) {
   const custom = usePlaylistCover(playlist.cover)
 
@@ -18,9 +21,26 @@ export function PlaylistArt({ playlist, byId, className, iconSize = 28 }: Playli
     return <img className={`art ${className}`} src={custom} alt="" draggable={false} />
   }
 
-  const artId =
-    playlist.trackIds.find((id) => byId.get(id)?.hasArtwork) ?? playlist.trackIds[0] ?? null
-  if (artId) return <AlbumArt trackId={artId} className={className} iconSize={iconSize} />
+  const tracks = playlist.trackIds
+    .map((id) => byId.get(id))
+    .filter((track): track is Track => Boolean(track))
+    .slice(0, 4)
+
+  if (tracks.length > 0) {
+    const tileIcon = Math.max(12, Math.round(iconSize / 3))
+    return (
+      <div className={`playlist-mosaic ${className}`}>
+        {[0, 1, 2, 3].map((slot) => {
+          const track = tracks[slot]
+          return track ? (
+            <AlbumArt key={slot} trackId={track.id} className="playlist-mosaic__tile" iconSize={tileIcon} />
+          ) : (
+            <div key={slot} className="playlist-mosaic__tile playlist-mosaic__tile--empty" />
+          )
+        })}
+      </div>
+    )
+  }
 
   return (
     <div className={`art art--fallback ${className}`}>

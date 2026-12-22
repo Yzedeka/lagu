@@ -48,7 +48,8 @@ export function ShortcutsOverlay({ onClose, bindings }: ShortcutsOverlayProps) {
   const iface: Shortcut[] = [
     { keys: bound('lyrics'), label: 'Toggle lyrics' },
     { keys: bound('queue'), label: 'Toggle queue' },
-    { keys: bound('toggleSidebar'), label: 'Toggle sidebar' },
+    { keys: bound('toggleSidebar'), label: 'Toggle library view' },
+    { keys: bound('togglePlaylists'), label: 'Toggle playlists sidebar' },
     { keys: bound('fullscreen'), label: 'Fullscreen' },
     { keys: bound('shortcuts'), label: 'This help' }
   ]

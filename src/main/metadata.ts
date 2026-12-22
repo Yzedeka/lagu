@@ -191,7 +191,6 @@ export async function readTrack(filePath: string, folder: string, store: Store):
 
   const base: Track = {
     id: filePath,
-    source: 'file',
     locator: filePath,
     title: stem,
     artist: 'Unknown Artist',
@@ -263,34 +262,4 @@ export async function readTrack(filePath: string, folder: string, store: Store):
   }
 
   return base
-}
-
-/** Build a Track for a remote URL without fetching it. */
-export function trackFromUrl(rawUrl: string): { track?: Track; error?: string } {
-  let url: URL
-  try {
-    url = new URL(rawUrl)
-  } catch {
-    return { error: 'Not a valid URL.' }
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    return { error: 'Only http(s) audio URLs are supported.' }
-  }
-  const name = decodeURIComponent(path.basename(url.pathname)) || url.hostname
-  const title = name.replace(/\.[a-z0-9]+$/i, '') || url.hostname
-  return {
-    track: {
-      id: `url:${url.toString()}`,
-      source: 'url',
-      locator: url.toString(),
-      title,
-      artist: url.hostname,
-      album: 'Streams',
-      albumArtist: '',
-      genre: [],
-      hasArtwork: false,
-      folder: '',
-      addedAt: Date.now()
-    }
-  }
 }

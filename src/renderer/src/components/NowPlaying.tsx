@@ -1,96 +1,118 @@
-import type { ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import type { Track } from '@shared/types'
 import { AlbumArt } from './AlbumArt'
-import { SeekBar } from './SeekBar'
 import { Visualizer } from './Visualizer'
 
 interface NowPlayingProps {
   track: Track | null
   playing: boolean
-  duration: number
   error: string | null
-  visualizer: boolean
-  lyricsOpen: boolean
+  showVisualizer: boolean
+  /** When true the lyrics replace the spinning disc in the centre stage. */
+  showLyrics: boolean
+  /** Spin the artwork as a vinyl record; otherwise show a rounded album cover. */
   disc: boolean
-  accent: string
-  onSeek: (seconds: number) => void
-  onOpenArtist: (name: string) => void
+  /** Ordered artwork colours used by the visualizer. */
+  colors: string[]
   lyricsSlot: ReactNode
+  onOpenArtist: (name: string) => void
+  onToggle: () => void
 }
 
 export function NowPlaying({
   track,
   playing,
-  duration,
   error,
-  visualizer,
-  lyricsOpen,
+  showVisualizer,
+  showLyrics,
   disc,
-  accent,
-  onSeek,
+  colors,
+  lyricsSlot,
   onOpenArtist,
-  lyricsSlot
+  onToggle
 }: NowPlayingProps) {
-  // Prefer the tagged duration so long tracks show their real length instead of
-  // the element's early/partial estimate while it is still being parsed.
-  const effectiveDuration = track?.duration && track.duration > 0 ? track.duration : duration || 0
+  const playHandlers = (): {
+    role: 'button'
+    tabIndex: number
+    title: string
+    'aria-label': string
+    onClick: () => void
+    onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void
+  } => ({
+    role: 'button',
+    tabIndex: track ? 0 : -1,
+    title: track ? (playing ? 'Pause' : 'Play') : 'Nothing playing',
+    'aria-label': track ? (playing ? 'Pause' : 'Play') : 'Nothing playing',
+    onClick: () => {
+      if (track) onToggle()
+    },
+    onKeyDown: (event) => {
+      if (track && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault()
+        onToggle()
+      }
+    }
+  })
 
   return (
-    <div className="now-playing">
-      <div className={`np-stage ${lyricsOpen ? 'np-stage--full' : ''}`}>
-        {lyricsOpen ? (
-          lyricsSlot
+    <div className={`player-screen ${showLyrics ? 'player-screen--lyrics' : ''}`}>
+      <div className="player-stage">
+        {showLyrics ? (
+          <div className="player-lyrics">{lyricsSlot}</div>
         ) : (
-          <div className="np-art-wrap">
-            {disc ? (
-              <div className="np-disc">
-                <AlbumArt trackId={track?.id} className="np-disc__label" iconSize={72} />
-              </div>
-            ) : (
-              <AlbumArt trackId={track?.id} className="np-art" iconSize={72} />
-            )}
+          <div className="player-disc-area">
+            <div className="player-disc-wrap">
+              {disc ? (
+                <div
+                  className={`player-vinyl ${playing ? 'player-vinyl--spinning' : ''} ${
+                    track ? '' : 'player-vinyl--idle'
+                  }`}
+                  {...playHandlers()}
+                >
+                  <div className="player-vinyl__label">
+                    <AlbumArt trackId={track?.id} className="player-vinyl__art" iconSize={64} />
+                  </div>
+                </div>
+              ) : (
+                <div className={`player-cover ${track ? '' : 'player-cover--idle'}`} {...playHandlers()}>
+                  <AlbumArt trackId={track?.id} className="player-cover__art" iconSize={64} />
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
 
-      <div className="np-meta">
-        <h1 className="np-title" title={track?.title}>
+      <div className="player-meta">
+        <h1 className="player-title" title={track?.title}>
           {track ? track.title : 'Nothing playing'}
         </h1>
-        <div className="np-sub">
+        <div className="player-sub">
           {track ? (
-            <button
-              type="button"
-              className="np-artist-link"
-              title={`Open ${track.albumArtist || track.artist}`}
-              onClick={() => onOpenArtist(track.albumArtist || track.artist)}
-            >
-              {track.artist}
-            </button>
+            <>
+              <button
+                type="button"
+                className="player-artist"
+                title={`Open ${track.albumArtist || track.artist}`}
+                onClick={() => onOpenArtist(track.albumArtist || track.artist)}
+              >
+                {track.artist}
+              </button>
+              {track.album && track.album !== 'Unknown Album' && (
+                <span className="player-album"> - {track.album}</span>
+              )}
+            </>
           ) : (
             'Select a track from your library'
           )}
-          {track && track.album && track.album !== 'Unknown Album' && (
-            <span className="np-album"> · {track.album}</span>
-          )}
-          {track?.year ? <span className="np-year"> · {track.year}</span> : null}
         </div>
       </div>
 
-      <div className="np-progress">
-        <SeekBar
-          timeClass="np-time"
-          duration={effectiveDuration}
-          onSeek={onSeek}
-          disabled={!track || effectiveDuration <= 0}
-        />
-      </div>
+      {error && <div className="player-error">{error}</div>}
 
-      {error && <div className="np-error">{error}</div>}
-
-      {visualizer && (
-        <div className="np-visualizer">
-          <Visualizer playing={playing} colour={accent} />
+      {showVisualizer && (
+        <div className="player-visualizer">
+          <Visualizer playing={playing} colors={colors} />
         </div>
       )}
     </div>
