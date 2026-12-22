@@ -17,6 +17,7 @@ interface LibraryModel {
   unsupported: UnsupportedFile[]
   errors: ScanError[]
   artworkProgress: { done: number; total: number } | null
+  discoveryProgress: { done: number; total: number } | null
   hiddenCount: number
   pinned: PinnedItem[]
   addFolder: () => Promise<string | null>
@@ -24,6 +25,7 @@ interface LibraryModel {
   rescan: (folderId?: string) => Promise<void>
   fetchArtwork: (trackId: string) => Promise<void>
   fetchMissingArtwork: () => Promise<number>
+  fetchMissingMetadata: () => Promise<number>
   removeTracks: (trackIds: string[]) => Promise<void>
   trashTracks: (trackIds: string[]) => Promise<number>
   restoreHidden: () => Promise<void>
@@ -38,6 +40,7 @@ export function useLibrary(): LibraryModel {
   const [unsupported, setUnsupported] = useState<UnsupportedFile[]>([])
   const [errors, setErrors] = useState<ScanError[]>([])
   const [artworkProgress, setArtworkProgress] = useState<{ done: number; total: number } | null>(null)
+  const [discoveryProgress, setDiscoveryProgress] = useState<{ done: number; total: number } | null>(null)
   const [hiddenCount, setHiddenCount] = useState(0)
   const [pinned, setPinnedState] = useState<PinnedItem[]>([])
 
@@ -117,6 +120,9 @@ export function useLibrary(): LibraryModel {
     const offArtwork = api.events.onArtworkProgress((p) => {
       setArtworkProgress(p.done >= p.total ? null : p)
     })
+    const offMetadata = api.events.onMetadataProgress((p) => {
+      setDiscoveryProgress(p.done >= p.total ? null : p)
+    })
 
     return () => {
       cancelled = true
@@ -125,6 +131,7 @@ export function useLibrary(): LibraryModel {
       offDone()
       offRefresh()
       offArtwork()
+      offMetadata()
       dropPending()
     }
   }, [flushPending, dropPending])
@@ -163,6 +170,10 @@ export function useLibrary(): LibraryModel {
     return count
   }, [])
 
+  const fetchMissingMetadata = useCallback(async () => {
+    return api.metadata.discoverMissing()
+  }, [])
+
   const removeTracks = useCallback(async (trackIds: string[]) => {
     await api.library.remove(trackIds)
   }, [])
@@ -189,6 +200,7 @@ export function useLibrary(): LibraryModel {
     unsupported,
     errors,
     artworkProgress,
+    discoveryProgress,
     hiddenCount,
     pinned,
     addFolder,
@@ -196,6 +208,7 @@ export function useLibrary(): LibraryModel {
     rescan,
     fetchArtwork,
     fetchMissingArtwork,
+    fetchMissingMetadata,
     removeTracks,
     trashTracks,
     restoreHidden,

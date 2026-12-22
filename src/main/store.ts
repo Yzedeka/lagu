@@ -38,6 +38,7 @@ export const defaultSettings: AppSettings = {
   lyricsAutoScroll: true,
   queueWidth: 300,
   fetchArtworkOnline: true,
+  discoverMetadataOnline: true,
   albumSort: 'artist',
   albumSortDesc: false,
   zoom: 1,

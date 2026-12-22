@@ -18,6 +18,7 @@ import {
   LyricsIcon,
   PaletteIcon,
   SettingsIcon,
+  TextFieldsIcon,
   ZoomInIcon,
   ZoomOutIcon
 } from '@renderer/icons'
@@ -35,6 +36,8 @@ interface SettingsViewProps {
   trackCount: number
   artworkProgress: { done: number; total: number } | null
   onFetchMissingArtwork: () => void
+  discoveryProgress: { done: number; total: number } | null
+  onFetchMissingMetadata: () => void
   hiddenCount: number
   onRestoreHidden: () => void
   onResetSettings: () => Promise<void>
@@ -48,6 +51,7 @@ type CategoryId =
   | 'lyrics'
   | 'library'
   | 'artwork'
+  | 'metadata'
   | 'keybinds'
   | 'data'
   | 'help'
@@ -87,6 +91,7 @@ const CATEGORIES: { id: CategoryId; label: string; icon: typeof PaletteIcon }[] 
   { id: 'lyrics', label: 'Lyrics', icon: LyricsIcon },
   { id: 'library', label: 'Library', icon: LibraryIcon },
   { id: 'artwork', label: 'Artwork', icon: ImageIcon },
+  { id: 'metadata', label: 'Metadata', icon: TextFieldsIcon },
   { id: 'keybinds', label: 'Keybinds', icon: KeyboardIcon },
   { id: 'data', label: 'Data', icon: FolderIcon },
   { id: 'help', label: 'Help', icon: LayersIcon }
@@ -150,6 +155,8 @@ export function SettingsView({
   trackCount,
   artworkProgress,
   onFetchMissingArtwork,
+  discoveryProgress,
+  onFetchMissingMetadata,
   hiddenCount,
   onRestoreHidden,
   onResetSettings
@@ -748,6 +755,42 @@ export function SettingsView({
         </button>
       </div>,
       'Look up artwork for every track that has none. Runs gently in the background.'
+    ),
+
+    // --- Metadata ---------------------------------------------------------
+    row(
+      'metadata',
+      'discover-online',
+      'Look up missing metadata online',
+      <Switch
+        on={settings.discoverMetadataOnline}
+        onChange={(discoverMetadataOnline) => update({ discoverMetadataOnline })}
+      />,
+      'Search iTunes and Deezer to fill missing album, artist, year, genre and track details. Existing tags are never overwritten.',
+      'metadata tags album year genre artist track title discover itunes deezer online'
+    ),
+    row(
+      'metadata',
+      'discover-missing',
+      'Fill missing metadata',
+      <div className="swatches">
+        {discoveryProgress && (
+          <span className="settings__value">
+            {discoveryProgress.done}/{discoveryProgress.total}
+          </span>
+        )}
+        <button
+          type="button"
+          className="ghost-btn"
+          onClick={onFetchMissingMetadata}
+          disabled={!settings.discoverMetadataOnline || Boolean(discoveryProgress)}
+        >
+          <CloudDownloadIcon size={14} />
+          {discoveryProgress ? 'Searching…' : 'Search now'}
+        </button>
+      </div>,
+      'Look up every track with missing details or lowercase tags. Matches are saved as Lagu edits; your files are untouched.',
+      'metadata tags fill missing search online'
     ),
 
     // --- Keybinds ---------------------------------------------------------

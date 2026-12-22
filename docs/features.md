@@ -13,9 +13,10 @@
 
 ## Now Playing
 
-- Large centred artwork: a slightly rounded album cover by default, or an
-  optional spinning vinyl disc with subtle shading and groove rings
-  (**Settings -> Playback -> Vinyl disc in Now Playing**).
+- Large centred artwork: a slightly rounded album cover by default (or a
+  circle under **Settings -> Customization -> Album cover shape**), or an
+  optional spinning vinyl disc (**Settings -> Customization -> Now Playing
+  artwork**).
 - Click the cover/disc to play or pause.
 - Track title and `Artist - Album` subtitle.
 - **Colours from the cover** - the artwork palette drives the accent colour,
@@ -94,6 +95,12 @@
   data folder - your audio files are never modified.
 - Set a local cover image or look one up online (iTunes / Deezer) when online
   artwork is enabled.
+- **Online metadata discovery** fills missing artist, album, year, genre and
+  track details automatically in the background (Settings -> Metadata), or on
+  demand with **Find metadata online** in the track or album context menu. It
+  only fills missing values by default, fixes lowercase capitalization, uses
+  song length to reject wrong versions, and picks the most popular song when a
+  file only has a title. See [Library & Metadata](library-and-metadata.md).
 
 ## Not included
 

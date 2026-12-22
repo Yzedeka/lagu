@@ -21,6 +21,20 @@ what was removed, and how the changes were verified.
   `UnsafeCell<Vec<u8>>` wrapper instead of a `static mut Vec`, removing the
   Rust 2024 mutable-static warnings while keeping the same `out_ptr`/`out_len`
   contract.
+- **Online metadata discovery.** `rust/lagu-core/src/discovery.rs` (with the
+  zero-dependency `json_parse.rs` reader) is now the single implementation of
+  search planning, iTunes/Deezer payload parsing, artist/title/album/duration
+  scoring, cross-provider recording clustering, the title-only popularity rule
+  and fill-only patch assembly. It is exported as `discovery_plan` and
+  `discovery_evaluate`. `src/main/core.ts` loads the same compiled WASM in the
+  main process, `src/main/discovery.ts` is only the HTTP transport to iTunes
+  Search, Deezer search and Deezer track detail, and `LibraryService` applies
+  returned patches as ordinary `metadata.json` overrides. No JavaScript
+  matching or normalization logic was added, and no dependencies were added.
+  The UI additions are the Settings -> Metadata tab (toggle plus background
+  queue button/progress) and **Find metadata online** in track/album context
+  menus; `npm test` now exercises the discovery exports with synthetic
+  provider fixtures.
 
 ## Removed and simplified
 
@@ -64,8 +78,15 @@ No packages were removed in this pass because none were unused.
   linker, which is not installed in this environment.
 - Node smoke tests (`npm test`) against the built WASM cover `visualizer_colors`,
   album grouping and duration, artist/folder builders, album keys, queue
-  shuffle and unshuffle, and palette generation.
-- `npm run typecheck` and `npm run build` for the desktop app.
+  shuffle and unshuffle, palette generation, and online metadata discovery
+  (title-only popularity, capitalization, duration steering and rejection,
+  wrong-artist rejection, distinct title parentheses, fill-only versus
+  overwrite, collaboration clustering, and graceful no-source handling).
+- `npm run typecheck` and `npm run build` for the desktop app, including the
+  main-process copy of the inlined WASM core.
 - Runtime checks in the running app covered Now Playing with the visualizer,
-  Library, an album detail view and Settings.
+  Library, an album detail view and Settings, plus automatic background
+  metadata discovery after a scan, the Settings -> Metadata toggle and queue
+  button, the track context-menu action, and the manual discovery API on live
+  iTunes/Deezer responses.
 - Website `npm run typecheck` and `npm run build` after adding this page.

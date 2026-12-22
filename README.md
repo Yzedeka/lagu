@@ -20,7 +20,7 @@ Lagu is a desktop player for your own music library. Add folders from your disk 
 
 - **r1.0 is in development.** Installers are not published yet, so the download buttons on the website are placeholders for now.
 - Local files only. There is no downloader, no YouTube/yt-dlp, no remote stream URLs and no Discord integration.
-- Works fully offline. Optional online lookups for missing cover art and lyrics can be turned off in Settings.
+- Works fully offline. Optional online lookups for missing cover art, missing metadata and lyrics can be turned off in Settings.
 
 ## Features
 
@@ -31,8 +31,9 @@ Lagu is a desktop player for your own music library. Add folders from your disk 
 - **Playlists**: custom covers or a 2x2 mosaic from the first four tracks, plus an optional playlists sidebar.
 - **Lyrics**: synced LRC and word-by-word Enhanced LRC, sidecar and embedded lyrics, `.lrc` import, per-track offsets and optional LRCLIB lookup.
 - **Themes and layout**: Black, Dark, Grey and Light themes, artwork or fixed accent colour, adjustable corner radius, density, font, zoom and performance mode.
+- **Metadata discovery**: a Rust module fills missing artist, album, year, genre and track details from iTunes/Deezer, using song length to reject wrong versions and picking the most popular song when a file only has a title. Fill-only by default, saved as overrides.
 - **Keybinds**: every app action can be rebound in Settings -> Keybinds.
-- **Rust/WASM core**: album grouping, queue logic and artwork palette extraction run in a small Rust core compiled to WebAssembly.
+- **Rust/WASM core**: album grouping, queue logic, artwork palette extraction and online metadata matching run in a small Rust core compiled to WebAssembly and shared by the renderer and main process.
 
 ## Keyboard shortcuts
 
@@ -74,7 +75,7 @@ Fixed controls:
 
 - **Desktop shell**: Electron with electron-vite and electron-builder.
 - **UI**: React 19 and TypeScript, with Material Symbols icons and the Inter typeface.
-- **Rust core**: zero-dependency crate in `rust/lagu-core`, compiled to `wasm32-unknown-unknown` and inlined into the renderer as a data URL.
+- **Rust core**: zero-dependency crate in `rust/lagu-core`, compiled to `wasm32-unknown-unknown` and inlined into both the renderer and the main process. Metadata discovery keeps its matching logic in Rust; the main process only performs HTTP requests.
 - **Audio**: HTMLAudioElement playback through a Web Audio graph for crossfade, 8D audio and the visualizer. Local files are served through the `lagu://` protocol with HTTP range support.
 - **Metadata**: `music-metadata` for tags, folder artwork and embedded covers.
 - **Website**: Vite and React in `website/`; docs are rendered from the same Markdown files in `docs/`.
@@ -99,7 +100,7 @@ Packaging commands (`npm run dist:win`, `dist:mac`, `dist:linux`, `dist:flatpak`
 
 ```
 src/
-  main/          Electron main process: windows, IPC, library scan, metadata, artwork, lyrics, store, protocol
+  main/          Electron main process: windows, IPC, library scan, metadata, discovery, artwork, lyrics, store, protocol
   preload/       contextBridge that exposes the typed window.lagu API
   renderer/src/  React UI, player engine, hooks, theme and WASM bridge
   shared/        shared types, IPC channels and keybind definitions
@@ -113,9 +114,9 @@ scripts/         WASM, Flatpak, Arch and APK helper scripts
 ## Data and privacy
 
 - Everything is stored in your own `~/Lagu` folder: `settings.json`, `library.json`, `metadata.json`, `lyrics/` and `artwork/`. The Data folder row in Settings opens it directly.
-- Metadata edits, covers and lyric offsets are stored as overrides. Your audio files are never modified.
+- Metadata edits and discovered metadata, covers and lyric offsets are stored as overrides. Your audio files are never modified.
 - No accounts, no telemetry and no cloud sync.
-- Network access is limited to optional cover and artist image lookups (iTunes Search / Deezer), optional lyrics lookups (LRCLIB) and update checks in packaged builds.
+- Network access is limited to optional cover/artist image and metadata lookups (iTunes Search / Deezer), optional lyrics lookups (LRCLIB) and update checks in packaged builds.
 
 ## Website
 

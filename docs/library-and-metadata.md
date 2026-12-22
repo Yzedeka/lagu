@@ -67,6 +67,67 @@ Edits are stored as **overrides** in `~/Lagu/metadata.json`, keyed by track id.
 The original scanned tags stay untouched, so reverting an edit (or removing an
 override) is exact. Audio files are never written to.
 
+## Online metadata discovery
+
+Missing tags can be filled automatically from online music databases. The
+matching logic is a Rust module (`rust/lagu-core/src/discovery.rs`) shared by
+the renderer and the main process through WebAssembly; the main process only
+performs the HTTP requests and hands raw responses back to Rust. Discovery is
+independent of the UI and has no Electron-specific types, so the same module
+can back a future Tauri backend.
+
+What it does:
+
+- **Reads what the file already has** - title, artist, album, album artist,
+  year, track number, genre and duration. Placeholder values such as
+  `Unknown Artist` and `Unknown Album` count as missing.
+- **Builds the search** - artist plus title when an artist is known, title plus
+  album when only an album is known, or just the title when the track has no
+  artist or album at all. Version suffixes such as `(2004 Remaster)`,
+  `(Live ...)` or `(feat. ...)` are stripped for matching, while real title
+  parts such as `Dreams (Will Come Alive)` are kept.
+- **Searches iTunes Search and Deezer** - both keyless public endpoints already
+  used for cover art. Deezer results are requested in ranking order so
+  popularity is available. Deezer track details are fetched afterwards when
+  release year or track position is still missing.
+- **Matches carefully** - title, artist, album and duration are compared with
+  accent- and punctuation-insensitive token scoring. Candidates whose length
+  differs by more than 12 seconds (8 seconds when only the title is known,
+  tighter for very short tracks) are rejected, and a mismatch in artist or
+  album identity is rejected rather than guessed. Duplicate entries from both
+  providers are clustered into one recording so fields missing from one
+  database (for example genre or release date) are filled from the other.
+  Original studio albums are preferred over compilations, singles and deluxe
+  reissues.
+- **Title-only files pick the most popular song with that name** - for a file
+  whose only usable tag is its title (for example lowercase `dreams`), the
+  highest-ranked matching song wins: `Dreams` resolves to Fleetwood Mac, not
+  The Cranberries. Song length breaks the tie when the file's duration is
+  known, so a 273-275 second `Dreams` resolves to The Cranberries instead.
+- **Fill only by default** - missing artist, album, album artist, year, track
+  number and genre are filled, and lowercase tags get the matched
+  capitalization (`dreams` becomes `Dreams`, `fleetwood mac` becomes
+  `Fleetwood Mac`). Existing values are never overwritten by default. The API
+  accepts an explicit `overwrite` flag for callers that want replacement.
+
+Discovered fields are saved as the same kind of **overrides** as manual edits
+in `~/Lagu/metadata.json`. Your audio files stay untouched and the original
+scanned tags remain available if you clear the edits.
+
+Where to use it:
+
+- **Automatic** - enabled by default under **Settings -> Metadata -> Look up
+  missing metadata online**. After a scan or when a new file appears, tracks
+  with missing fields (or lowercase tags) are looked up gently in the
+  background while you keep using the player. Complete tracks are skipped.
+- **Manual** - **Settings -> Metadata -> Fill missing metadata** queues every
+  track that still has gaps, and **Find metadata online** in the right-click
+  menu of a track or album looks up that selection immediately.
+
+Tracks with no confident match are left unchanged. Turning the Metadata setting
+off stops background lookups and disables the Settings queue button and the
+context-menu action.
+
 ## Sorting and grouping
 
 - Tracks are ordered by artist, album, disc number, track number, title, then

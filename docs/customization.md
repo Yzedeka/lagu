@@ -8,8 +8,8 @@ lines between rows. Everything is saved between sessions.
 The search box filters settings across every category as you type.
 
 Tabs are ordered logically: **Appearance**, **Customization**, **Playback**,
-**Panels**, **Lyrics**, **Library**, **Artwork**, **Keybinds**, **Data** and
-**Help**.
+**Panels**, **Lyrics**, **Library**, **Artwork**, **Metadata**, **Keybinds**,
+**Data** and **Help**.
 
 ## Appearance
 
@@ -77,6 +77,18 @@ Tabs are ordered logically: **Appearance**, **Customization**, **Playback**,
 - **Look up covers online** - allow iTunes/Deezer lookups for missing artwork.
 - **Fetch missing covers** - start a gentle background lookup for every track
   without artwork.
+
+## Metadata
+
+| Setting | What it does |
+| --- | --- |
+| **Look up missing metadata online** | Search iTunes and Deezer in the background to fill missing album, artist, year, genre and track details. Existing tags are never overwritten; lowercase tags get matched capitalization. On by default. |
+| **Fill missing metadata** | Queue a lookup for every track that still has missing details or lowercase tags, with progress shown in the row. Results are saved as Lagu overrides in `metadata.json`; your files stay untouched. |
+
+Right-clicking a track or album also offers **Find metadata online** for an
+immediate lookup of that selection. Discovery does nothing when the Metadata
+setting is off. See [Library & Metadata](library-and-metadata.md) for matching
+rules and the title-only popularity rule.
 
 ## Keybinds
 

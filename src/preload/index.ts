@@ -83,7 +83,10 @@ const api: LaguApi = {
     clear: (trackIds: string[]) => ipcRenderer.invoke(IPC.metadataClear, trackIds),
     fetchCover: (trackIds: string[]) => ipcRenderer.invoke(IPC.metadataFetchCover, trackIds),
     setLyricsOffset: (trackIds: string[], ms: number | null) =>
-      ipcRenderer.invoke(IPC.metadataSetLyricsOffset, trackIds, ms)
+      ipcRenderer.invoke(IPC.metadataSetLyricsOffset, trackIds, ms),
+    discover: (trackIds: string[], overwrite?: boolean) =>
+      ipcRenderer.invoke(IPC.metadataDiscover, trackIds, Boolean(overwrite)),
+    discoverMissing: () => ipcRenderer.invoke(IPC.metadataDiscoverMissing)
   },
   window: {
     zoom: (delta: number) => ipcRenderer.invoke(IPC.windowZoom, delta),
@@ -98,6 +101,8 @@ const api: LaguApi = {
     onRefresh: (cb: () => void) => subscribe(IPC.evtRefresh, cb),
     onArtworkProgress: (cb: (p: { done: number; total: number }) => void) =>
       subscribe(IPC.evtArtworkProgress, cb),
+    onMetadataProgress: (cb: (p: { done: number; total: number }) => void) =>
+      subscribe(IPC.evtMetadataProgress, cb),
     onOpenFiles: (cb: (paths: string[]) => void) => subscribe(IPC.evtOpenFiles, cb)
   }
 }

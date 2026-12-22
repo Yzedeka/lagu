@@ -1,4 +1,6 @@
+pub mod discovery;
 mod json;
+mod json_parse;
 mod palette;
 
 use json::{
@@ -708,6 +710,22 @@ pub unsafe extern "C" fn visualizer_colors(
         &stops,
         count as usize,
     )))
+}
+
+// ---------------------------------------------------------------------------
+// Online metadata discovery
+// ---------------------------------------------------------------------------
+
+#[no_mangle]
+pub unsafe extern "C" fn discovery_plan(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(discovery::plan_json(&text))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn discovery_evaluate(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(discovery::evaluate_json(&text))
 }
 
 #[cfg(test)]

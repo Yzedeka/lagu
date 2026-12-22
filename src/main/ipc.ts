@@ -122,6 +122,12 @@ export function registerIpc(
     return library.fetchCoverFor(Array.isArray(trackIds) ? trackIds : [])
   })
 
+  ipcMain.handle(IPC.metadataDiscover, async (_e, trackIds: string[], overwrite?: boolean) => {
+    return library.discoverMetadata(Array.isArray(trackIds) ? trackIds : [], Boolean(overwrite))
+  })
+
+  ipcMain.handle(IPC.metadataDiscoverMissing, () => library.fetchMissingMetadata())
+
   ipcMain.handle(IPC.artworkArtistImage, async (_e, name: string) => {
     return library.artistImageUrl(typeof name === 'string' ? name : '')
   })
@@ -260,6 +266,7 @@ export function wireLibraryEvents(
     batch: (b) => send(IPC.evtBatch, b),
     done: (d) => send(IPC.evtDone, d),
     refresh: () => send(IPC.evtRefresh, null),
-    artworkProgress: (p) => send(IPC.evtArtworkProgress, p)
+    artworkProgress: (p) => send(IPC.evtArtworkProgress, p),
+    metadataProgress: (p) => send(IPC.evtMetadataProgress, p)
   })
 }

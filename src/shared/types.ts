@@ -112,6 +112,37 @@ export interface MetadataPatch {
   genre?: string[]
 }
 
+/** Metadata found for a track by online discovery. */
+export interface DiscoveredMetadata {
+  title?: string
+  artist?: string
+  album?: string
+  albumArtist?: string
+  year?: number
+  trackNo?: number
+  genre?: string[]
+  duration?: number
+}
+
+export type DiscoveryProvider = 'itunes' | 'deezer' | 'merged'
+
+/** Outcome of one online metadata discovery lookup. */
+export interface MetadataDiscoveryResult {
+  trackId: string
+  found: boolean
+  /** 0..1 weighted match confidence. */
+  confidence: number
+  /** Short machine-readable status: matched, duration-mismatch, no-candidates, ... */
+  reason: string
+  provider?: DiscoveryProvider
+  /** Best matching recording, whether or not its fields were applied. */
+  match?: DiscoveredMetadata
+  /** Fields to apply (missing fields plus case-only fixes, or all on overwrite). */
+  patch?: MetadataPatch
+  /** True when a non-empty patch was written to the track's stored overrides. */
+  applied: boolean
+}
+
 export interface AppSettings {
   volume: number
   muted: boolean
@@ -151,6 +182,8 @@ export interface AppSettings {
   queueWidth: number
   /** Look up missing album art online (opt-in network feature). */
   fetchArtworkOnline: boolean
+  /** Look up missing song metadata online (iTunes / Deezer; fill-only by default). */
+  discoverMetadataOnline: boolean
   /** Album grid sort field. */
   albumSort: AlbumSort
   /** Album grid sort direction (true = descending). */

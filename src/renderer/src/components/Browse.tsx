@@ -61,6 +61,7 @@ export interface MetadataActions {
   setCover: (trackIds: string[]) => void
   clear: (trackIds: string[]) => void
   fetchCover: (trackIds: string[]) => void
+  discover: (trackIds: string[]) => void
   remove: (trackIds: string[]) => void
   trash: (trackIds: string[]) => void
   importLyrics: (trackId: string) => void
@@ -71,6 +72,8 @@ export interface MetadataActions {
   /** Global lyrics offset in ms, used as the default in the editor. */
   defaultLyricsOffset: number
   online: boolean
+  /** Online metadata discovery is enabled in Settings. */
+  metadataOnline: boolean
 }
 
 interface BrowseProps {
@@ -292,6 +295,14 @@ export function Browse({
         onClick: () => meta.fetchCover(ids)
       })
     }
+    if (meta.metadataOnline) {
+      items.push({
+        label: 'Find metadata online',
+        icon: <CloudDownloadIcon size={15} />,
+        separatorBefore: !meta.online,
+        onClick: () => meta.discover(ids)
+      })
+    }
     items.push(
       {
         label: 'Pin to sidebar',
@@ -340,6 +351,14 @@ export function Browse({
         label: 'Find cover online',
         icon: <CloudDownloadIcon size={15} />,
         onClick: () => meta.fetchCover([track.id])
+      })
+    }
+    if (meta.metadataOnline) {
+      items.push({
+        label: 'Find metadata online',
+        icon: <CloudDownloadIcon size={15} />,
+        separatorBefore: !meta.online,
+        onClick: () => meta.discover([track.id])
       })
     }
     items.push(

@@ -2,6 +2,7 @@ import type {
   AppSettings,
   Lyrics,
   LibraryFolder,
+  MetadataDiscoveryResult,
   MetadataPatch,
   PinnedItem,
   Playlist,
@@ -50,6 +51,8 @@ export const IPC = {
   metadataFetchCover: 'metadata:fetch-cover',
   metadataClear: 'metadata:clear',
   metadataSetLyricsOffset: 'metadata:set-lyrics-offset',
+  metadataDiscover: 'metadata:discover',
+  metadataDiscoverMissing: 'metadata:discover-missing',
   settingsGet: 'settings:get',
   settingsSet: 'settings:set',
   settingsReset: 'settings:reset',
@@ -66,6 +69,7 @@ export const IPC = {
   evtDone: 'library:done',
   evtRefresh: 'library:refresh',
   evtArtworkProgress: 'artwork:progress',
+  evtMetadataProgress: 'metadata:discovery-progress',
   evtFullscreen: 'window:fullscreen-changed',
   evtUpdate: 'update:changed'
 } as const
@@ -173,6 +177,13 @@ export interface LaguApi {
     fetchCover(trackIds: string[]): Promise<{ ok: boolean; tracks: Track[] }>
     /** Set (or clear with null) a per-track lyrics offset in ms. */
     setLyricsOffset(trackIds: string[], ms: number | null): Promise<Track[]>
+    /**
+     * Discover metadata online and apply the conservative patch to the library
+     * (missing fields plus case-only fixes; pass overwrite to replace tags).
+     */
+    discover(trackIds: string[], overwrite?: boolean): Promise<MetadataDiscoveryResult[]>
+    /** Queue lookups for every track with missing metadata; returns the count. */
+    discoverMissing(): Promise<number>
   }
   window: {
     zoom(delta: number): Promise<number>
@@ -188,6 +199,8 @@ export interface LaguApi {
     onRefresh(cb: () => void): () => void
     /** Progress for online artwork lookups. */
     onArtworkProgress(cb: (p: { done: number; total: number }) => void): () => void
+    /** Progress for background online metadata discovery. */
+    onMetadataProgress(cb: (p: { done: number; total: number }) => void): () => void
     /** Fired when the OS opens one or more audio files with Lagu. */
     onOpenFiles(cb: (paths: string[]) => void): () => void
   }

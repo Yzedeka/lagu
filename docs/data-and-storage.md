@@ -41,8 +41,10 @@ renderer never parses this file directly; the main process loads it.
 
 User metadata overrides keyed by track id: title, artist, album, album artist,
 year, track number, genre, cover file/mime/source and per-track lyrics offset.
-Edits are stored here and merged over the scanned tags at runtime; audio files
-are never modified.
+Manual edits and online metadata discovery write the same format here;
+discovery only adds missing fields (and case-only capitalization fixes) unless
+overwrite mode is requested. Overrides are merged over the scanned tags at
+runtime; audio files are never modified.
 
 ### `lyrics/`
 

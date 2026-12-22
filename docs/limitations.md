@@ -27,20 +27,28 @@ The player is fully usable offline. Network access is limited to:
 
 - **Lyrics lookup** via LRCLIB (optional auto-scan plus the manual Find lyrics
   online action).
-- **Cover and artist image lookup** via iTunes Search / Deezer, only when
-  artwork fetching is enabled (it is on by default and can be disabled in
-  Settings -> Artwork).
+- **Cover, artist image and metadata lookup** via iTunes Search / Deezer, only
+  when online artwork or metadata discovery is enabled (both are on by default
+  and can be disabled in Settings -> Artwork and Settings -> Metadata).
 - **Update checks** in packaged builds.
 
 Online lyric matching depends on what LRCLIB returns; wrong or missing matches
 can happen, so uploading an `.lrc` or fixing the timing offset is always
 available.
 
+Online metadata matching is deliberately conservative: it rejects candidates
+whose title, artist, album identity or duration disagree, and only fills fields
+that are missing (plus case-only capitalization fixes) by default. Provider
+data can still be incomplete or ambiguous (for example radio edits versus album
+versions, or many songs sharing a title), so an unmatched track is left as it
+was and every discovered field is stored as an editable override.
+
 ## Metadata edits do not touch files
 
-Edits, covers and lyrics offsets are stored as overrides in `~/Lagu`. Other
-players reading your audio files will not see them, and removing the app data
-folder reverts every edit. Lagu never rewrites your music files.
+Edits, discovered metadata, covers and lyrics offsets are stored as overrides
+in `~/Lagu`. Other players reading your audio files will not see them, and
+removing the app data folder reverts every edit. Lagu never rewrites your music
+files.
 
 ## Album grouping is heuristic
 
@@ -65,5 +73,7 @@ folder names.
   (tens of thousands of tracks) increase startup time and memory use.
 - The queue is virtualized, but the song/album/artist grids render all tiles in
   the grid.
-- Rust/WASM is used for pure renderer logic, not for audio decoding or file IO;
-  the main process still owns filesystem, metadata and network work.
+- Rust/WASM is used for pure data logic (renderer album/queue/palette helpers
+  and metadata discovery shared with the main process), not for audio decoding
+  or file IO; the main process still owns filesystem, metadata and network
+  work.

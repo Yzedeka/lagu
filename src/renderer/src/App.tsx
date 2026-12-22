@@ -500,6 +500,7 @@ export function App() {
       setCover: (ids) => void api.metadata.setCover(ids),
       clear: (ids) => void api.metadata.clear(ids),
       fetchCover: (ids) => void api.metadata.fetchCover(ids),
+      discover: (ids) => void api.metadata.discover(ids),
       remove: (ids) => void library.removeTracks(ids),
       trash: (ids) => void library.trashTracks(ids),
       importLyrics: (trackId) =>
@@ -514,9 +515,10 @@ export function App() {
       },
       addToPlaylist: (trackIds) => setPlaylistDialog({ trackIds, createOnly: false }),
       defaultLyricsOffset: settings.lyricsOffset,
-      online: settings.fetchArtworkOnline
+      online: settings.fetchArtworkOnline,
+      metadataOnline: settings.discoverMetadataOnline
     }),
-    [settings.fetchArtworkOnline, settings.lyricsOffset, library]
+    [settings.fetchArtworkOnline, settings.discoverMetadataOnline, settings.lyricsOffset, library]
   )
 
   // --- auto-fetch lyrics online when a track has none (opt-in) --------------
@@ -627,6 +629,8 @@ export function App() {
               trackCount={library.tracks.length}
               artworkProgress={library.artworkProgress}
               onFetchMissingArtwork={() => void library.fetchMissingArtwork()}
+              discoveryProgress={library.discoveryProgress}
+              onFetchMissingMetadata={() => void library.fetchMissingMetadata()}
               hiddenCount={library.hiddenCount}
               onRestoreHidden={() => void library.restoreHidden()}
               onResetSettings={async () => {

@@ -140,6 +140,446 @@ const palette = readJson(encodeURIComponent('#7d97b8'), (p, l) =>
 )
 assert(palette.accent === '#7d97b8', `palette accent: ${palette.accent}`)
 
+// --- Online metadata discovery --------------------------------------------
+const discoveryPlan = (track) =>
+  readJson(JSON.stringify(track), (p, l) => out(core.discovery_plan(p, l)))
+const discoveryEvaluate = (track, sources, overwrite = false) =>
+  readJson(JSON.stringify({ track, overwrite, sources }), (p, l) =>
+    out(core.discovery_evaluate(p, l))
+  )
+
+const itunesDreams = {
+  resultCount: 4,
+  results: [
+    {
+      wrapperType: 'track',
+      kind: 'song',
+      trackId: 1,
+      trackName: 'Dreams',
+      artistName: 'Fleetwood Mac',
+      collectionName: 'Greatest Hits',
+      releaseDate: '1987-04-14T07:00:00Z',
+      trackTimeMillis: 254453,
+      primaryGenreName: 'Rock',
+      trackNumber: 9,
+      discNumber: 1
+    },
+    {
+      wrapperType: 'track',
+      kind: 'song',
+      trackId: 2,
+      trackName: 'Dreams',
+      artistName: 'The Cranberries',
+      collectionName: 'Roses',
+      releaseDate: '2012-02-22T12:00:00Z',
+      trackTimeMillis: 275013,
+      primaryGenreName: 'Rock',
+      trackNumber: 12,
+      discNumber: 1
+    },
+    {
+      wrapperType: 'track',
+      kind: 'song',
+      trackId: 3,
+      trackName: 'Dreams (2004 Remaster)',
+      artistName: 'Fleetwood Mac',
+      collectionName: 'Rumours (Super Deluxe)',
+      releaseDate: '1977-02-04T08:00:00Z',
+      trackTimeMillis: 257000,
+      primaryGenreName: 'Rock',
+      trackNumber: 2,
+      discNumber: 1
+    },
+    {
+      wrapperType: 'track',
+      kind: 'song',
+      trackId: 4,
+      trackName: 'Dreams (Will Come Alive)',
+      artistName: '2 Brothers On The 4th Floor',
+      collectionName: 'Dreams',
+      releaseDate: '1994-01-01T00:00:00Z',
+      trackTimeMillis: 264000,
+      primaryGenreName: 'Dance',
+      trackNumber: 1,
+      discNumber: 1
+    }
+  ]
+}
+const deezerDreams = {
+  data: [
+    {
+      id: 63480987,
+      title: 'Dreams (2004 Remaster)',
+      duration: 257,
+      rank: 907653,
+      artist: { name: 'Fleetwood Mac' },
+      album: { id: 6237061, title: 'Rumours' }
+    },
+    {
+      id: 1176439,
+      title: 'Dreams',
+      duration: 273,
+      rank: 835642,
+      artist: { name: 'The Cranberries' },
+      album: { id: 125767, title: 'Stars: The Best Of The Cranberries 1992-2002' }
+    },
+    {
+      id: 664450,
+      title: 'Dreams',
+      duration: 254,
+      rank: 734774,
+      artist: { name: 'Fleetwood Mac' },
+      album: { id: 80548, title: 'Greatest Hits' }
+    },
+    {
+      id: 999,
+      title: 'Dreams (Will Come Alive)',
+      duration: 264,
+      rank: 694645,
+      artist: { name: '2 Brothers On the 4th Floor' },
+      album: { id: 2432301, title: 'Dreams' }
+    }
+  ]
+}
+const deezerDetail = {
+  id: 63480987,
+  title: 'Dreams (2004 Remaster)',
+  duration: 257,
+  rank: 907653,
+  release_date: '1977-02-04',
+  track_position: 2,
+  disk_number: 1,
+  artist: { name: 'Fleetwood Mac' },
+  album: { id: 6237061, title: 'Rumours' }
+}
+const sources = {
+  itunes: JSON.stringify(itunesDreams),
+  deezer: JSON.stringify(deezerDreams)
+}
+const bareDreams = {
+  title: 'dreams',
+  artist: 'Unknown Artist',
+  album: 'Unknown Album',
+  albumArtist: 'Unknown Artist',
+  genre: []
+}
+
+const barePlan = discoveryPlan(bareDreams)
+assert(
+  barePlan.mode === 'title-only' && barePlan.query === 'dreams' && barePlan.needsLookup,
+  `title-only plan: ${JSON.stringify(barePlan)}`
+)
+
+// A title-only track picks the most popular song with that name, with
+// capitalized metadata and all missing fields filled. Year and track number
+// come from the iTunes entry for the chosen album when available.
+const popular = discoveryEvaluate(bareDreams, sources)
+assert(
+  popular.found &&
+    popular.match.artist === 'Fleetwood Mac' &&
+    popular.match.album === 'Rumours' &&
+    popular.match.year === 1977 &&
+    popular.match.trackNo === 2 &&
+    popular.provider === 'merged' &&
+    popular.detail === null,
+  `most popular title-only match: ${JSON.stringify(popular)}`
+)
+
+// When only Deezer answered the search, release year and track position are
+// requested from the Deezer track detail endpoint and merged on re-evaluation.
+const deezerOnly = discoveryEvaluate(bareDreams, { deezer: sources.deezer })
+assert(
+  deezerOnly.found &&
+    deezerOnly.detail &&
+    deezerOnly.detail.id === '63480987' &&
+    deezerOnly.match.year == null,
+  `Deezer-only match requests detail: ${JSON.stringify(deezerOnly)}`
+)
+const enriched = discoveryEvaluate(bareDreams, {
+  deezer: sources.deezer,
+  deezerDetail: JSON.stringify(deezerDetail)
+})
+assert(
+  enriched.found &&
+    enriched.match.artist === 'Fleetwood Mac' &&
+    enriched.match.album === 'Rumours' &&
+    enriched.match.year === 1977 &&
+    enriched.match.trackNo === 2 &&
+    enriched.detail === null,
+  `Deezer detail enrichment: ${JSON.stringify(enriched)}`
+)
+assert(
+  popular.patch.title === 'Dreams' &&
+    popular.patch.artist === 'Fleetwood Mac' &&
+    popular.patch.album === 'Rumours' &&
+    popular.patch.albumArtist === 'Fleetwood Mac' &&
+    popular.patch.year === 1977 &&
+    popular.patch.trackNo === 2 &&
+    JSON.stringify(popular.patch.genre) === JSON.stringify(['Rock']),
+  `title-only patch: ${JSON.stringify(popular.patch)}`
+)
+assert(
+  JSON.stringify(popular.filled) ===
+    JSON.stringify(['title', 'artist', 'album', 'albumArtist', 'year', 'trackNo', 'genre']),
+  `title-only filled fields: ${JSON.stringify(popular.filled)}`
+)
+
+// Duration steers a title-only lookup to the right recording.
+const cranberries = discoveryEvaluate(
+  { ...bareDreams, duration: 275 },
+  { ...sources, deezerDetail: JSON.stringify(deezerDetail) }
+)
+assert(
+  cranberries.found && cranberries.match.artist === 'The Cranberries',
+  `duration picks The Cranberries at 275s: ${JSON.stringify(cranberries.match)}`
+)
+
+// Duration rejects an identity match whose length is far off.
+const tooShort = discoveryEvaluate(
+  {
+    title: 'Dreams',
+    artist: 'Fleetwood Mac',
+    album: 'Unknown Album',
+    albumArtist: 'Fleetwood Mac',
+    genre: [],
+    duration: 220
+  },
+  { ...sources, deezerDetail: JSON.stringify(deezerDetail) }
+)
+assert(
+  !tooShort.found && tooShort.reason === 'duration-mismatch',
+  `duration mismatch rejected: ${JSON.stringify(tooShort)}`
+)
+
+// Wrong artist for the title is rejected rather than guessed.
+const wrongArtist = discoveryEvaluate(
+  {
+    title: 'Dreams',
+    artist: 'Totally Different Band',
+    album: 'Unknown Album',
+    albumArtist: 'Totally Different Band',
+    genre: [],
+    duration: 257
+  },
+  { ...sources, deezerDetail: JSON.stringify(deezerDetail) }
+)
+assert(!wrongArtist.found, `wrong artist rejected: ${JSON.stringify(wrongArtist)}`)
+
+// A parenthetical that is part of the real title is not stripped.
+const willComeAlive = discoveryEvaluate(
+  { ...bareDreams, title: 'Dreams (Will Come Alive)' },
+  { ...sources, deezerDetail: JSON.stringify(deezerDetail) }
+)
+assert(
+  willComeAlive.found &&
+    willComeAlive.match.title === 'Dreams (Will Come Alive)' &&
+    willComeAlive.match.artist.toLowerCase() === '2 brothers on the 4th floor',
+  `distinct title part kept: ${JSON.stringify(willComeAlive.match)}`
+)
+
+// Fill-only default: existing year/track number/genre stay untouched, while
+// lowercase title/artist/album get their proper capitalization.
+const existing = {
+  title: 'dreams',
+  artist: 'fleetwood mac',
+  album: 'rumours',
+  albumArtist: 'fleetwood mac',
+  genre: ['Rock'],
+  year: 1999,
+  trackNo: 5,
+  duration: 257
+}
+const fillOnly = discoveryEvaluate(existing, { ...sources, deezerDetail: JSON.stringify(deezerDetail) })
+assert(
+  fillOnly.found &&
+    fillOnly.patch.title === 'Dreams' &&
+    fillOnly.patch.artist === 'Fleetwood Mac' &&
+    fillOnly.patch.album === 'Rumours' &&
+    fillOnly.patch.albumArtist === 'Fleetwood Mac' &&
+    fillOnly.patch.year === undefined &&
+    fillOnly.patch.trackNo === undefined &&
+    fillOnly.patch.genre === undefined,
+  `fill-only patch keeps existing values: ${JSON.stringify(fillOnly.patch)}`
+)
+
+// Opt-in overwrite replaces existing values with the matched recording.
+const overwrite = discoveryEvaluate(
+  { ...existing, album: 'rumours', title: 'dreams', genre: ['Pop'] },
+  { ...sources, deezerDetail: JSON.stringify(deezerDetail) },
+  true
+)
+assert(
+  overwrite.found &&
+    overwrite.patch.title === 'Dreams' &&
+    overwrite.patch.album === 'Rumours' &&
+    overwrite.patch.year === 1977 &&
+    overwrite.patch.trackNo === 2 &&
+    JSON.stringify(overwrite.patch.genre) === JSON.stringify(['Rock']),
+  `overwrite patch: ${JSON.stringify(overwrite.patch)}`
+)
+
+// Collaboration credits cluster across providers so missing fields (genre,
+// release date) are enriched from the other database.
+const collabItunes = {
+  results: [
+    {
+      wrapperType: 'track',
+      kind: 'song',
+      trackId: 77,
+      trackName: 'Runaway (feat. Pusha T)',
+      artistName: 'Kanye West & Pusha T',
+      collectionName: 'My Beautiful Dark Twisted Fantasy',
+      releaseDate: '2010-11-22T08:00:00Z',
+      trackTimeMillis: 547700,
+      primaryGenreName: 'Hip-Hop/Rap',
+      trackNumber: 9
+    }
+  ]
+}
+const collabDeezer = {
+  data: [
+    {
+      id: 7667065,
+      title: 'Runaway',
+      duration: 548,
+      rank: 870128,
+      artist: { name: 'Kanye West' },
+      album: { id: 1, title: 'My Beautiful Dark Twisted Fantasy' }
+    }
+  ]
+}
+const collabDetail = {
+  id: 7667065,
+  title: 'Runaway',
+  duration: 548,
+  rank: 870128,
+  release_date: '2010-11-22',
+  track_position: 9,
+  artist: { name: 'Kanye West' },
+  album: { id: 1, title: 'My Beautiful Dark Twisted Fantasy' }
+}
+const collaboration = discoveryEvaluate(
+  {
+    title: 'Runaway',
+    artist: 'Kanye West',
+    album: 'My Beautiful Dark Twisted Fantasy',
+    albumArtist: 'Kanye West',
+    genre: [],
+    duration: 548
+  },
+  {
+    itunes: JSON.stringify(collabItunes),
+    deezer: JSON.stringify(collabDeezer),
+    deezerDetail: JSON.stringify(collabDetail)
+  }
+)
+assert(
+  collaboration.found &&
+    collaboration.provider === 'merged' &&
+    collaboration.match.genre &&
+    collaboration.match.genre[0] === 'Hip-Hop/Rap' &&
+    collaboration.patch.year === 2010 &&
+    collaboration.patch.trackNo === 9 &&
+    JSON.stringify(collaboration.patch.genre) === JSON.stringify(['Hip-Hop/Rap']),
+  `collaboration cluster fills genre/year: ${JSON.stringify(collaboration)}`
+)
+
+// A compilation with a clean-looking name ("Indie Anthems") must not beat the
+// real studio album when all releases of the studio album are deluxe editions
+// and the studio album group is much more popular overall.
+const bhsItunes = {
+  results: [
+    {
+      wrapperType: 'track',
+      kind: 'song',
+      trackId: 10,
+      trackName: 'Black Hole Sun',
+      artistName: 'Soundgarden',
+      collectionName: 'Telephantasm',
+      releaseDate: '2010-09-28T07:00:00Z',
+      trackTimeMillis: 318000,
+      primaryGenreName: 'Rock',
+      trackNumber: 1
+    },
+    {
+      wrapperType: 'track',
+      kind: 'song',
+      trackId: 11,
+      trackName: 'Black Hole Sun',
+      artistName: 'Soundgarden',
+      collectionName: 'Superunknown (20th Anniversary)',
+      releaseDate: '1994-03-08T08:00:00Z',
+      trackTimeMillis: 319000,
+      primaryGenreName: 'Rock',
+      trackNumber: 7
+    },
+    {
+      wrapperType: 'track',
+      kind: 'song',
+      trackId: 12,
+      trackName: 'Black Hole Sun',
+      artistName: 'Soundgarden',
+      collectionName: 'Superunknown (Super Deluxe Edition)',
+      releaseDate: '1994-03-08T08:00:00Z',
+      trackTimeMillis: 319000,
+      primaryGenreName: 'Rock',
+      trackNumber: 7
+    }
+  ]
+}
+const bhsDeezer = {
+  data: [
+    {
+      id: 78631539,
+      title: 'Black Hole Sun',
+      duration: 318,
+      rank: 870385,
+      artist: { name: 'Soundgarden' },
+      album: { id: 1, title: 'Superunknown (Super Deluxe)' }
+    },
+    {
+      id: 78631540,
+      title: 'Black Hole Sun',
+      duration: 318,
+      rank: 462114,
+      artist: { name: 'Soundgarden' },
+      album: { id: 2, title: 'Indie Anthems' }
+    }
+  ]
+}
+const studioAlbum = discoveryEvaluate(
+  { ...bareDreams, title: 'Black Hole Sun', duration: 319.87 },
+  { itunes: JSON.stringify(bhsItunes), deezer: JSON.stringify(bhsDeezer) }
+)
+assert(
+  studioAlbum.found &&
+    studioAlbum.match.artist === 'Soundgarden' &&
+    studioAlbum.match.album === 'Superunknown' &&
+    studioAlbum.match.year === 1994 &&
+    studioAlbum.match.trackNo === 7 &&
+    studioAlbum.match.genre &&
+    studioAlbum.match.genre[0] === 'Rock',
+  `studio album wins over compilations and edition suffixes: ${JSON.stringify(studioAlbum)}`
+)
+
+// Complete metadata needs no lookup; empty sources fail gracefully.
+const completePlan = discoveryPlan({
+  title: 'Dreams',
+  artist: 'Fleetwood Mac',
+  album: 'Rumours',
+  albumArtist: 'Fleetwood Mac',
+  genre: ['Rock'],
+  year: 1977,
+  trackNo: 2,
+  duration: 257.8
+})
+assert(!completePlan.needsLookup, `complete track plan: ${JSON.stringify(completePlan)}`)
+const noSource = discoveryEvaluate(bareDreams, {})
+assert(
+  !noSource.found && noSource.reason === 'no-source',
+  `no sources handled: ${JSON.stringify(noSource)}`
+)
+
 console.log(
-  `[lagu] WASM smoke tests passed (${viz.length} gradient stops checked, ${albums.length} album, ${artists.artists.length} artist, ${folders.length} folder)`
+  `[lagu] WASM smoke tests passed (${viz.length} gradient stops checked, ${albums.length} album, ${artists.artists.length} artist, ${folders.length} folder, metadata discovery ${popular.match.artist})`
 )

@@ -55,7 +55,7 @@ export default defineConfig({
   main: {
     // Bundle music-metadata (ESM-only) into the CJS main bundle to avoid
     // require(ESM) interop issues at runtime.
-    plugins: [externalizeDepsPlugin({ exclude: ['music-metadata'] })],
+    plugins: [wasmInlinePlugin(), externalizeDepsPlugin({ exclude: ['music-metadata'] })],
     resolve: {
       alias: {
         '@shared': resolve('src/shared')

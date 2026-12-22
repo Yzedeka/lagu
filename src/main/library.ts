@@ -6,7 +6,7 @@ import type {
   LibraryBatch,
   LibraryDone
 } from '@shared/ipc'
-import type { LibraryFolder, AppSettings, PinnedItem, Playlist, ScanProgress, Track, TrackOverride, UnsupportedFile, MetadataPatch } from '@shared/types'
+import type { LibraryFolder, AppSettings, MetadataDiscoveryResult, MetadataPatch, PinnedItem, Playlist, ScanProgress, Track, TrackOverride, UnsupportedFile } from '@shared/types'
 import { compareTracks } from '@shared/sort'
 import type { Store } from './store'
 import { extensionOf, readTrack, SUPPORTED_EXTENSIONS, KNOWN_UNSUPPORTED_EXTENSIONS, clearMetadataCaches } from './metadata'
@@ -14,6 +14,7 @@ import { fetchOnlineLyrics, getLyrics } from './lyrics'
 import { mapPool, walkFiles } from './scanner'
 import { mediaUrlFor } from '@shared/media'
 import { downloadCover, searchArtistImage, searchCover } from './coverart'
+import { discoverTrack, planForTrack } from './discovery'
 
 interface LibraryListeners {
   progress: (p: ScanProgress) => void
@@ -23,6 +24,8 @@ interface LibraryListeners {
   refresh: () => void
   /** Progress for online artwork lookups. */
   artworkProgress: (p: { done: number; total: number }) => void
+  /** Progress for background online metadata discovery. */
+  metadataProgress: (p: { done: number; total: number }) => void
 }
 
 const SCAN_CONCURRENCY = 8
@@ -64,6 +67,11 @@ export class LibraryService {
   private artRunning = false
   private artTotal = 0
   private artDone = 0
+  private readonly metaQueue: Track[] = []
+  private readonly metaAttempted = new Set<string>()
+  private metaRunning = false
+  private metaTotal = 0
+  private metaDone = 0
   private catalogTimer: NodeJS.Timeout | null = null
 
   constructor(private readonly store: Store) {
@@ -166,9 +174,11 @@ export class LibraryService {
       try {
         const track = await readTrack(fullPath, folder.path, this.store)
         this.registerTrack(track)
+        const effective = this.tracks.get(track.id) ?? track
         if (this.store.settings.fetchArtworkOnline && !track.hasArtwork) {
-          this.enqueueArtwork(this.tracks.get(track.id) ?? track)
+          this.enqueueArtwork(effective)
         }
+        this.enqueueMetadataDiscovery(effective)
       } catch (err) {
         console.error('[lagu] failed to index new file', fullPath, err)
         return
@@ -279,6 +289,117 @@ export class LibraryService {
     return missing.length
   }
 
+  // --- online metadata discovery -------------------------------------------
+  /**
+   * Queue a conservative metadata lookup for tracks that are missing fields
+   * (or only lack capitalization). Runs gently in the background after scans
+   * and new files when `discoverMetadataOnline` is enabled.
+   */
+  private enqueueMetadataDiscovery(track: Track): void {
+    if (!this.store.settings.discoverMetadataOnline) return
+    if (this.metaAttempted.has(track.id)) return
+    this.metaAttempted.add(track.id)
+    if (!planForTrack(track).needsLookup) return
+    this.metaQueue.push(track)
+    this.metaTotal += 1
+    void this.pumpMetadata()
+  }
+
+  /** Write a discovered patch onto a track's overrides. Returns true if applied. */
+  private applyDiscovery(trackId: string, patch: MetadataPatch): boolean {
+    if (!this.baseTracks.has(trackId)) return false
+    this.applyMetadataPatch(trackId, patch)
+    const updated = this.tracks.get(trackId)
+    if (updated && !updated.hasArtwork && this.store.settings.fetchArtworkOnline) {
+      // Better tags make cover lookup more likely to succeed.
+      this.artAttempted.delete(trackId)
+      this.enqueueArtwork(updated)
+    }
+    return true
+  }
+
+  private async pumpMetadata(): Promise<void> {
+    if (this.metaRunning) return
+    this.metaRunning = true
+    try {
+      while (this.metaQueue.length > 0) {
+        if (!this.store.settings.discoverMetadataOnline) {
+          this.metaQueue.length = 0
+          this.metaDone = this.metaTotal
+          this.listeners?.metadataProgress({ done: this.metaDone, total: this.metaTotal })
+          break
+        }
+        const queued = this.metaQueue.shift() as Track
+        const track = this.tracks.get(queued.id) ?? queued
+        try {
+          const result = await discoverTrack(track, false)
+          if (result.found && result.patch && Object.keys(result.patch).length > 0) {
+            this.applyDiscovery(track.id, result.patch)
+          }
+        } catch (err) {
+          console.error('[lagu] metadata discovery failed', track.locator, err)
+        }
+        this.metaDone += 1
+        this.listeners?.metadataProgress({ done: this.metaDone, total: this.metaTotal })
+        this.persist()
+        this.scheduleRefresh()
+        // Be gentle with the public APIs.
+        await new Promise((resolve) => setTimeout(resolve, 350))
+      }
+    } finally {
+      this.metaRunning = false
+      this.metaTotal = 0
+      this.metaDone = 0
+    }
+  }
+
+  /** Queue online metadata lookups for every track that is missing fields. */
+  fetchMissingMetadata(): number {
+    if (!this.store.settings.discoverMetadataOnline) return 0
+    let queued = 0
+    for (const track of this.getAllTracks()) {
+      if (!planForTrack(track).needsLookup) continue
+      if (this.metaQueue.some((entry) => entry.id === track.id)) continue
+      this.metaAttempted.delete(track.id)
+      const before = this.metaQueue.length
+      this.enqueueMetadataDiscovery(track)
+      if (this.metaQueue.length > before) queued += 1
+    }
+    return queued
+  }
+
+  /**
+   * Discover metadata online and apply the conservative patch to the library.
+   * Missing fields and case-only fixes are written by default; `overwrite`
+   * replaces existing values with the matched recording's metadata.
+   */
+  async discoverMetadata(trackIds: string[], overwrite = false): Promise<MetadataDiscoveryResult[]> {
+    const results: MetadataDiscoveryResult[] = []
+    let changed = false
+    for (const id of trackIds) {
+      const track = this.tracks.get(id)
+      if (!track) continue
+      try {
+        const result = await discoverTrack(track, overwrite)
+        if (result.found && result.patch && Object.keys(result.patch).length > 0) {
+          if (this.applyDiscovery(id, result.patch)) {
+            result.applied = true
+            changed = true
+          }
+        }
+        results.push(result)
+      } catch (err) {
+        console.error('[lagu] metadata discovery failed', track.locator, err)
+        results.push({ trackId: id, found: false, confidence: 0, reason: 'error', applied: false })
+      }
+    }
+    if (changed) {
+      this.persist()
+      this.listeners?.refresh()
+    }
+    return results
+  }
+
   // --- user metadata edits (stored as overrides, files untouched) ----------
   private effective(trackIds: string[]): Track[] {
     return trackIds
@@ -286,57 +407,59 @@ export class LibraryService {
       .filter((track): track is Track => Boolean(track))
   }
 
-  updateMetadata(trackIds: string[], patch: MetadataPatch): Track[] {
-    for (const id of trackIds) {
-      const base = this.baseTracks.get(id)
-      if (!base) continue
-      const current: TrackOverride = { ...(this.store.getOverride(id) ?? {}) }
+  private applyMetadataPatch(id: string, patch: MetadataPatch): void {
+    const base = this.baseTracks.get(id)
+    if (!base) return
+    const current: TrackOverride = { ...(this.store.getOverride(id) ?? {}) }
 
-      const setText = (
-        key: 'title' | 'artist' | 'album' | 'albumArtist',
-        value: string | undefined
-      ): void => {
-        if (value === undefined) return
-        const trimmed = value.trim()
-        if (trimmed === '') delete current[key]
-        else current[key] = trimmed
-      }
-      setText('title', patch.title)
-      setText('artist', patch.artist)
-      setText('album', patch.album)
-      setText('albumArtist', patch.albumArtist)
-
-      // Renaming the artist should also move the track in the Artists/Albums
-      // views, which group by album artist. Sync it when they matched before.
-      if (patch.artist !== undefined && patch.albumArtist === undefined) {
-        const prev = this.store.getOverride(id)
-        const prevArtist = prev?.artist ?? base.artist
-        const prevAlbumArtist = prev?.albumArtist ?? base.albumArtist ?? base.artist
-        if (!prevAlbumArtist || prevAlbumArtist === prevArtist) {
-          const trimmed = patch.artist.trim()
-          if (trimmed === '') delete current.albumArtist
-          else current.albumArtist = trimmed
-        }
-      }
-
-      if (patch.year !== undefined) {
-        if (patch.year === null) delete current.year
-        else current.year = patch.year
-      }
-      if (patch.trackNo !== undefined) {
-        if (patch.trackNo === null) delete current.trackNo
-        else current.trackNo = patch.trackNo
-      }
-      if (patch.genre !== undefined) {
-        if (patch.genre.length === 0) delete current.genre
-        else current.genre = patch.genre
-      }
-
-      if (Object.keys(current).length === 0) this.store.clearOverride(id)
-      else this.store.replaceOverride(id, current)
-
-      this.tracks.set(id, this.applyOverride(base))
+    const setText = (
+      key: 'title' | 'artist' | 'album' | 'albumArtist',
+      value: string | undefined
+    ): void => {
+      if (value === undefined) return
+      const trimmed = value.trim()
+      if (trimmed === '') delete current[key]
+      else current[key] = trimmed
     }
+    setText('title', patch.title)
+    setText('artist', patch.artist)
+    setText('album', patch.album)
+    setText('albumArtist', patch.albumArtist)
+
+    // Renaming the artist should also move the track in the Artists/Albums
+    // views, which group by album artist. Sync it when they matched before.
+    if (patch.artist !== undefined && patch.albumArtist === undefined) {
+      const prev = this.store.getOverride(id)
+      const prevArtist = prev?.artist ?? base.artist
+      const prevAlbumArtist = prev?.albumArtist ?? base.albumArtist ?? base.artist
+      if (!prevAlbumArtist || prevAlbumArtist === prevArtist) {
+        const trimmed = patch.artist.trim()
+        if (trimmed === '') delete current.albumArtist
+        else current.albumArtist = trimmed
+      }
+    }
+
+    if (patch.year !== undefined) {
+      if (patch.year === null) delete current.year
+      else current.year = patch.year
+    }
+    if (patch.trackNo !== undefined) {
+      if (patch.trackNo === null) delete current.trackNo
+      else current.trackNo = patch.trackNo
+    }
+    if (patch.genre !== undefined) {
+      if (patch.genre.length === 0) delete current.genre
+      else current.genre = patch.genre
+    }
+
+    if (Object.keys(current).length === 0) this.store.clearOverride(id)
+    else this.store.replaceOverride(id, current)
+
+    this.tracks.set(id, this.applyOverride(base))
+  }
+
+  updateMetadata(trackIds: string[], patch: MetadataPatch): Track[] {
+    for (const id of trackIds) this.applyMetadataPatch(id, patch)
     this.persist()
     this.listeners?.refresh()
 
@@ -473,6 +596,7 @@ export class LibraryService {
       this.baseTracks.delete(id)
       this.tracks.delete(id)
       this.artAttempted.delete(id)
+      this.metaAttempted.delete(id)
     }
     this.store.hideTracks(trackIds)
     this.persist()
@@ -598,6 +722,7 @@ export class LibraryService {
       try {
         const track = await readTrack(filePath, path.dirname(filePath), this.store)
         this.registerTrack(track)
+        this.enqueueMetadataDiscovery(this.tracks.get(track.id) ?? track)
         ids.push(track.id)
       } catch {
         /* unreadable file - skip */
@@ -855,6 +980,7 @@ export class LibraryService {
             if (this.store.settings.fetchArtworkOnline && !track.hasArtwork) {
               this.enqueueArtwork(track)
             }
+            this.enqueueMetadataDiscovery(this.tracks.get(track.id) ?? track)
           } catch (err) {
             errors.push({ path: filePath, message: err instanceof Error ? err.message : String(err) })
           }

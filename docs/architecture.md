@@ -2,17 +2,19 @@
 
 Lagu is an Electron application written in TypeScript, split into a Node-side
 **main process**, a **preload** bridge and a React **renderer**, sharing a typed
-contract in `src/shared`. A **Rust/WebAssembly core** handles the renderer's
-heavier pure logic.
+contract in `src/shared`. A **Rust/WebAssembly core** handles pure data logic
+used by both the renderer and the main process.
 
 ```
 src/
-  main/          Node: filesystem, scanning, metadata, persistence
+  main/          Node: filesystem, network transport, scanning, persistence
     index.ts        app lifecycle, window, single-instance, open-with
     ipc.ts          typed IPC handlers
-    library.ts      library service: folders, scans, overrides, artwork, pins, playlists
+    library.ts      library service: folders, scans, overrides, artwork, discovery, pins, playlists
     scanner.ts      async directory walk + bounded-concurrency pool
     metadata.ts     tags + folder artwork discovery (music-metadata)
+    discovery.ts    online metadata discovery: iTunes/Deezer transport
+    core.ts         main-process loader for the shared Rust/WASM core
     lyrics.ts       LRC parsing, sidecar/embedded lyrics, LRCLIB lookup
     coverart.ts     iTunes/Deezer cover scoring and download
     protocol.ts     lagu:// media scheme with HTTP range support
@@ -41,7 +43,10 @@ shared/         types, IPC channel names, keybinds, media helpers
   caches artwork, resolves lyrics, persists state, checks for updates, and
   streams local audio through a custom `lagu://` protocol with real range
   responses so seeking works. Access is gated by `LibraryService.canServe()`
-  (library folders, cached artwork, or files opened from the OS).
+  (library folders, cached artwork, or files opened from the OS). For online
+  metadata discovery, main performs the iTunes/Deezer HTTP requests and calls
+  the shared Rust/WASM discovery functions for planning, scoring and patch
+  building.
 - **Preload** exposes a single typed object, `window.lagu`, over
   `contextBridge`. `contextIsolation` is on, `nodeIntegration` is off and the
   renderer is sandboxed.
@@ -51,8 +56,8 @@ shared/         types, IPC channel names, keybinds, media helpers
 
 ## Rust/WASM core
 
-The renderer's pure data logic lives in `rust/lagu-core` and is compiled to
-`wasm32-unknown-unknown` (currently a ~180 KB module):
+The pure data logic lives in `rust/lagu-core` and is compiled to
+`wasm32-unknown-unknown` (currently a ~249 KB module):
 
 - **Album module** - album keys, folder/CD-disc grouping, guest-artist merging,
   album/artist/folder construction and album sorting.
@@ -61,6 +66,14 @@ The renderer's pure data logic lives in `rust/lagu-core` and is compiled to
 - **Palette module** - colour-space math, accessible accent palette building, the
   48x48 artwork pixel-histogram palette extractor and visualizer gradient
   sampling.
+- **Metadata discovery module** (`discovery.rs`, with a small `json_parse.rs`
+  reader) - builds search queries from a track's tags and duration, parses raw
+  iTunes/Deezer payloads, scores candidates with artist/title/album/duration
+  gates, clusters the same recording across providers, applies the title-only
+  popularity rule, and assembles a fill-only metadata patch (plus case fixes).
+  The module performs no network or UI work, so it can be reused unchanged by a
+  future Tauri command or native Rust service; `src/main/discovery.ts` is only
+  the HTTP transport adapter.
 
 A tiny hand-written JSON/percent-encoded boundary avoids pulling in serde or
 proc-macros. The TS wrappers in `lib/album.ts`, `player/queue.ts` and
@@ -72,7 +85,9 @@ on every animation frame.
 `wasm/laguCore.ts` inlines the `.wasm` as a base64 data URL (through a small
 Vite plugin) and instantiates it with top-level await, so dependent modules only
 evaluate when the core is ready and the app works from `file://` as well as
-HTTP. `npm run build:wasm` rebuilds the module.
+HTTP. The main process inlines the same module through `src/main/core.ts` and
+instantiates it synchronously for discovery. `npm run build:wasm` rebuilds the
+module for both sides.
 
 ## Playback engine
 
@@ -130,6 +145,6 @@ Deliberately small:
 - **electron-builder** for packaging
 - **Rust** (optional at runtime) for the WASM core
 
-Online features (lyrics via LRCLIB, cover/artist lookup via iTunes/Deezer,
-update checks) are the only network usage; the player itself is local-first and
-has no downloader, stream URL or Discord integration.
+Online features (lyrics via LRCLIB, cover/artist and metadata lookup via
+iTunes/Deezer, update checks) are the only network usage; the player itself is
+local-first and has no downloader, stream URL or Discord integration.

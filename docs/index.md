@@ -31,6 +31,10 @@ tool for people who keep their music on disk.
   embedded lyrics, `.lrc` upload, optional online lookup and timing offsets.
 - **Themes** - four themes (Black, Dark, Grey, Light), artwork or fixed accent
   colour, adjustable radius, density, font, zoom and optional performance mode.
+- **Metadata discovery** - optional online lookup fills missing artist, album,
+  year, genre and track details using song length to avoid wrong versions;
+  title-only files get the most popular song with that name. Fill-only by
+  default, saved as overrides so your files stay untouched.
 - **No online extras** - there are no downloads, YouTube/yt-dlp integration,
   remote URL streams or Discord integration. Lagu is a local music player.
 
@@ -55,7 +59,7 @@ tool for people who keep their music on disk.
 
 - Minimalist, clean and practical.
 - Album artwork stays the centrepiece; its colours tint the whole interface.
-- Local-first: the player works fully offline. Online lookup for lyrics and
-  missing covers is optional.
+- Local-first: the player works fully offline. Online lookup for lyrics,
+  missing covers and missing metadata is optional.
 - Small dependencies, fast startup and a small memory footprint.
 - Icons instead of emoji, restrained motion and clear typography.
