@@ -65,7 +65,7 @@ export function PlaylistView({
             aria-label="Change playlist cover"
             onClick={onSetCover}
           >
-            <EditIcon size={16} />
+            <EditIcon size={26} />
           </button>
         </div>
 

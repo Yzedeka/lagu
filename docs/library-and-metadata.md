@@ -146,8 +146,8 @@ context-menu action.
 ## Playlists and pins
 
 - Add tracks to a playlist from any track context menu.
-- On a playlist page use the pencil button on the cover to choose an image,
-  or rename/delete the playlist.
+- Hover the playlist cover to reveal a plain pencil in its centre; click it to
+  change the cover. You can also rename or delete the playlist from the page.
 - Without a custom cover, a playlist displays a 2x2 mosaic of its first four
   track covers.
 - Pinned items appear as chips at the top of the library browser.

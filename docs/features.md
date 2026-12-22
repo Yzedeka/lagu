@@ -52,7 +52,8 @@
   bio and album art.
 - **Playlists** - build collections from any track context menu. Playlist
   covers use a custom image when set, otherwise a 2x2 mosaic of the first four
-  track covers. A pencil button on the playlist page changes the cover.
+  track covers. Hover the cover on the playlist page to reveal a plain pencil
+  in the centre; click it to change the cover.
 - **Folders** - add, rescan and remove library folders. The chevron on each
   folder row opens a dropdown listing the songs inside that folder. Removing a
   folder never deletes files.

@@ -1390,23 +1390,36 @@
 
 .playlist-art-edit__btn {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  top: 50%;
+  left: 50%;
   z-index: 2;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   display: grid;
   place-items: center;
+  border: none;
   border-radius: 50%;
-  border: 2px solid var(--shell-panel);
-  background: var(--accent);
-  color: var(--accent-contrast);
-  transition: background-color 0.15s var(--ease), transform 0.15s var(--ease);
+  background: transparent;
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.92);
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.75));
+  transition: opacity 0.15s var(--ease), transform 0.15s var(--ease);
 }
 
-.playlist-art-edit__btn:hover {
-  background: var(--accent-bright);
-  transform: scale(1.05);
+.playlist-art-edit:hover .playlist-art-edit__btn,
+.playlist-art-edit:focus-within .playlist-art-edit__btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.playlist-art-edit__btn:hover,
+.playlist-art-edit__btn:focus-visible {
+  background: transparent;
+  transform: translate(-50%, -50%) scale(1.08);
 }
 
 /* ================================================================== *
