@@ -44,7 +44,7 @@ export function Footer() {
           <span>
             {APP.name} {APP.versionLabel}
           </span>
-          <span>Local-first · Built with Electron, React and Rust</span>
+          <span>Built by Jet Arndt @ Zeax, ORG.</span>
         </div>
       </div>
     </footer>

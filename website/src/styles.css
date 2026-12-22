@@ -633,21 +633,8 @@ kbd {
 }
 
 .cta-panel {
-  position: relative;
-  overflow: hidden;
   padding: clamp(38px, 5vw, 60px) 28px;
-  border-radius: 18px;
-  border: 1px solid var(--border);
-  background: #0a0a0a;
   text-align: center;
-}
-
-.cta-panel::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: var(--theme);
 }
 
 .cta-panel__title {
@@ -1357,7 +1344,6 @@ kbd {
 
   .cta-panel {
     padding: 34px 20px;
-    border-radius: 14px;
   }
 
   .faq__item {
