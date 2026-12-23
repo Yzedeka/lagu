@@ -43,17 +43,9 @@ time, so the app also works when loaded from `file://`.
 
 ## Website and docs
 
-The website in `website/` is a Vite + React site. It renders the Markdown files
-in `docs/` directly.
-
-```bash
-cd website
-npm install
-npm run dev      # local preview
-npm run build    # static site in website/dist
-```
-
-See [website/README.md](../website/README.md) for Cloudflare Pages details.
+The marketing site and docs reader live in a separate repository:
+[JetArndt/lagusite](https://github.com/JetArndt/lagusite). It is a Vite + React
+site and keeps its own copy of these Markdown files under `docs/`.
 
 ## Packaging
 

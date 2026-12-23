@@ -83,13 +83,14 @@ implementations were left behind, and no new dependencies were added.
   backdrop (`mesh-gradient.png`), frame/social card (`lagu-frame.png/.svg`) and
   the existing wordmark.
 - Replaced the old app icon in `src/renderer/src/icons/app_icon.png`,
-  `website/public/favicon.png`, `build/icon.png` and regenerated the
-  multi-size `build/icon.ico`. The app top bar keeps the old monochrome simple
-  mark, while the website header/footer use the colour note mark; the website
-  hero uses an optimised `mesh-gradient.webp` backdrop and `og-image.png` is
-  generated from the new frame. The old monochrome copy was removed from the
-  website asset folder (the renderer keeps `simple-lagu-icon.png` for the top
-  bar, and the source kit remains in `Branding/`).
+  `build/icon.png` and regenerated the multi-size `build/icon.ico`. The app top
+  bar keeps the old monochrome simple mark, while the separate website
+  repository uses the colour note mark in its header/footer and the gradient
+  icon as its favicon; its hero uses an optimised `mesh-gradient.webp` backdrop
+  and `og-image.png` is generated from the new frame. The old monochrome copy
+  was removed from the website assets (the renderer keeps
+  `simple-lagu-icon.png` for the top bar, and the source kit remains in
+  `Branding/`).
 
 ## Removed and simplified
 
@@ -114,8 +115,9 @@ implementations were left behind, and no new dependencies were added.
 
 ## Dependencies
 
-All dependencies in the root and website `package.json` files were checked
-against their actual imports and build scripts. Every package is still used:
+All dependencies in the root `package.json` and the separate website
+repository's `package.json` were checked against their actual imports and
+build scripts. Every package is still used:
 
 - `material-symbols` is the source font for `scripts/subset-icons.py`.
 - `music-metadata` is bundled into the main process by `electron.vite.config.ts`.

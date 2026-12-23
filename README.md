@@ -12,7 +12,7 @@
   <strong>r1.0 in development</strong> · Windows · macOS · Linux
 </p>
 
-![Lagu Now Playing screen](website/public/screenshots/now-playing.png)
+![Lagu Now Playing screen](https://raw.githubusercontent.com/JetArndt/lagusite/main/public/screenshots/now-playing.png)
 
 Lagu is a desktop player for your own music library. Add folders from your disk and Lagu turns them into a clean, fast player with a focused Now Playing screen, artwork-driven colours, a real queue, playlists and synced lyrics. No streaming, no accounts, no cloud.
 
@@ -79,7 +79,7 @@ Fixed controls:
 - **Rust core**: zero-dependency crate in `rust/lagu-core`, compiled to `wasm32-unknown-unknown` and inlined into both the renderer and the main process. Discovery, lyrics, cover-art matching, queue state, filename inference, catalog building, vinyl spec and protocol helpers keep their logic in Rust; the Node side only performs file/network I/O and renders the UI.
 - **Audio**: HTMLAudioElement playback through a Web Audio graph for crossfade, 8D audio and the visualizer. Local files are served through the `lagu://` protocol with HTTP range support, with MIME and Range parsing in the Rust core.
 - **Metadata**: `music-metadata` for tags, folder artwork and embedded covers.
-- **Website**: Vite and React in `website/`; docs are rendered from the same Markdown files in `docs/`.
+- **Website**: Vite and React in a separate repository, [JetArndt/lagusite](https://github.com/JetArndt/lagusite).
 
 ## Getting started
 
@@ -106,8 +106,7 @@ src/
   renderer/src/  React UI, player engine, hooks, theme and WASM bridge
   shared/        shared types, IPC channels and keybind definitions
 rust/lagu-core/  zero-dependency Rust crate compiled to WebAssembly
-docs/            Markdown documentation, also rendered by the website
-website/         Vite + React marketing site and docs reader
+docs/            Markdown documentation (the website repository renders a copy of these)
 Branding/        gradient app icon, colour note mark, wordmark, frame and mesh-gradient assets
 scripts/         WASM, Flatpak, Arch and APK helper scripts
 ```
@@ -121,14 +120,7 @@ scripts/         WASM, Flatpak, Arch and APK helper scripts
 
 ## Website
 
-The site in `website/` uses real 2560 x 1440 captures from the app and renders the docs from `docs/`.
-
-```bash
-cd website
-npm install
-npm run dev
-npm run build
-```
+The marketing site and docs reader live in a separate repository: [JetArndt/lagusite](https://github.com/JetArndt/lagusite). It uses real 2560 x 1440 captures from the app and keeps its own copy of the docs.
 
 ## Documentation
 

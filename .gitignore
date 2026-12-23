@@ -4,7 +4,6 @@ node_modules/
 # Build output
 out/
 dist/
-website/dist/
 
 # Rust build output
 rust/target/
@@ -24,9 +23,6 @@ flatpak/repo/
 resources/bin/*
 !resources/bin/.gitkeep
 
-# Cloudflare / wrangler
-website/.wrangler/
-website/.dev.vars
 
 # Misc
 *.log
