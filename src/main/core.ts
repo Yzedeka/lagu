@@ -38,7 +38,10 @@ interface CoreExports {
   filename_infer(ptr: number, len: number): number
   pick_folder_art(ptr: number, len: number): number
   queue_apply(ptr: number, len: number): number
+  vinyl_spec(ptr: number, len: number): number
   build_catalog(ptr: number, len: number): number
+  mime_for(ptr: number, len: number): number
+  parse_range(ptr: number, len: number): number
 }
 
 const wasm = (
@@ -222,5 +225,21 @@ export function pickFolderArtCore(inputJson: string): string | null {
 export function buildCatalogCore(input: string): { albums: unknown[]; artists: unknown[] } {
   return callJson<{ albums: unknown[]; artists: unknown[] }>(input, (instance, ptr, len) =>
     instance.build_catalog(ptr, len)
+  )
+}
+
+/** MIME type for a media file path (Rust protocol helper). */
+export function mimeForCore(filePath: string): string {
+  return callText(filePath, (instance, ptr, len) => instance.mime_for(ptr, len))
+}
+
+/** Parse an HTTP Range header against a file size in Rust. */
+export function parseRangeCore(
+  range: string,
+  size: number
+): { status: number; start: number; end: number } {
+  return callJson<{ status: number; start: number; end: number }>(
+    JSON.stringify({ range, size }),
+    (instance, ptr, len) => instance.parse_range(ptr, len)
   )
 }

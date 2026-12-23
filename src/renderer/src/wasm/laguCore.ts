@@ -75,31 +75,17 @@ export function visualizerColorsCore(colors: string[], count: number): string[] 
   ) as string[]
 }
 
-interface VinylGroove {
-  r: number
-  width: number
-  opacity: number
-}
-
-interface VinylGlint {
-  d: string
-  width: number
-  opacity: number
-}
-
 interface VinylSpec {
-  label: string
-  labelBright: string
-  labelDark: string
-  labelInk: string
+  discBackground: string
   spinSeconds: number
-  labelRadius: number
-  holeRadius: number
-  grooves: VinylGroove[]
-  glints: VinylGlint[]
+  perspectivePx: number
+  tiltDegrees: number
+  labelPercent: number
+  coverPercent: number
+  discLeftPercent: number
 }
 
-/** Deterministic vinyl label palette, groove rings and glints for an album. */
+/** Original Lagu cover3d vinyl spec (disc background, spin, tilt and geometry). */
 export function vinylSpecCore(seed: string): VinylSpec {
   return withInput(seed, (ptr, len) =>
     JSON.parse(readOut(core.vinyl_spec(ptr, len)))

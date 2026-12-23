@@ -3,6 +3,7 @@ import { promises as fs, createReadStream } from 'node:fs'
 import { Readable } from 'node:stream'
 import path from 'node:path'
 import { MEDIA_SCHEME } from '@shared/media'
+import { mimeForCore, parseRangeCore } from './core'
 
 /** Must run before `app.whenReady()` to make the scheme fetchable + CORS-clean. */
 export function registerMediaScheme(): void {
@@ -18,35 +19,6 @@ export function registerMediaScheme(): void {
       }
     }
   ])
-}
-
-const MIME: Record<string, string> = {
-  mp3: 'audio/mpeg',
-  m4a: 'audio/mp4',
-  m4b: 'audio/mp4',
-  mp4: 'video/mp4',
-  m4v: 'video/x-m4v',
-  mov: 'video/quicktime',
-  '3gp': 'video/3gpp',
-  '3g2': 'video/3gpp2',
-  aac: 'audio/aac',
-  flac: 'audio/flac',
-  ogg: 'audio/ogg',
-  oga: 'audio/ogg',
-  opus: 'audio/ogg',
-  wav: 'audio/wav',
-  weba: 'audio/webm',
-  webm: 'audio/webm',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  png: 'image/png',
-  webp: 'image/webp',
-  gif: 'image/gif',
-  bmp: 'image/bmp'
-}
-
-function mimeFor(filePath: string): string {
-  return MIME[path.extname(filePath).slice(1).toLowerCase()] ?? 'application/octet-stream'
 }
 
 function corsHeaders(extra: Record<string, string> = {}): Record<string, string> {
@@ -83,26 +55,19 @@ export function handleMediaProtocol(canServe: (filePath: string) => boolean): vo
         return new Response('Not found', { status: 404, headers: corsHeaders() })
       }
 
-      const type = mimeFor(filePath)
+      const type = mimeForCore(filePath)
       const rangeHeader = request.headers.get('range')
 
       if (rangeHeader) {
-        const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader)
-        let start = match && match[1] ? Number(match[1]) : 0
-        let end = match && match[2] ? Number(match[2]) : size - 1
-        // `bytes=-N` asks for the final N bytes.
-        if (match && !match[1] && match[2]) {
-          start = Math.max(0, size - Number(match[2]))
-          end = size - 1
-        }
-        if (!Number.isFinite(start) || start < 0) start = 0
-        if (!Number.isFinite(end) || end >= size) end = size - 1
-        if (start > end) {
+        const range = parseRangeCore(rangeHeader, size)
+        if (range.status === 416) {
           return new Response(null, {
             status: 416,
             headers: corsHeaders({ 'Content-Range': `bytes */${size}` })
           })
         }
+        const start = range.start
+        const end = range.end
         const body = Readable.toWeb(createReadStream(filePath, { start, end })) as ReadableStream
         return new Response(body, {
           status: 206,

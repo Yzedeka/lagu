@@ -17,7 +17,7 @@ src/
     core.ts         main-process loader/wrappers for the shared Rust/WASM core
     lyrics.ts       lyrics resolution and HTTP transport (LRC parsing/scoring in Rust)
     coverart.ts     iTunes/Deezer cover and artist-image transport (selection in Rust)
-    protocol.ts     lagu:// media scheme with HTTP range support
+    protocol.ts     lagu:// media scheme with HTTP range support (MIME + Range math in Rust)
     store.ts        crash-safe persistence in ~/Lagu
     updater.ts      electron-updater checks and install
   preload/       contextBridge -> window.lagu (typed)
@@ -57,7 +57,7 @@ shared/         types, IPC channel names, keybinds, media helpers
 ## Rust/WASM core
 
 The pure data logic lives in `rust/lagu-core` and is compiled to
-`wasm32-unknown-unknown` (currently a ~324 KB module):
+`wasm32-unknown-unknown` (currently a ~315 KB module):
 
 - **Album module** - album keys, folder/CD-disc grouping, guest-artist merging,
   album/artist/folder construction and album sorting.
@@ -89,19 +89,22 @@ The pure data logic lives in `rust/lagu-core` and is compiled to
   shuffle on/off restoration. `usePlayer` only stores the returned state.
 - **Catalog builder** - produces the human-readable album/artist catalog JSON
   written to `~/Lagu/catalog/`.
-- **Vinyl record module** (`vinyl.rs`) - hashes an album key to pick a
-  deterministic fallback vintage label palette (with bright/dark stops and ink
-  colour), generates the fine groove rings and band gaps around the centre
-  label, and builds curved SVG glint arc paths. The renderer
-  (`VinylDisc.tsx`) maps this spec to SVG, places the album cover as the
-  circular centre label, spins it on album-tile hover and spins it
-  continuously on the album detail page.
+- **Vinyl record module** (`vinyl.rs`) - returns the original Lagu
+  `cover3d` record spec: exact repeating radial groove gradient, 4 second
+  spin, 1200px perspective, -16 degree tilt, 3:2 stage, two-third sleeve and
+  same-height groove disc with a 42% artwork centre label. `VinylDisc.tsx`
+  applies the returned values as CSS variables; the square sleeve sits over the
+  record, the disc spins on album-tile hover and spins continuously on the album
+  detail page.
+- **Protocol helpers** (`protocol.rs`) - maps media/image file extensions to
+  MIME types and parses HTTP Range headers (start-end, suffix, open-ended,
+  clamping and 416 responses) for the `lagu://` handler in the main process.
 
 A tiny hand-written JSON/percent-encoded boundary avoids pulling in serde or
 proc-macros. The renderer wrappers in `lib/album.ts`, `player/queue.ts` and
 `theme/palette.ts` keep a small typed API over the core, and `src/main/core.ts`
-exposes the same Rust parsing, matching, queue and catalog functions to the
-main process. `theme/palette.ts` exposes `visualizerColors()` so the canvas
+exposes the same Rust parsing, matching, queue, protocol and catalog functions
+to the main process. `theme/palette.ts` exposes `visualizerColors()` so the canvas
 visualizer precomputes its bar colours from the artwork palette in Rust
 instead of rebuilding colour strings on every animation frame.
 
@@ -110,7 +113,7 @@ Vite plugin) and instantiates it with top-level await, so dependent modules only
 evaluate when the core is ready and the app works from `file://` as well as
 HTTP. The main process inlines the same module through `src/main/core.ts` and
 instantiates it synchronously for discovery, lyrics, cover art, filename
-helpers and catalog generation. `npm run build:wasm` rebuilds the
+helpers, catalog generation, vinyl spec and protocol helpers. `npm run build:wasm` rebuilds the
 module for both sides.
 
 ## Playback engine

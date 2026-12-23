@@ -5,6 +5,7 @@ mod json_parse;
 pub mod lyrics;
 pub mod metadata;
 mod palette;
+pub mod protocol;
 pub mod queue;
 pub mod vinyl;
 
@@ -933,6 +934,18 @@ pub unsafe extern "C" fn build_catalog(ptr: *const u8, len: usize) -> *const u8 
 pub unsafe extern "C" fn vinyl_spec(ptr: *const u8, len: usize) -> *const u8 {
     let seed = String::from_utf8_lossy(input(ptr, len)).into_owned();
     set_out(vinyl::spec_json(&seed))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn mime_for(ptr: *const u8, len: usize) -> *const u8 {
+    let file_path = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(protocol::mime_for(&file_path).to_string())
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn parse_range(ptr: *const u8, len: usize) -> *const u8 {
+    let text = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(protocol::parse_range_json(&text))
 }
 
 #[cfg(test)]

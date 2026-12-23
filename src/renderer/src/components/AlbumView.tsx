@@ -52,10 +52,13 @@ export function AlbumView({
       <header className="profile__hero">
         {vinylAlbums ? (
           <div className="profile__artwrap profile__artwrap--vinyl">
-            <VinylDisc seed={album.key} trackId={artTrack?.id} alwaysSpin />
-            <div className="profile__art--vinyl-cover">
-              <AlbumArt trackId={artTrack?.id} className="album-tile__img" iconSize={56} />
-            </div>
+            <VinylDisc
+              seed={album.key}
+              trackId={artTrack?.id}
+              coverClassName="profile__art"
+              iconSize={56}
+              alwaysSpin
+            />
           </div>
         ) : (
           <div className="profile__artwrap">

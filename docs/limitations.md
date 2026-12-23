@@ -75,6 +75,7 @@ folder names.
   the grid.
 - Rust/WASM is used for pure data logic (album grouping, queue state,
   palette math, metadata discovery, LRC parsing, LRCLIB and cover-art
-  matching, filename/folder-art helpers and catalog generation), not for audio
-  decoding or file IO; the main process still owns filesystem, network and
-  persistence work.
+  matching, filename/folder-art helpers, catalog generation, the vinyl
+  cover3d spec and media protocol MIME/Range helpers), not for audio decoding
+  or file IO; the main process still owns filesystem, network and persistence
+  work.

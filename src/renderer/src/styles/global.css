@@ -339,7 +339,7 @@ button,
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-contrast);
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: none;
 }
 
 .play-btn:hover:not(:disabled) {
@@ -2024,7 +2024,7 @@ button,
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-contrast);
-  box-shadow: 0 6px 16px var(--shadow);
+  box-shadow: none;
   opacity: 0;
   transform: translateY(4px);
   transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);

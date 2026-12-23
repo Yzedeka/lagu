@@ -713,16 +713,19 @@
   height: 100%;
   display: grid;
   place-items: center;
+  padding: 0;
+  border: none;
   border-radius: 0;
   background: transparent;
-  color: var(--accent-bright);
-  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.9));
+  box-shadow: none;
+  color: #fff;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7));
   transition: transform 0.16s var(--ease), color 0.16s var(--ease), opacity 0.16s var(--ease);
 }
 
 .player-bar__play:hover:not(:disabled) {
   transform: scale(1.12);
-  color: var(--accent-bright);
+  color: #fff;
 }
 
 .player-bar__play:disabled {
@@ -1600,73 +1603,90 @@
   border-radius: 999px;
 }
 
-/* Vinyl album covers -------------------------------------------------- */
-.app--redesign .album-grid--vinyl {
-  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
-}
-
-.app--redesign .album-tile--vinyl .album-tile__art,
-.app--redesign .album-tile--vinyl .album-tile__name,
-.app--redesign .album-tile--vinyl .album-tile__artist {
-  width: 70%;
-}
-
-.app--redesign .album-tile--vinyl .album-tile__art {
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  overflow: visible;
-}
-
-.app--redesign .album-tile__cover {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border: none;
-  border-radius: 0;
-  background: var(--shell-elevated);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
-}
-
+/* Vinyl album covers (original Lagu cover3d) -------------------------- */
 .app--redesign .album-tile--vinyl {
   border-radius: 0;
 }
 
-.album-vinyl {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: 1;
-  pointer-events: none;
-  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5));
-}
-
-.album-vinyl__disc {
-  display: block;
-  width: 100%;
-  height: 100%;
+.app--redesign .album-tile__art--vinyl {
+  aspect-ratio: 3 / 2;
   overflow: visible;
+  border: none;
+  border-radius: 0;
+  background: none;
 }
 
-.album-vinyl__rotor {
-  transform-box: view-box;
-  transform-origin: 100px 100px;
-  animation: vinyl-disc-spin var(--vinyl-spin, 2.4s) linear infinite;
-  animation-play-state: paused;
+.cover3d {
+  position: absolute;
+  inset: 0;
+  transform: perspective(var(--vinyl-perspective, 1200px)) rotateY(var(--vinyl-tilt, -16deg));
 }
 
-.album-tile:hover .album-vinyl__rotor,
-.album-tile:focus-visible .album-vinyl__rotor,
-.album-vinyl--always .album-vinyl__rotor {
-  animation-play-state: running;
+.cover3d__disc {
+  display: block;
+  position: absolute;
+  left: var(--vinyl-disc-left, 33.3333%);
+  top: 0;
+  width: var(--vinyl-disc-width, 66.6667%);
+  height: 100%;
+  border-radius: 50%;
+  background: var(--vinyl-disc-bg, repeating-radial-gradient(circle at 50% 50%, #131313 0 2px, #232323 2px 4px));
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+  z-index: 1;
 }
 
-/* Album detail page vinyl: same square cover and record, always spinning. */
+.app--redesign .cover3d > .cover3d__sleeve {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: var(--vinyl-cover-width, 66.6667%);
+  height: 100%;
+  object-fit: cover;
+  border: none;
+  border-radius: 0;
+  background: var(--shell-elevated);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  z-index: 2;
+}
+
+.cover3d__label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--vinyl-label-size, 42%);
+  height: var(--vinyl-label-size, 42%);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  overflow: hidden;
+  border: none;
+  background: #181818;
+}
+
+.cover3d__label.art--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.album-tile:hover .cover3d__disc,
+.cover3d--always .cover3d__disc {
+  animation: disc-spin var(--vinyl-spin, 4s) linear infinite;
+}
+
+@keyframes disc-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Album detail page vinyl: same cover3d stage, always spinning. */
 .app--redesign .profile__artwrap--vinyl {
   --profile-art-size: 168px;
   position: relative;
@@ -1675,37 +1695,10 @@
   flex-shrink: 0;
 }
 
-.profile__artwrap--vinyl .album-vinyl {
-  top: 0;
-  left: calc(var(--profile-art-size) * 0.5);
-  width: var(--profile-art-size);
-  height: var(--profile-art-size);
-}
-
-.profile__artwrap--vinyl .profile__art--vinyl-cover {
-  position: relative;
-  z-index: 2;
-  width: var(--profile-art-size);
-  height: var(--profile-art-size);
-  overflow: hidden;
-  border: none;
-  border-radius: 0;
-  background: var(--shell-elevated);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
-}
-
 .app--redesign .album-tile--vinyl .album-tile__play {
   z-index: 4;
 }
 
-@keyframes vinyl-disc-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
 
 .app--redesign .song-tile__btn {
   border-radius: 50%;
@@ -2148,12 +2141,6 @@
   padding-top: 8px;
 }
 
-[data-density='compact'] .app--redesign .album-grid--vinyl {
-  grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
-  gap: 14px;
-  padding-top: 8px;
-}
-
 [data-density='compact'] .app--redesign .settings__row {
   padding-top: 9px;
   padding-bottom: 9px;
@@ -2257,9 +2244,8 @@
 .app--redesign .profile__actions .play-btn {
   width: 44px;
   height: 44px;
-  box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 36%, transparent);
-  transition: background-color 0.18s var(--ease), transform 0.18s var(--ease),
-    box-shadow 0.18s var(--ease);
+  box-shadow: none;
+  transition: background-color 0.18s var(--ease), transform 0.18s var(--ease);
 }
 
 .app--redesign .profile__actions .play-btn:hover:not(:disabled) {

@@ -35,8 +35,8 @@
 
 ## Bottom bar
 
-- Play/pause button over the album cover thumbnail (tinted with the artwork
-  accent colour), followed by the title and artist.
+- Play/pause glyph sitting directly over the album cover thumbnail with no
+  circular background, followed by the title and artist.
 - Gradient progress bar with elapsed/total time and **shuffle, previous, next
   and repeat** directly underneath.
 - Volume control with a gradient slider.
@@ -49,8 +49,9 @@
   track count, ascending or descending. Tracks without an album tag are not
   listed as albums. With **Vinyl Albums** enabled (on by default under
   Settings -> Customization), a square album cover sits over a same-height
-  vinyl record with the artwork as its centre label; the disc spins while you
-  hover a tile and spins continuously on the album detail page.
+  vinyl record of the same height with the artwork as its centre label; the
+  disc spins while you hover a tile and spins continuously on the album detail
+  page. The original Lagu cover3d perspective and groove pattern are kept.
 - **Artists** - simple artist cards; open one for albums, tracks, an editable
   bio and album art.
 - **Playlists** - build collections from any track context menu. Playlist

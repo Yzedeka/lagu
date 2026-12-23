@@ -58,21 +58,23 @@ what was removed, and how the changes were verified.
 - **Catalog builder.** The album/artist catalog JSON written to
   `~/Lagu/catalog/` is produced by the Rust core (`build_catalog`) from encoded
   tracks, using the same album/artist grouping keys and ordering.
-- **Vinyl album records.** `rust/lagu-core/src/vinyl.rs` (`vinyl_spec`) hashes
-  an album key into a fallback label palette and generates groove rings, wider
-  track bands and curved glint paths for the SVG record drawn behind album
-  covers in the Albums tab. `VinylDisc.tsx` renders the spec, uses the album
-  artwork as the circular centre label, and square-cornered covers sit over a
-  same-height record; CSS pauses the rotor and runs it on tile hover. The
-  same vinyl appears in the album detail hero and spins continuously. The
-  **Vinyl Albums** setting lives under Settings -> Customization and defaults
-  to on.
+- **Vinyl album records.** `rust/lagu-core/src/vinyl.rs` (`vinyl_spec`)
+  returns the original Lagu `cover3d` record spec: the exact repeating radial
+  groove background, 4 second spin, 1200px perspective, -16 degree tilt, 3:2
+  stage, two-third square sleeve and same-height groove disc with a 42% artwork
+  centre label. `VinylDisc.tsx` applies the spec as CSS variables, matching the
+  old `cover3d` markup and CSS one-to-one; the disc spins on album-tile hover
+  and continuously on the album detail page. The **Vinyl Albums** setting lives
+  under Settings -> Customization and defaults to on.
+- **Media protocol helpers.** `rust/lagu-core/src/protocol.rs` (`mime_for`
+  and `parse_range`) owns the extension-to-MIME table and HTTP Range parsing
+  used by `src/main/protocol.ts` for the `lagu://` scheme, including suffix,
+  open-ended, clamped and unsatisfiable range handling.
 
-Together the second migration pass replaced roughly 600 lines of TypeScript
-implementation with about 1,500 lines of tested Rust (plus small typed
-wrappers in `src/main/core.ts` and `src/renderer/src/wasm/laguCore.ts`). No
-JavaScript matching/parsing implementations were left behind, and no new
-dependencies were added.
+Across the migration passes the zero-dependency Rust core grew to about 5,000
+lines of tested logic (plus small typed wrappers in `src/main/core.ts` and
+`src/renderer/src/wasm/laguCore.ts`). No JavaScript matching/parsing
+implementations were left behind, and no new dependencies were added.
 
 ## Branding refresh
 
@@ -138,7 +140,8 @@ No packages were removed in this pass because none were unused.
   the second-pass exports: Enhanced/plain/mixed/multi-stamp LRC parsing,
   embedded lyrics tags, LRCLIB exact and search scoring, iTunes/Deezer cover
   and artist-image confidence gates, filename inference, folder-art
-  preference, catalog generation and every queue state transition.
+  preference, catalog generation, every queue state transition, the cover3d
+  vinyl spec, and media protocol MIME/Range helpers.
 - `npm run typecheck` and `npm run build` for the desktop app, including the
   main-process copy of the inlined WASM core.
 - Runtime checks in the running app covered Now Playing with the visualizer,
@@ -147,7 +150,9 @@ No packages were removed in this pass because none were unused.
   button, the track context-menu action, and the manual discovery API on live
   iTunes/Deezer responses. After the second pass: cached/online lyrics parsed
   through Rust, a live artist-image lookup through Rust, playback queue
-  shuffle/restore via the UI, and the regenerated `~/Lagu/catalog` files.
+  shuffle/restore via the UI, the regenerated `~/Lagu/catalog` files, the
+  cover3d vinyl album grid/detail views (hover spin and continuous detail
+  spin), and the bottom-bar play glyph directly over the cover artwork.
 - Website `npm run typecheck` and `npm run build` after adding this page, the
   updated docs and the new branding; the home page was checked in a headless
   browser for the new colour mark and mesh-gradient backdrop.

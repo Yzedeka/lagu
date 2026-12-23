@@ -935,23 +935,48 @@ assert(
 const emptyRemove = qApply({ op: 'remove', order: ['a'], index: 0, removeIndex: 0 })
 assert(emptyRemove.index === -1 && emptyRemove.order.length === 0, 'remove last queue entry')
 
-// --- Vinyl album record spec ------------------------------------------------
+// --- Vinyl album record spec (original cover3d) ----------------------------
 const vinylSpec = JSON.parse(
   withInput('Artist\u0000Album', (p, l) => out(core.vinyl_spec(p, l)))
 )
 assert(
-  vinylSpec.label.startsWith('#') &&
-    vinylSpec.labelBright.startsWith('#') &&
-    vinylSpec.labelInk.startsWith('#') &&
-    vinylSpec.spinSeconds === 2.4 &&
-    vinylSpec.labelRadius > 20 &&
-    vinylSpec.grooves.length >= 24 &&
-    vinylSpec.grooves.every((g) => g.r > vinylSpec.labelRadius && g.r < 96 && g.width > 0) &&
-    vinylSpec.glints.length >= 3 &&
-    vinylSpec.glints.every((g) => g.d.startsWith('M ') && g.d.includes(' A ') && g.opacity > 0),
+  vinylSpec.discBackground.includes('repeating-radial-gradient') &&
+    vinylSpec.discBackground.includes('#131313 0 2px, #232323 2px 4px') &&
+    vinylSpec.spinSeconds === 4 &&
+    vinylSpec.perspectivePx === 1200 &&
+    vinylSpec.tiltDegrees === -16 &&
+    vinylSpec.labelPercent === 42 &&
+    vinylSpec.coverPercent === 66.6667 &&
+    vinylSpec.discLeftPercent === 33.3333,
   `vinyl spec: ${JSON.stringify(vinylSpec)}`
 )
 
+// --- Protocol helpers (MIME + Range parsing) -------------------------------
+const mimeMp3 = withInput('/music/Track.MP3', (p, l) => out(core.mime_for(p, l)))
+const mimeWebp = withInput('C:\\art\\cover.webp', (p, l) => out(core.mime_for(p, l)))
+const mimeUnknown = withInput('file.unknown', (p, l) => out(core.mime_for(p, l)))
+assert(
+  mimeMp3 === 'audio/mpeg' && mimeWebp === 'image/webp' && mimeUnknown === 'application/octet-stream',
+  `mime types: ${mimeMp3}, ${mimeWebp}, ${mimeUnknown}`
+)
+const rangeApply = (range, size) =>
+  readJson(JSON.stringify({ range, size }), (p, l) => out(core.parse_range(p, l)))
+const range1019 = rangeApply('bytes=10-19', 100)
+assert(
+  range1019.status === 206 && range1019.start === 10 && range1019.end === 19,
+  `range 10-19: ${JSON.stringify(range1019)}`
+)
+assert(
+  rangeApply('bytes=-20', 100).start === 80 && rangeApply('bytes=-20', 100).end === 99,
+  `suffix range: ${JSON.stringify(rangeApply('bytes=-20', 100))}`
+)
+assert(
+  rangeApply('bytes=50-', 100).start === 50 && rangeApply('bytes=50-', 100).end === 99,
+  'open-ended range'
+)
+assert(rangeApply('bytes=50-10', 100).status === 416, 'unsatisfiable range')
+assert(rangeApply('bytes=90-200', 100).end === 99, 'clamped range end')
+
 console.log(
-  `[lagu] WASM smoke tests passed (${viz.length} gradient stops checked, ${albums.length} album, ${artists.artists.length} artist, ${folders.length} folder, metadata discovery ${popular.match.artist}, lyrics/cover/queue helpers, vinyl spec ${vinylSpec.grooves.length} grooves)`
+  `[lagu] WASM smoke tests passed (${viz.length} gradient stops checked, ${albums.length} album, ${artists.artists.length} artist, ${folders.length} folder, metadata discovery ${popular.match.artist}, lyrics/cover/queue helpers, vinyl spec + protocol helpers)`
 )
