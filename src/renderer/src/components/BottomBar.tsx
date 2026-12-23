@@ -39,8 +39,8 @@ interface BottomBarProps {
 }
 
 /**
- * Player bar: artwork with the play button over it, metadata, then the
- * timeline with the transport controls beneath it, volume and panel buttons.
+ * Player bar: artwork with the play button over it, metadata and transport
+ * controls on the left, the centred timeline, then volume and panel buttons.
  */
 export function BottomBar({
   track,
@@ -87,17 +87,6 @@ export function BottomBar({
           </span>
           <span className="player-bar__sub">{track?.artist ?? '-'}</span>
         </div>
-      </div>
-
-      <div className="player-bar__center">
-        <div className="player-bar__timeline">
-          <SeekBar
-            timeClass="player-bar__time"
-            duration={effectiveDuration}
-            onSeek={onSeek}
-            disabled={!track || effectiveDuration <= 0}
-          />
-        </div>
         <div className="player-bar__transport" aria-label="Playback controls">
           <button
             type="button"
@@ -137,6 +126,17 @@ export function BottomBar({
           >
             {repeat === 'one' ? <RepeatOneIcon size={19} /> : <RepeatIcon size={19} />}
           </button>
+        </div>
+      </div>
+
+      <div className="player-bar__center">
+        <div className="player-bar__timeline">
+          <SeekBar
+            timeClass="player-bar__time"
+            duration={effectiveDuration}
+            onSeek={onSeek}
+            disabled={!track || effectiveDuration <= 0}
+          />
         </div>
       </div>
 

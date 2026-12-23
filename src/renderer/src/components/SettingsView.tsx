@@ -365,15 +365,15 @@ export function SettingsView({
       <Segmented
         value={settings.visualizerStyle}
         options={[
+          { id: 'mirror', label: 'Mirror' },
           { id: 'bars', label: 'Bars' },
           { id: 'round', label: 'Round' },
-          { id: 'mirror', label: 'Mirror' },
           { id: 'dots', label: 'Dots' },
           { id: 'wave', label: 'Wave' }
         ]}
         onChange={(visualizerStyle) => update({ visualizerStyle })}
       />,
-      'Shape of the spectrum: Wave (default), Bars, Round pills, Mirror or Dots.',
+      'Shape of the spectrum: Mirror (default), Bars, Round pills, Dots or Wave.',
       'visualizer equalizer spectrum shape round bars dots wave mirror'
     ),
     row(
@@ -427,6 +427,22 @@ export function SettingsView({
       />,
       'Gradient stretches artwork colours across the track; Solid uses the accent colour.',
       'timeline accent gradient colour'
+    ),
+    row(
+      'customization',
+      'progress-thickness',
+      'Progress bar thickness',
+      <Segmented
+        value={settings.progressThickness}
+        options={[
+          { id: 'thin', label: 'Thin' },
+          { id: 'normal', label: 'Normal' },
+          { id: 'thick', label: 'Thick' }
+        ]}
+        onChange={(progressThickness) => update({ progressThickness })}
+      />,
+      'How tall the bottom-bar progress track is.',
+      'timeline seek bar size height fat slim thicker thinner'
     ),
     row(
       'customization',

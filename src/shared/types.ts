@@ -62,6 +62,8 @@ type CoverShape = 'rounded' | 'circle'
 
 type ProgressStyle = 'gradient' | 'solid'
 
+export type ProgressThickness = 'thin' | 'normal' | 'thick'
+
 /** An item pinned to the sidebar for quick access. */
 export interface PinnedItem {
   id: string
@@ -212,6 +214,8 @@ export interface AppSettings {
   vinylAlbums: boolean
   /** Gradient or solid accent fill for the bottom-bar progress track. */
   progressStyle: ProgressStyle
+  /** Height of the bottom-bar progress track. */
+  progressThickness: ProgressThickness
   /** Show the playlists sidebar on the left when playlists exist. */
   showPlaylistsSidebar: boolean
   /** Queue row density. */

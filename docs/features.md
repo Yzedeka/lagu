@@ -22,8 +22,8 @@
 - **Colours from the cover** - the artwork palette drives the accent colour,
   visualizer bar colours, timeline gradient and volume gradient.
 - **Audio visualizer** - a wide spectrum that reacts to the playing audio and
-  settles into a calm silhouette when paused. Wave is the default; Bars, Round,
-  Mirror and Dots are available in Settings -> Customization, along with 28, 52
+  settles into a calm silhouette when paused. Mirror is the default; Wave, Bars,
+  Round and Dots are available in Settings -> Customization, along with 28, 52
   or 80 bars.
 - **Lyrics mode** - the lyrics button at the bottom right replaces the artwork
   with scrolling lyrics.
@@ -36,9 +36,11 @@
 ## Bottom bar
 
 - Play/pause glyph sitting directly over the album cover thumbnail with no
-  circular background, followed by the title and artist.
-- Gradient progress bar with elapsed/total time and **shuffle, previous, next
-  and repeat** directly underneath.
+  circular background, followed by the title and artist, then **shuffle,
+  previous, next and repeat** to the right of the text.
+- Centred gradient progress bar with elapsed/total time. The track is about 25%
+  taller by default, and **Progress bar thickness** under Settings ->
+  Customization switches between Thin, Normal and Thick.
 - Volume control with a gradient slider.
 - Queue and lyrics buttons on the right.
 

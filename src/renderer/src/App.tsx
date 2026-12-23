@@ -564,9 +564,16 @@ export function App() {
     .filter(Boolean)
     .join(' ')
 
+  const progressTrackHeight =
+    settings.progressThickness === 'thin'
+      ? '8px'
+      : settings.progressThickness === 'thick'
+        ? '17px'
+        : '12.5px'
   const appStyle = {
     '--lyrics-size': `${settings.lyricsFontSize}px`,
-    '--queue-offset': queueOpen ? `${queueWidth}px` : '0px'
+    '--queue-offset': queueOpen ? `${queueWidth}px` : '0px',
+    '--progress-track-height': progressTrackHeight
   } as CSSProperties
   const browse = isBrowseSection(selection)
   const showPlaylistSidebar = settings.showPlaylistsSidebar && playlists.playlists.length > 0

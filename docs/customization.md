@@ -30,11 +30,12 @@ Tabs are ordered logically: **Appearance**, **Customization**, **Playback**,
 | **Album cover shape** | **Rounded** or **Circle** |
 | **Vinyl Albums** | On by default. Album covers in the Albums tab (and artist Albums tabs) are square and have a vinyl record of the same height peeking out on the right, with the album artwork as the circular centre label. The sleeve uses square corners and sits over the same-height record like the original Lagu cover3d layout. Hover a tile to spin the disc; the album detail page shows the same vinyl and spins it continuously. The exact groove pattern, spin speed, tilt and stage geometry come from the Rust core. |
 | **Audio visualizer** | Show or hide the spectrum visualizer in Now Playing |
-| **Visualizer style** | **Wave** (default, smooth filled curve), **Bars**, **Round**, **Mirror** or **Dots** |
+| **Visualizer style** | **Mirror** (default, bars centred vertically), **Wave** (smooth filled curve), **Bars**, **Round** or **Dots** |
 | **Visualizer bars** | Sparse (28), Normal (52) or Dense (80) |
 | **Track list artwork** | Show or hide artwork thumbnails in song and playlist track lists |
 | **Show track numbers** | Show or hide the number column in track lists |
 | **Progress bar** | **Gradient** (artwork colours stretched across the track) or **Solid** (accent colour) |
+| **Progress bar thickness** | **Thin** (8px), **Normal** (default, 12.5px) or **Thick** (17px) for the bottom-bar progress track |
 | **Animations** | Turn transitions and animations on/off |
 | **Performance mode** | Strips animations, transitions, visualizer and spinning extras |
 | **Fullscreen button** | Show or hide the fullscreen button at the bottom right |

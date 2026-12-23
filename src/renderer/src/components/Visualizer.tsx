@@ -21,7 +21,7 @@ interface VisualizerProps {
  * settle into a quiet resting shape. Supports plain bars, round caps, mirrored
  * bars, dots and a smooth wave.
  */
-export function Visualizer({ playing, colors, style = 'wave', barCount = 52 }: VisualizerProps) {
+export function Visualizer({ playing, colors, style = 'mirror', barCount = 52 }: VisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const count = Math.max(2, Math.min(160, Math.floor(barCount) || 52))
   const barColors = useMemo(() => visualizerColors(colors, count), [colors, count])
