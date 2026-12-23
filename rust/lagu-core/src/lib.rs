@@ -7,6 +7,7 @@ pub mod metadata;
 mod palette;
 pub mod protocol;
 pub mod queue;
+pub mod settings;
 pub mod vinyl;
 
 use json::{
@@ -934,6 +935,11 @@ pub unsafe extern "C" fn build_catalog(ptr: *const u8, len: usize) -> *const u8 
 pub unsafe extern "C" fn vinyl_spec(ptr: *const u8, len: usize) -> *const u8 {
     let seed = String::from_utf8_lossy(input(ptr, len)).into_owned();
     set_out(vinyl::spec_json(&seed))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn settings_defaults(_ptr: *const u8, _len: usize) -> *const u8 {
+    set_out(settings::default_settings_json())
 }
 
 #[no_mangle]

@@ -8,8 +8,7 @@ import { TrackList } from './TrackList'
 import { useArtistImage } from '@renderer/state/useArtistImage'
 import { buildAlbums, sortAlbums, type Album } from '@renderer/lib/album'
 import { formatTotalDuration } from '@renderer/lib/format'
-
-const api = window.lagu
+import { api } from '@renderer/lib/laguApi'
 
 interface ArtistViewProps {
   name: string

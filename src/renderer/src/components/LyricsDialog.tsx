@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Lyrics } from '@shared/types'
 import { CloseIcon, LyricsIcon, LyricsImportIcon, LyricsRemoveIcon } from '@renderer/icons'
+import { api } from '@renderer/lib/laguApi'
 
-const api = window.lagu
 const MAX_SECONDS = 600
 const STEP_SECONDS = 0.1
 

@@ -16,6 +16,16 @@ Other audio formats - `wma`, `ape`, `aiff`/`aif`, `dsf`/`dff`, `mpc`, `wv`,
 `tta`, `mka`, `caf`, `ra`/`ram`, `mid`/`midi` - are reported in the UI as
 unsupported instead of being silently dropped. They are not converted or played.
 
+## Tauri migration
+
+- Electron remains the default desktop shell. The Tauri 2 shell under
+  `src-tauri/` is an in-progress migration: settings, queue persistence, data
+  folder and window fullscreen are ported; library scanning, playback,
+  protocol streaming, artwork/lyrics lookup, metadata discovery, updater and
+  packaging are still stubbed or Electron-only.
+- Building the Tauri shell needs the platform toolchain (MSVC Build Tools and
+  Windows SDK on Windows, plus WebView2 at runtime).
+
 ## Local files only
 
 - There is **no downloader**, no YouTube/yt-dlp search and no remote stream URL

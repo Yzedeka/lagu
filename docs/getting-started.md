@@ -5,8 +5,11 @@
 - **Node.js 22+** (developed against Node 26)
 - **npm** (or pnpm/bun)
 - Linux, macOS or Windows
-- **Rust** (optional) - only needed to rebuild the renderer's WebAssembly core.
-  A prebuilt `lagu_core.wasm` is included in the repository.
+- **Rust** (optional) - only needed to rebuild the renderer's WebAssembly core
+  or to compile the in-progress Tauri shell. A prebuilt `lagu_core.wasm` is
+  included in the repository.
+- **Tauri shell (in progress)**: WebView2 and MSVC Build Tools with the Windows
+  SDK on Windows, or the platform webview/compiler packages on Linux/macOS.
 
 ## Run from source
 
@@ -25,6 +28,20 @@ npm run build       # bundle main, preload and renderer into out/
 npm run typecheck   # main + preload + renderer TypeScript checks
 npm start           # preview the built bundle
 ```
+
+## Tauri shell (in progress)
+
+Electron remains the default shell. The Tauri 2 migration starts with settings
+and queue persistence, data folder and window fullscreen wired through Rust
+commands and the shared `lagu-core` defaults:
+
+```bash
+npm run build:tauri  # build the renderer bundle for Tauri into out/tauri-renderer
+npm run tauri dev    # run the Tauri shell (requires Tauri prerequisites)
+```
+
+The Tauri window currently boots with an empty library while the rest of the
+backend is ported.
 
 ## Rebuilding the Rust core (optional)
 

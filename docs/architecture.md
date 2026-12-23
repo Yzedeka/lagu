@@ -1,9 +1,10 @@
 # Architecture
 
-Lagu is an Electron application written in TypeScript, split into a Node-side
-**main process**, a **preload** bridge and a React **renderer**, sharing a typed
-contract in `src/shared`. A **Rust/WebAssembly core** handles pure data logic
-used by both the renderer and the main process.
+Lagu is currently an Electron application written in TypeScript, split into a
+Node-side **main process**, a **preload** bridge and a React **renderer**, sharing
+a typed contract in `src/shared`. A **Rust/WebAssembly core** handles pure data
+logic used by both the renderer and the main process. A **Tauri 2 shell** in
+`src-tauri/` is being migrated incrementally alongside Electron.
 
 ```
 src/
@@ -26,7 +27,7 @@ src/
     components/     TopBar, NowPlaying, BottomBar, LibraryView, GlobalSearch,
                     Browse, SettingsView, QueuePanel, PlaylistSidebar, ...
     icons/          icon set and branding assets
-    lib/            album grouping wrapper, formatting, navigation, keybinds
+    lib/            album grouping wrapper, formatting, navigation, keybinds, laguApi adapter
     player/         audio engine (crossfade + 8D), queue wrapper
     state/          React hooks (library, player, settings, artwork, ...)
     theme/          palette wrapper + DOM applyTheme
@@ -34,6 +35,7 @@ src/
     styles/         global.css + redesign.css
 rust/
   lagu-core/      zero-dependency Rust crate compiled to WebAssembly (renderer + main)
+src-tauri/      Tauri 2 shell: Rust commands, store slice, capabilities and config
 shared/         types, IPC channel names, keybinds, media helpers
 ```
 
@@ -53,6 +55,24 @@ shared/         types, IPC channel names, keybinds, media helpers
 - **Renderer** is React 19. It talks to the main process only through
   `window.lagu` and renders the interface. The production bundle enforces a
   Content Security Policy including `'wasm-unsafe-eval'` for the WASM core.
+
+## Tauri migration (in progress)
+
+- **Electron stays the default shell** until the Tauri backend reaches parity.
+  The renderer talks through `src/renderer/src/lib/laguApi.ts`, which picks the
+  Electron preload bridge when available and Tauri commands when running under
+  Tauri.
+- **Ported first slice:** settings defaults live in
+  `rust/lagu-core/src/settings.rs`, and `src-tauri` exposes commands for
+  `settings_get/set/reset`, `queue_get/save`, `app_data_folder`, and window
+  fullscreen. The Tauri store writes the same `~/Lagu/settings.json` root as
+  Electron, preserving unported keys and using atomic writes plus `.bak`
+  fallback.
+- **Still stubbed in the Tauri adapter:** library scanning, metadata tags,
+  playback/protocol streaming, artwork, lyrics, discovery, playlists and
+  updater return empty results so the UI can boot with an empty library.
+- **Next slices:** library scan + metadata reader, `lagu://` protocol and
+  playback, then network lookups, updater and packaging.
 
 ## Rust/WASM core
 

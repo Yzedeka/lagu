@@ -8,6 +8,8 @@ dist/
 # Rust build output
 rust/target/
 rust/lagu-core/target/
+src-tauri/target/
+src-tauri/gen/
 
 # Packaged artifacts (keep the icons below)
 build/*

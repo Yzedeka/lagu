@@ -14,8 +14,7 @@ import {
   toggleShuffleQueue
 } from '@renderer/player/queue'
 import { resetPlaybackTime } from '@renderer/state/usePlaybackTime'
-
-const api = window.lagu
+import { api } from '@renderer/lib/laguApi'
 
 interface PlayerModel {
   queue: QueueState

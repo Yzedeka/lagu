@@ -1,0 +1,18 @@
+[package]
+name = "lagu"
+version = "1.0.0"
+description = "Lagu Music Player Tauri shell (in-progress migration from Electron)"
+authors = ["Lagu"]
+edition = "2021"
+
+[lib]
+name = "lagu_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde_json = "1"
+lagu-core = { path = "../rust/lagu-core" }

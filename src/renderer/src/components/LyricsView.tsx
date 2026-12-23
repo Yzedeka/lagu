@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Lyrics } from '@shared/types'
 import { usePlaybackTime } from '@renderer/state/usePlaybackTime'
 import { EditIcon } from '@renderer/icons'
-
-const api = window.lagu
+import { api } from '@renderer/lib/laguApi'
 
 interface LyricsViewProps {
   trackId: string | null

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AppSettings } from '@shared/types'
 import { defaultSettings } from '@renderer/state/defaults'
-
-const api = window.lagu
+import { api } from '@renderer/lib/laguApi'
 
 interface SettingsModel {
   settings: AppSettings

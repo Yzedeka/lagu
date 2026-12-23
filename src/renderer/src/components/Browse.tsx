@@ -53,8 +53,7 @@ import { SearchBar } from './SearchBar'
 import { GridIcon, ListIcon } from '@renderer/icons'
 import { formatTotalDuration, folderName } from '@renderer/lib/format'
 import type { BrowseSection } from '@renderer/lib/navigation'
-
-const api = window.lagu
+import { api } from '@renderer/lib/laguApi'
 
 export interface MetadataActions {
   update: (trackIds: string[], patch: MetadataPatch) => void

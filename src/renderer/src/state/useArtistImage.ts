@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
+import { api } from '@renderer/lib/laguApi'
 
-const api = window.lagu
 const cache = new Map<string, Promise<string | null>>()
 
 function artistImageFor(name: string): Promise<string | null> {

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { UpdateStatus } from '@shared/types'
-
-const api = window.lagu
+import { api } from '@renderer/lib/laguApi'
 
 /** Live auto-update status from the main process. */
 export function useUpdater(): UpdateStatus {

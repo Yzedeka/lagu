@@ -1,6 +1,7 @@
 import appIconUrl from '@renderer/icons/app_icon.png'
 import { CheckIcon } from '@renderer/icons'
 import { useUpdater } from '@renderer/state/useUpdater'
+import { api } from '@renderer/lib/laguApi'
 
 /** Full-window screen shown while the app is updating itself. */
 export function UpdateScreen() {
@@ -47,7 +48,7 @@ export function UpdateScreen() {
           <button
             type="button"
             className="primary-btn update-screen__action"
-            onClick={() => void window.lagu.update.install()}
+            onClick={() => void api.update.install()}
           >
             <CheckIcon size={15} /> Restart and update
           </button>

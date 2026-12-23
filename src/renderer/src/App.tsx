@@ -39,8 +39,7 @@ import {
   LyricsImportIcon,
   SearchIcon
 } from '@renderer/icons'
-
-const api = window.lagu
+import { api } from '@renderer/lib/laguApi'
 
 export function App() {
   const library = useLibrary()

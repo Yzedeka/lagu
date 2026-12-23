@@ -113,6 +113,22 @@ implementations were left behind, and no new dependencies were added.
   left in old `settings.json` files are dropped instead of being carried
   forward.
 
+## Tauri migration started
+
+- Added a Tauri 2 shell in `src-tauri/` while keeping Electron as the default
+  shell. The renderer now imports one typed adapter
+  (`src/renderer/src/lib/laguApi.ts`) that selects Electron preload or Tauri
+  commands.
+- Ported first slice: shared default settings in
+  `rust/lagu-core/src/settings.rs`; Tauri commands and store in
+  `src-tauri/src/` for settings get/set/reset, queue load/save, data folder and
+  fullscreen; a standalone `vite.tauri.config.ts` renderer build.
+- Verified with `npm run typecheck`, `npm test`, `npm run build` and
+  `npm run build:tauri`, plus Tauri CLI config/environment inspection, Cargo
+  dependency fetch, `cargo metadata` and `rustfmt --check`. A full Tauri Rust
+  compile needs MSVC Build Tools/SDK linker files, which are not installed in
+  this environment (WebView2 is present).
+
 ## Dependencies
 
 All dependencies in the root `package.json` and the separate website

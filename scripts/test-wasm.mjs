@@ -1009,6 +1009,20 @@ assert(
   `vinyl spec: ${JSON.stringify(vinylSpec)}`
 )
 
+// --- Shared settings defaults (for the Tauri store) -----------------------
+const settingsDefaults = withInput('', (p, l) => out(core.settings_defaults(p, l)))
+const defaults = JSON.parse(settingsDefaults)
+assert(
+  defaults.visualizerStyle === 'mirror' &&
+    defaults.progressThickness === 'normal' &&
+    defaults.vinylAlbums === true &&
+    defaults.keybindings?.playPause === ' ' &&
+    defaults.keybindings?.fullscreen === 'f' &&
+    defaults.volume === 0.8 &&
+    defaults.seekStep === 5,
+  `settings defaults: ${settingsDefaults.slice(0, 120)}`
+)
+
 // --- Protocol helpers (MIME + Range parsing) -------------------------------
 const mimeMp3 = withInput('/music/Track.MP3', (p, l) => out(core.mime_for(p, l)))
 const mimeWebp = withInput('C:\\art\\cover.webp', (p, l) => out(core.mime_for(p, l)))

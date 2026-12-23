@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-
-const api = window.lagu
+import { api } from '@renderer/lib/laguApi'
 
 /** Resolve a playlist's custom cover file to a renderer-safe URL. */
 export function usePlaylistCover(cover: string | null | undefined): string | null {

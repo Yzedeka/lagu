@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Playlist } from '@shared/types'
-
-const api = window.lagu
+import { api } from '@renderer/lib/laguApi'
 
 interface PlaylistsModel {
   playlists: Playlist[]

@@ -25,6 +25,7 @@ import {
 import { Range } from './Range'
 import { SearchBar } from './SearchBar'
 import { KEYBIND_ACTIONS, defaultBindings, keyLabel, normalizeKey } from '@renderer/lib/keybinds'
+import { api } from '@renderer/lib/laguApi'
 
 interface SettingsViewProps {
   settings: AppSettings
@@ -142,8 +143,6 @@ function Switch({ on, onChange }: { on: boolean; onChange: (value: boolean) => v
     />
   )
 }
-
-const api = window.lagu
 
 export function SettingsView({
   settings,

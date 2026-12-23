@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LibraryFolder, PinnedItem, ScanError, ScanProgress, Track, UnsupportedFile } from '@shared/types'
 import { compareTracks } from '@shared/sort'
 import { bumpArtworkVersion, seedArtworkUrls } from '@renderer/state/useArtwork'
-
-const api = window.lagu
+import { api } from '@renderer/lib/laguApi'
 
 /** Scan batches arriving within this window are merged into one re-sort. */
 const BATCH_FLUSH_MS = 250

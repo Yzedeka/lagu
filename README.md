@@ -74,7 +74,7 @@ Fixed controls:
 
 ## Tech stack
 
-- **Desktop shell**: Electron with electron-vite and electron-builder.
+- **Desktop shell**: Electron with electron-vite and electron-builder remains the default. A Tauri 2 shell is being ported incrementally in `src-tauri/`; settings, queue persistence, data folder and window fullscreen are already wired through the shared Rust core and a renderer API adapter.
 - **UI**: React 19 and TypeScript, with Material Symbols icons and the Inter typeface.
 - **Rust core**: zero-dependency crate in `rust/lagu-core`, compiled to `wasm32-unknown-unknown` and inlined into both the renderer and the main process. Discovery, lyrics, cover-art matching, queue state, filename inference, catalog building, vinyl spec and protocol helpers keep their logic in Rust; the Node side only performs file/network I/O and renders the UI.
 - **Audio**: HTMLAudioElement playback through a Web Audio graph for crossfade, 8D audio and the visualizer. Local files are served through the `lagu://` protocol with HTTP range support, with MIME and Range parsing in the Rust core.
@@ -93,6 +93,8 @@ npm run typecheck    # TypeScript checks for node and web
 npm test             # WASM smoke tests
 npm start            # preview the built bundle
 npm run build:wasm   # rebuild the Rust/WASM core (requires wasm32-unknown-unknown)
+npm run build:tauri  # build only the renderer bundle for the Tauri shell
+npm run tauri dev    # run the in-progress Tauri shell (needs MSVC Build Tools + WebView2)
 ```
 
 Packaging commands (`npm run dist:win`, `dist:mac`, `dist:linux`, `dist:flatpak`, `dist:all`) write artifacts to `build/`. See [Building & Packaging](docs/building-and-packaging.md) for details.
@@ -106,6 +108,7 @@ src/
   renderer/src/  React UI, player engine, hooks, theme and WASM bridge
   shared/        shared types, IPC channels and keybind definitions
 rust/lagu-core/  zero-dependency Rust crate compiled to WebAssembly
+src-tauri/       Tauri 2 shell being ported incrementally (settings/queue slice first)
 docs/            Markdown documentation (the website repository renders a copy of these)
 Branding/        gradient app icon, colour note mark, wordmark, frame and mesh-gradient assets
 scripts/         WASM, Flatpak, Arch and APK helper scripts

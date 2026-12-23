@@ -1,0 +1,107 @@
+mod store;
+
+use serde_json::Value;
+use std::sync::Mutex;
+use store::Store;
+use tauri::{Emitter, Manager, State};
+
+struct AppState {
+    store: Mutex<Store>,
+}
+
+#[tauri::command]
+fn settings_get(state: State<'_, AppState>) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    Ok(store.settings())
+}
+
+#[tauri::command]
+fn settings_set(state: State<'_, AppState>, patch: Value) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    store.update_settings(&patch)
+}
+
+#[tauri::command]
+fn settings_reset(state: State<'_, AppState>) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    store.reset_settings()
+}
+
+#[tauri::command]
+fn queue_get(state: State<'_, AppState>) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    Ok(store.queue())
+}
+
+#[tauri::command]
+fn queue_save(state: State<'_, AppState>, queue: Value) -> Result<bool, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    store.save_queue(&queue)?;
+    Ok(true)
+}
+
+#[tauri::command]
+fn app_data_folder(state: State<'_, AppState>) -> Result<String, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    Ok(store.data_folder())
+}
+
+#[tauri::command]
+fn app_open_data_folder(state: State<'_, AppState>) -> Result<String, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    // The folder opener is added with the desktop integration slice.
+    Ok(store.data_folder())
+}
+
+#[tauri::command]
+fn window_toggle_fullscreen(window: tauri::WebviewWindow) -> Result<bool, String> {
+    let next = !window.is_fullscreen().map_err(|err| err.to_string())?;
+    window.set_fullscreen(next).map_err(|err| err.to_string())?;
+    let _ = window.emit("window:fullscreen-changed", next);
+    Ok(next)
+}
+
+pub fn run() {
+    tauri::Builder::default()
+        .setup(|app| {
+            let store =
+                Store::new().map_err(|err| std::io::Error::new(std::io::ErrorKind::Other, err))?;
+            app.manage(AppState {
+                store: Mutex::new(store),
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            settings_get,
+            settings_set,
+            settings_reset,
+            queue_get,
+            queue_save,
+            app_data_folder,
+            app_open_data_folder,
+            window_toggle_fullscreen
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Lagu");
+}

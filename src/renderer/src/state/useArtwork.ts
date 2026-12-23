@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
+import { api } from '@renderer/lib/laguApi'
 
-const api = window.lagu
 const urls = new Map<string, string | null>()
 const staleUrls = new Map<string, string | null>()
 const pending = new Map<string, Promise<string | null>>()
