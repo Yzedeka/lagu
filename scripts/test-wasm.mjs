@@ -562,6 +562,64 @@ assert(
   `studio album wins over compilations and edition suffixes: ${JSON.stringify(studioAlbum)}`
 )
 
+// Music videos search by their cleaned title and tolerate channel names and
+// longer video runtimes (intro/outro) while still matching the song entry.
+const videoTrack = {
+  title: 'PSY - GANGNAM STYLE (Official Video)',
+  artist: 'officialpsy',
+  album: 'Unknown Album',
+  albumArtist: 'officialpsy',
+  genre: [],
+  duration: 252.3,
+  isVideo: true
+}
+const videoPlan = discoveryPlan(videoTrack)
+assert(
+  videoPlan.mode === 'title-only' && videoPlan.query === 'PSY - GANGNAM STYLE' && videoPlan.needsLookup,
+  `video plan: ${JSON.stringify(videoPlan)}`
+)
+const videoDeezer = {
+  data: [
+    {
+      id: 4242,
+      title: 'Gangnam Style',
+      duration: 219,
+      rank: 808788,
+      artist: { name: 'Psy' },
+      album: { id: 1, title: 'Gangnam Style' }
+    }
+  ]
+}
+const videoDetail = {
+  id: 4242,
+  title: 'Gangnam Style',
+  duration: 219,
+  rank: 808788,
+  release_date: '2012-07-15',
+  track_position: 1,
+  artist: { name: 'Psy' },
+  album: { id: 1, title: 'Gangnam Style' },
+  genre: { name: 'Pop' }
+}
+const videoMatch = discoveryEvaluate(
+  videoTrack,
+  { deezer: JSON.stringify(videoDeezer), deezerDetail: JSON.stringify(videoDetail) }
+)
+assert(
+  videoMatch.found &&
+    videoMatch.match.artist === 'Psy' &&
+    videoMatch.match.album === 'Gangnam Style' &&
+    videoMatch.match.year === 2012 &&
+    videoMatch.patch.title === 'Gangnam Style' &&
+    videoMatch.patch.artist === 'Psy' &&
+    videoMatch.patch.albumArtist === 'Psy' &&
+    videoMatch.patch.album === 'Gangnam Style' &&
+    videoMatch.patch.year === 2012 &&
+    videoMatch.patch.trackNo === 1 &&
+    JSON.stringify(videoMatch.patch.genre) === JSON.stringify(['Pop']),
+  `video metadata match: ${JSON.stringify(videoMatch)}`
+)
+
 // Complete metadata needs no lookup; empty sources fail gracefully.
 const completePlan = discoveryPlan({
   title: 'Dreams',

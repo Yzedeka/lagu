@@ -35,7 +35,10 @@ Playback uses Chromium's native decoders:
 
 `.ogg` audio and `.mp4` / `.mov` music videos are scanned and playable too;
 video files show their video in Now Playing when the bottom-bar video button is
-used. Known audio formats Chromium cannot decode (`wma`, `ape`, `aiff`, `dsf`,
+used. Metadata discovery searches videos like songs: it searches by the cleaned
+title, strips video markers such as `M/V` and `(Official Video)`, tolerates
+music-video runtimes that differ from the album track, and replaces upload
+channel names with the matched recording artist. Known audio formats Chromium cannot decode (`wma`, `ape`, `aiff`, `dsf`,
 `mpc`, `midi` and similar) are listed in the unsupported-files notice. See
 [Limitations](limitations.md).
 

@@ -30,7 +30,11 @@
 - **Music videos** - when the playing file is an MP4, MOV or M4V music video, a
   video button appears next to Queue in the bottom bar. Clicking it switches to
   Now Playing and shows the video where the cover normally sits; the bottom bar
-  controls and visualizer keep working.
+  controls and visualizer keep working. Fullscreen fills the app window with
+  the video using the bottom bar as the only volume control (no native video
+  controls or second audio stream), and metadata lookup works the same as for
+  songs (wide duration tolerance, video-title cleanup and channel-name artist
+  replacement).
 - **Fullscreen** - the button at the bottom right (above the lyrics button)
   toggles fullscreen. In fullscreen Now Playing the bottom bar tucks away and
   slides back up when you move the pointer near the bottom edge; the visualizer

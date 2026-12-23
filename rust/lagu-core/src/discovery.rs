@@ -74,6 +74,17 @@ const TITLE_QUALIFIER_TOKENS: &[&str] = &[
     "prod",
     "unplugged",
     "single",
+    "video",
+    "mv",
+    "visualizer",
+    "official",
+    "hd",
+    "hq",
+    "4k",
+    "8k",
+    "lyric",
+    "lyrics",
+    "audio",
 ];
 
 const ALBUM_EDITION_TOKENS: &[&str] = &[
@@ -288,6 +299,34 @@ fn strip_qualifiers(raw: &str) -> String {
     let mut text = strip_bracket_blocks(raw, is_title_qualifier);
 
     loop {
+        let lower = text.to_ascii_lowercase();
+        let mut cut = None;
+        for suffix in [
+            " m/v",
+            " mv",
+            " official music video",
+            " official video",
+            " music video",
+            " lyric video",
+            " visualizer",
+            " audio",
+            " hd",
+            " hq",
+            " 4k",
+            " 8k",
+        ] {
+            if lower.ends_with(suffix) {
+                cut = Some(text.len() - suffix.len());
+                break;
+            }
+        }
+        match cut {
+            Some(len) if len > 0 => text = text[..len].trim().to_string(),
+            _ => break,
+        }
+    }
+
+    loop {
         let Some(pos) = text.rfind(" - ") else {
             break;
         };
@@ -381,6 +420,7 @@ struct TrackInput {
     track_no: Option<i64>,
     genre: Vec<String>,
     duration: Option<f64>,
+    is_video: bool,
 }
 
 impl TrackInput {
@@ -435,6 +475,7 @@ fn parse_track(value: &Json) -> TrackInput {
         })
         .unwrap_or_default();
     let duration = value.f64_of("duration").filter(|d| *d > 0.0);
+    let is_video = matches!(value.get("isVideo"), Some(Json::Bool(true)));
 
     TrackInput {
         title: raw_title,
@@ -446,6 +487,7 @@ fn parse_track(value: &Json) -> TrackInput {
         track_no,
         genre,
         duration,
+        is_video,
     }
 }
 
@@ -525,19 +567,21 @@ fn case_hints(track: &TrackInput) -> Vec<&'static str> {
 }
 
 fn build_plan(track: &TrackInput) -> Plan {
-    let mode = if track.artist_known() {
-        Mode::ArtistTitle
-    } else if track.album_known() {
-        Mode::TitleAlbum
-    } else {
-        Mode::TitleOnly
-    };
-
     let stripped = strip_qualifiers(&track.title);
     let search_title = if stripped.is_empty() {
         track.title.clone()
     } else {
         stripped
+    };
+
+    let mode = if track.is_video {
+        Mode::TitleOnly
+    } else if track.artist_known() {
+        Mode::ArtistTitle
+    } else if track.album_known() {
+        Mode::TitleAlbum
+    } else {
+        Mode::TitleOnly
     };
 
     let query = collapse_spaces(&match mode {
@@ -1004,6 +1048,20 @@ fn duration_quality(
     Ok(Some((1.0 - diff / tolerance).clamp(0.0, 1.0)))
 }
 
+/// Music videos often include an intro or outro, so duration is a soft signal
+/// instead of a hard gate.
+fn video_duration_quality(track_duration: Option<f64>, candidate_duration: Option<f64>) -> Option<f64> {
+    let (Some(track), Some(candidate)) = (track_duration, candidate_duration) else {
+        return None;
+    };
+    if track < 10.0 || candidate < 5.0 {
+        return None;
+    }
+    let tolerance = 120.0;
+    let diff = (track - candidate).abs();
+    Some((1.0 - diff / tolerance).clamp(0.0, 1.0))
+}
+
 fn same_recording(a: &Candidate, b: &Candidate) -> bool {
     let title_sim = token_f1(&tokens(&a.base_title), &tokens(&b.base_title));
     if title_sim < 0.9 {
@@ -1362,7 +1420,11 @@ fn evaluate_cluster(matched: &Matched, track: &TrackInput) -> Result<Evaluation,
     let artist_known = track.artist_known();
     let artist_sim = if artist_known {
         let sim = artist_similarity(&track.artist, &matched.artist);
-        if sim < ARTIST_GATE {
+        // Video uploads often carry a channel name instead of the recording
+        // artist (for example "officialpsy" instead of "Psy"). A strong title
+        // match keeps the candidate alive while artist stays a soft signal.
+        let gate_passed = sim >= ARTIST_GATE || (track.is_video && title_sim >= TITLE_GATE);
+        if !gate_passed {
             return Err("artist");
         }
         sim
@@ -1376,9 +1438,13 @@ fn evaluate_cluster(matched: &Matched, track: &TrackInput) -> Result<Evaluation,
     }
 
     let title_only = track.title_only();
-    let duration_q = match duration_quality(track.duration, matched.duration, title_only) {
-        Ok(value) => value,
-        Err(()) => return Err("duration"),
+    let duration_q = if track.is_video {
+        video_duration_quality(track.duration, matched.duration)
+    } else {
+        match duration_quality(track.duration, matched.duration, title_only) {
+            Ok(value) => value,
+            Err(()) => return Err("duration"),
+        }
     };
 
     let popularity = matched.popularity.clamp(0.0, 1.0);
@@ -1389,7 +1455,19 @@ fn evaluate_cluster(matched: &Matched, track: &TrackInput) -> Result<Evaluation,
         weights += weight;
     };
 
-    if artist_known {
+    if track.is_video {
+        add(title_sim, 0.55);
+        if artist_known {
+            add(artist_sim, 0.15);
+        }
+        if album_known {
+            add(matched.album_match, 0.10);
+        }
+        add(popularity, 0.15);
+        if let Some(quality) = duration_q {
+            add(quality, 0.10);
+        }
+    } else if artist_known {
         add(title_sim, 0.50);
         add(artist_sim, 0.30);
         if album_known {
@@ -1510,6 +1588,10 @@ fn build_patch(track: &TrackInput, matched: &Matched, overwrite: bool) -> MediaP
             if matched.base_title != track.title {
                 patch.title = Some(matched.base_title.clone());
             }
+        } else if track.is_video {
+            if matched.base_title != track.title {
+                patch.title = Some(matched.base_title.clone());
+            }
         } else if case_only_diff(&track.title, &matched.base_title) {
             patch.title = Some(matched.base_title.clone());
         }
@@ -1524,6 +1606,13 @@ fn build_patch(track: &TrackInput, matched: &Matched, overwrite: bool) -> MediaP
                 patch.artist = Some(matched.artist.clone());
             }
         } else if case_only_diff(&track.artist, &matched.artist) {
+            patch.artist = Some(matched.artist.clone());
+        } else if track.is_video
+            && matched.artist != track.artist
+            && artist_similarity(&track.artist, &matched.artist) < ARTIST_GATE
+        {
+            // Video tags often contain the upload channel name instead of the
+            // recording artist; replace it when the song title matched.
             patch.artist = Some(matched.artist.clone());
         }
     }
@@ -1551,6 +1640,11 @@ fn build_patch(track: &TrackInput, matched: &Matched, overwrite: bool) -> MediaP
                 patch.album_artist = Some(matched.artist.clone());
             }
         } else if case_only_diff(&track.raw_album_artist, &matched.artist) {
+            patch.album_artist = Some(matched.artist.clone());
+        } else if track.is_video
+            && matched.artist != track.raw_album_artist
+            && artist_similarity(&track.raw_album_artist, &matched.artist) < ARTIST_GATE
+        {
             patch.album_artist = Some(matched.artist.clone());
         }
     }
@@ -1779,6 +1873,9 @@ mod tests {
             strip_qualifiers("Dreams (Will Come Alive)"),
             "Dreams (Will Come Alive)"
         );
+        assert_eq!(strip_qualifiers("Song (Official Video)"), "Song");
+        assert_eq!(strip_qualifiers("Song - Official Music Video"), "Song");
+        assert_eq!(strip_qualifiers("Song M/V"), "Song");
     }
 
     #[test]
@@ -1812,6 +1909,7 @@ mod tests {
             track_no: None,
             genre: Vec::new(),
             duration: None,
+            is_video: false,
         };
         let plan = build_plan(&track);
         assert!(plan.mode == Mode::TitleOnly);
@@ -1819,5 +1917,25 @@ mod tests {
         assert!(plan.needs_lookup);
         assert!(plan.missing.contains(&"artist"));
         assert!(plan.case_hints.contains(&"title"));
+    }
+
+    #[test]
+    fn video_plan_searches_by_song_title() {
+        let track = TrackInput {
+            title: "PSY - GANGNAM STYLE (Official Video)".to_string(),
+            artist: "officialpsy".to_string(),
+            album: String::new(),
+            raw_album: "Unknown Album".to_string(),
+            raw_album_artist: "officialpsy".to_string(),
+            year: None,
+            track_no: None,
+            genre: Vec::new(),
+            duration: Some(252.0),
+            is_video: true,
+        };
+        let plan = build_plan(&track);
+        assert!(plan.mode == Mode::TitleOnly);
+        assert_eq!(plan.query, "PSY - GANGNAM STYLE");
+        assert!(plan.needs_lookup);
     }
 }

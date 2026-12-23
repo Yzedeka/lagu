@@ -350,6 +350,40 @@
   background: #000;
 }
 
+/* Video fullscreen: use the app window fullscreen + bottom bar, not the
+ * browser's native video controls, so there is only one volume slider and one
+ * audio stream. */
+.app--video-fullscreen .topbar,
+.app--video-fullscreen .player-meta,
+.app--video-fullscreen .player-visualizer {
+  display: none;
+}
+
+.app--video-fullscreen .player-screen {
+  padding: 0;
+  gap: 0;
+}
+
+.app--video-fullscreen .player-stage {
+  height: 100%;
+}
+
+.app--video-fullscreen .player-video {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border: none;
+  border-radius: 0;
+}
+
+.app--video-fullscreen .player-video__el {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 /* Vinyl: subtle shading, fine groove rings kept away from the label. */
 .player-vinyl {
   position: absolute;

@@ -77,6 +77,10 @@ export function App() {
   const [artworkPalette, setArtworkPalette] = useState<Palette | null>(null)
   const initialisedView = useRef(false)
 
+  const lyricsOpen = settings.showLyrics && Boolean(player.currentTrack)
+  const hasMusicVideo = isMusicVideoTrack(player.currentTrack)
+  const showVideo = videoOpen && hasMusicVideo && !lyricsOpen
+
   // Queue visibility is kept in a local state (closed on launch) and mirrored
   // into settings so the Settings switch and the bottom-bar button agree.
   const queueOpenRef = useRef(queueOpen)
@@ -349,10 +353,6 @@ export function App() {
     setQueueVisible
   ])
 
-  const lyricsOpen = settings.showLyrics && Boolean(player.currentTrack)
-  const hasMusicVideo = isMusicVideoTrack(player.currentTrack)
-  const showVideo = videoOpen && hasMusicVideo && !lyricsOpen
-
   useEffect(() => {
     if (!hasMusicVideo) setVideoOpen(false)
   }, [hasMusicVideo, player.currentTrack?.id])
@@ -577,6 +577,7 @@ export function App() {
     settings.showTrackArtwork ? '' : 'app--no-track-art',
     settings.progressStyle === 'solid' ? 'app--solid-progress' : '',
     settings.lyricsAlign === 'left' ? 'app--lyrics-left' : '',
+    isFullscreen && showVideo && selection === 'now' ? 'app--video-fullscreen' : '',
     immersive ? 'app--immersive' : '',
     immersive && !barRevealed ? 'app--bar-hidden' : ''
   ]
@@ -722,8 +723,24 @@ export function App() {
               ref={fullscreenBtnRef}
               type="button"
               className="player-fullscreen"
-              title={isFullscreen ? 'Exit fullscreen (F)' : 'Fullscreen (F)'}
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+              title={
+                showVideo
+                  ? isFullscreen
+                    ? 'Exit video fullscreen (F)'
+                    : 'Fullscreen video (F)'
+                  : isFullscreen
+                    ? 'Exit fullscreen (F)'
+                    : 'Fullscreen (F)'
+              }
+              aria-label={
+                showVideo
+                  ? isFullscreen
+                    ? 'Exit video fullscreen'
+                    : 'Fullscreen video'
+                  : isFullscreen
+                    ? 'Exit fullscreen'
+                    : 'Fullscreen'
+              }
               onClick={toggleFullscreen}
             >
               {isFullscreen ? <FullscreenExitIcon size={26} /> : <FullscreenIcon size={26} />}

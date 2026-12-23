@@ -15,6 +15,7 @@ import type {
   MetadataPatch,
   Track
 } from '@shared/types'
+import { isMusicVideoTrack } from '@shared/media'
 import {
   evaluateDiscoveryCore,
   planDiscoveryCore,
@@ -40,7 +41,8 @@ function trackPayload(track: Track): Record<string, unknown> {
     year: track.year ?? null,
     trackNo: track.trackNo ?? null,
     genre: Array.isArray(track.genre) ? track.genre : [],
-    duration: typeof track.duration === 'number' ? track.duration : null
+    duration: typeof track.duration === 'number' ? track.duration : null,
+    isVideo: isMusicVideoTrack(track)
   }
 }
 

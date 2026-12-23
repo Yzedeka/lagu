@@ -21,6 +21,10 @@ export function MusicVideo({ track, playing }: MusicVideoProps) {
   const syncPlayback = (): void => {
     const video = videoRef.current
     if (!video) return
+    // The engine is the only audio source; keep the video element silent even
+    // if the browser's native media controls are involved.
+    video.muted = true
+    video.volume = 0
     if (video.readyState >= 1 && Math.abs(video.currentTime - time) > 0.25) {
       try {
         video.currentTime = time
@@ -35,6 +39,8 @@ export function MusicVideo({ track, playing }: MusicVideoProps) {
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
+    video.muted = true
+    video.volume = 0
     if (playing) void video.play().catch(() => undefined)
     else video.pause()
   }, [playing, src])
