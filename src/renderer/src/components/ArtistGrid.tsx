@@ -90,11 +90,6 @@ function ArtistCard({
       <div className="artist-card__bio" title={bio || undefined}>
         {bio ? bio : <span className="artist-card__bio--empty">No bio yet</span>}
       </div>
-
-      <div className="artist-card__meta">
-        {group.albums.length > 0 ? `${group.albums.length} album${group.albums.length === 1 ? '' : 's'} · ` : ''}
-        {group.trackCount} track{group.trackCount === 1 ? '' : 's'}
-      </div>
     </div>
   )
 }

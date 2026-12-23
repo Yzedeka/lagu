@@ -22,7 +22,8 @@ export function registerIpc(
     tracks: library.getAllTracks(),
     scanning: library.isScanning,
     hiddenCount: library.hiddenCount,
-    pinned: library.getPinned()
+    pinned: library.getPinned(),
+    artworkBaseUrl: library.getArtworkBaseUrl()
   }))
 
   ipcMain.handle(IPC.libraryPickFolder, async () => {

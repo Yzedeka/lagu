@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LibraryFolder, PinnedItem, ScanError, ScanProgress, Track, UnsupportedFile } from '@shared/types'
 import { compareTracks } from '@shared/sort'
-import { bumpArtworkVersion } from '@renderer/state/useArtwork'
+import { bumpArtworkVersion, seedArtworkUrls } from '@renderer/state/useArtwork'
 
 const api = window.lagu
 
@@ -44,6 +44,8 @@ export function useLibrary(): LibraryModel {
   const [hiddenCount, setHiddenCount] = useState(0)
   const [pinned, setPinnedState] = useState<PinnedItem[]>([])
 
+  const artworkBaseRef = useRef('')
+
   // Merge incoming tracks by id, keeping a canonical sort order.
   const mergeTracks = useCallback((incoming: Track[]) => {
     setTracks((prev) => {
@@ -76,6 +78,8 @@ export function useLibrary(): LibraryModel {
     let cancelled = false
     void api.library.state().then((state) => {
       if (cancelled) return
+      artworkBaseRef.current = state.artworkBaseUrl
+      seedArtworkUrls(state.tracks, state.artworkBaseUrl)
       setFolders(state.folders)
       setTracks([...state.tracks].sort(compareTracks))
       setScanning(state.scanning)
@@ -88,6 +92,7 @@ export function useLibrary(): LibraryModel {
       setScanning(p.scanning)
     })
     const offBatch = api.events.onBatch((batch) => {
+      seedArtworkUrls(batch.tracks, artworkBaseRef.current)
       pendingRef.current.push(...batch.tracks)
       if (!flushTimerRef.current) flushTimerRef.current = setTimeout(flushPending, BATCH_FLUSH_MS)
     })
@@ -101,6 +106,8 @@ export function useLibrary(): LibraryModel {
       // Re-sync folders/tracks in case the scan was started outside the hook.
       bumpArtworkVersion()
       void api.library.state().then((state) => {
+        artworkBaseRef.current = state.artworkBaseUrl
+        seedArtworkUrls(state.tracks, state.artworkBaseUrl)
         setFolders(state.folders)
         setTracks([...state.tracks].sort(compareTracks))
       })
@@ -111,6 +118,8 @@ export function useLibrary(): LibraryModel {
       dropPending()
       bumpArtworkVersion()
       void api.library.state().then((state) => {
+        artworkBaseRef.current = state.artworkBaseUrl
+        seedArtworkUrls(state.tracks, state.artworkBaseUrl)
         setFolders(state.folders)
         setTracks([...state.tracks].sort(compareTracks))
         setHiddenCount(state.hiddenCount)

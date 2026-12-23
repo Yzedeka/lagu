@@ -813,6 +813,11 @@ export class LibraryService {
     return this.tracks.get(id)
   }
 
+  /** Base lagu:// URL (ending in a path separator) for cached artwork files. */
+  getArtworkBaseUrl(): string {
+    return mediaUrlFor(this.store.artworkDir + path.sep)
+  }
+
   async artworkUrl(trackId: string): Promise<string | null> {
     const track = this.tracks.get(trackId)
     if (!track || !track.artworkFile) return null

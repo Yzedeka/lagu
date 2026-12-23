@@ -94,6 +94,7 @@ export interface LaguApi {
       scanning: boolean
       hiddenCount: number
       pinned: PinnedItem[]
+      artworkBaseUrl: string
     }>
     pickFolder(): Promise<string | null>
     addFolder(path: string): Promise<LibraryFolder | null>

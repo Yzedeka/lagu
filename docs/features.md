@@ -52,7 +52,8 @@
   vinyl record of the same height with the artwork as its centre label; the
   disc spins while you hover a tile and spins continuously on the album detail
   page. The original Lagu cover3d perspective and groove pattern are kept.
-- **Artists** - simple artist cards; open one for albums, tracks, an editable
+- **Artists** - circular artist portraits with the bio directly under the
+  name; open one for the album/track/duration line, albums, tracks, an editable
   bio and album art.
 - **Playlists** - build collections from any track context menu. Playlist
   covers use a custom image when set, otherwise a 2x2 mosaic of the first four

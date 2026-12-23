@@ -2062,13 +2062,6 @@ button,
   opacity: 0.85;
 }
 
-.artist-card__meta {
-  margin-top: 8px;
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
-  color: var(--text-dim);
-}
-
 .artist-card:hover .artist-card__name {
   color: var(--accent);
 }

@@ -100,33 +100,6 @@ export function ArtistView({
 
         <div className="profile__info">
           <h1 className="profile__name">{name}</h1>
-          <div className="profile__meta">
-            <span>
-              {tracks.length} track{tracks.length === 1 ? '' : 's'}
-            </span>
-            {albums.length > 0 && (
-              <>
-                <span className="profile__meta-dot">{'\u00b7'}</span>
-                <span>
-                  {albums.length} album{albums.length === 1 ? '' : 's'}
-                </span>
-              </>
-            )}
-            <span className="profile__meta-dot">{'\u00b7'}</span>
-            <span>{formatTotalDuration(total)}</span>
-          </div>
-
-          <div className="profile__actions">
-            <button
-              type="button"
-              className="play-btn"
-              title={playingHere ? 'Pause' : 'Play'}
-              disabled={tracks.length === 0}
-              onClick={() => (playingHere ? onToggle() : onPlayContext(tracks, 0))}
-            >
-              {playingHere ? <PauseIcon size={21} /> : <PlayIcon size={21} />}
-            </button>
-          </div>
 
           <div className="profile__bio">
             {editing ? (
@@ -177,6 +150,34 @@ export function ArtistView({
                 <EditIcon size={14} /> Add a bio
               </button>
             )}
+          </div>
+
+          <div className="profile__meta">
+            <span>
+              {tracks.length} track{tracks.length === 1 ? '' : 's'}
+            </span>
+            {albums.length > 0 && (
+              <>
+                <span className="profile__meta-dot">{'\u00b7'}</span>
+                <span>
+                  {albums.length} album{albums.length === 1 ? '' : 's'}
+                </span>
+              </>
+            )}
+            <span className="profile__meta-dot">{'\u00b7'}</span>
+            <span>{formatTotalDuration(total)}</span>
+          </div>
+
+          <div className="profile__actions">
+            <button
+              type="button"
+              className="play-btn"
+              title={playingHere ? 'Pause' : 'Play'}
+              disabled={tracks.length === 0}
+              onClick={() => (playingHere ? onToggle() : onPlayContext(tracks, 0))}
+            >
+              {playingHere ? <PauseIcon size={21} /> : <PlayIcon size={21} />}
+            </button>
           </div>
         </div>
       </header>

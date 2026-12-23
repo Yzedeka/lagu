@@ -1717,14 +1717,14 @@
   width: 100%;
   height: auto;
   aspect-ratio: 1;
-  border-radius: calc(var(--radius) * 2);
+  border-radius: 50%;
 }
 
 .app--redesign .artist-card__art {
   width: 100%;
   height: 100%;
   border: 1px solid var(--shell-border);
-  border-radius: calc(var(--radius) * 2);
+  border-radius: 50%;
   background: var(--shell-elevated);
   box-shadow: none;
   overflow: hidden;
@@ -1739,7 +1739,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 0;
+  border-radius: 50%;
 }
 
 .app--redesign .artist-card__name {
@@ -1751,14 +1751,21 @@
 }
 
 .app--redesign .artist-card__bio {
-  display: none;
+  margin-top: 4px;
+  max-width: 100%;
+  color: var(--shell-dim);
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-align: left;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-.app--redesign .artist-card__meta {
-  margin-top: 2px;
-  color: var(--shell-dim);
-  font-size: 12px;
-  text-align: left;
+.app--redesign .artist-card__bio--empty {
+  color: var(--shell-faint);
+  font-style: italic;
 }
 
 /* Track list --------------------------------------------------------- */
@@ -2291,6 +2298,14 @@
 .app--redesign .profile__bio {
   max-width: 640px;
   margin-top: 12px;
+}
+
+.app--redesign .profile--artist .profile__bio {
+  margin-top: 4px;
+}
+
+.app--redesign .profile--artist .profile__meta {
+  margin-top: 10px;
 }
 
 .app--redesign .profile__bio-text p {
