@@ -1,4 +1,5 @@
 use serde_json::{json, Map, Value};
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -34,6 +35,183 @@ impl Store {
 
     fn state_path(&self) -> PathBuf {
         self.dir.join("settings.json")
+    }
+
+    fn index_path(&self) -> PathBuf {
+        self.dir.join("library.json")
+    }
+
+    fn overrides_path(&self) -> PathBuf {
+        self.dir.join("metadata.json")
+    }
+
+    fn overrides_map(&self) -> Map<String, Value> {
+        match read_json_safe(&self.overrides_path()) {
+            Some(Value::Object(map)) => map,
+            _ => Map::new(),
+        }
+    }
+
+    fn set_root_field(&self, key: &str, value: Value) -> Result<(), String> {
+        let mut root = self.load_root();
+        if let Some(obj) = root.as_object_mut() {
+            obj.insert(key.to_string(), value);
+        }
+        self.write_root(&root)
+    }
+
+    /// Effective library state read from the same files Electron writes.
+    ///
+    /// This is the read-only slice of the library: tracks come from library.json
+    /// with metadata.json overrides applied, hidden ids are filtered out, and
+    /// folders/pins come from the shared state root. Scanning and media
+    /// serving are still handled by Electron.
+    pub fn library_state(&self) -> Value {
+        let root = self.load_root();
+        let folders = root.get("folders").cloned().unwrap_or_else(|| json!([]));
+        let pinned = root.get("pinned").cloned().unwrap_or_else(|| json!([]));
+        let hidden: HashSet<String> = root
+            .get("hidden")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(ToOwned::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let overrides = self.overrides_map();
+        let mut tracks: Vec<Value> = Vec::new();
+
+        if let Some(index) = read_json_safe(&self.index_path()) {
+            if let Some(items) = index.get("tracks").and_then(Value::as_array) {
+                for base in items {
+                    let Some(base_map) = base.as_object() else {
+                        continue;
+                    };
+                    let Some(id) = base_map.get("id").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    if hidden.contains(id) {
+                        continue;
+                    }
+                    let mut track = base_map.clone();
+                    if let Some(Value::Object(override_map)) = overrides.get(id) {
+                        for key in [
+                            "title",
+                            "artist",
+                            "album",
+                            "albumArtist",
+                            "year",
+                            "trackNo",
+                            "genre",
+                            "lyricsOffset",
+                        ] {
+                            if let Some(value) = override_map.get(key) {
+                                track.insert(key.to_string(), value.clone());
+                            }
+                        }
+                        if let Some(cover) = override_map
+                            .get("coverFile")
+                            .and_then(Value::as_str)
+                            .filter(|value| !value.is_empty())
+                        {
+                            track.insert(
+                                "artworkFile".to_string(),
+                                Value::String(cover.to_string()),
+                            );
+                            if let Some(mime) = override_map.get("coverMime") {
+                                track.insert("artworkMime".to_string(), mime.clone());
+                            }
+                            track.insert("hasArtwork".to_string(), Value::Bool(true));
+                        }
+                    }
+                    tracks.push(Value::Object(track));
+                }
+            }
+        }
+
+        json!({
+            "folders": folders,
+            "tracks": tracks,
+            "scanning": false,
+            "hiddenCount": hidden.len(),
+            "pinned": pinned,
+            "artworkBaseUrl": ""
+        })
+    }
+
+    pub fn pinned(&self) -> Value {
+        self.load_root()
+            .get("pinned")
+            .cloned()
+            .unwrap_or_else(|| json!([]))
+    }
+
+    pub fn set_pinned(&self, pinned: &Value) -> Result<Value, String> {
+        if !pinned.is_array() {
+            return Err("Pinned items must be a JSON array".to_string());
+        }
+        self.set_root_field("pinned", pinned.clone())?;
+        Ok(pinned.clone())
+    }
+
+    pub fn playlists(&self) -> Value {
+        self.load_root()
+            .get("playlists")
+            .cloned()
+            .unwrap_or_else(|| json!([]))
+    }
+
+    pub fn set_playlists(&self, playlists: &Value) -> Result<Value, String> {
+        if !playlists.is_array() {
+            return Err("Playlists must be a JSON array".to_string());
+        }
+        self.set_root_field("playlists", playlists.clone())?;
+        Ok(playlists.clone())
+    }
+
+    pub fn artist_bios(&self) -> Value {
+        self.load_root()
+            .get("artistBio")
+            .cloned()
+            .unwrap_or_else(|| json!({}))
+    }
+
+    pub fn artist_bio(&self, name: &str) -> String {
+        self.load_root()
+            .get("artistBio")
+            .and_then(|bios| bios.get(name))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string()
+    }
+
+    pub fn set_artist_bio(&self, name: &str, text: &str) -> Result<String, String> {
+        let mut root = self.load_root();
+        let Some(obj) = root.as_object_mut() else {
+            return Err("Stored state is invalid".to_string());
+        };
+        let entry = obj
+            .entry("artistBio".to_string())
+            .or_insert_with(|| json!({}));
+        if !entry.is_object() {
+            *entry = json!({});
+        }
+        let Some(bios) = entry.as_object_mut() else {
+            return Err("Artist bio storage is invalid".to_string());
+        };
+        let trimmed = text.trim();
+        let saved = if trimmed.is_empty() {
+            bios.remove(name);
+            String::new()
+        } else {
+            bios.insert(name.to_string(), Value::String(trimmed.to_string()));
+            trimmed.to_string()
+        };
+        self.write_root(&root)?;
+        Ok(saved)
     }
 
     fn default_settings() -> Value {

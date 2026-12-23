@@ -56,6 +56,73 @@ fn queue_save(state: State<'_, AppState>, queue: Value) -> Result<bool, String> 
 }
 
 #[tauri::command]
+fn library_state(state: State<'_, AppState>) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    Ok(store.library_state())
+}
+
+#[tauri::command]
+fn pins_set(state: State<'_, AppState>, pinned: Value) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    store.set_pinned(&pinned)
+}
+
+#[tauri::command]
+fn playlists_get(state: State<'_, AppState>) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    Ok(store.playlists())
+}
+
+#[tauri::command]
+fn playlists_set(state: State<'_, AppState>, playlists: Value) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    store.set_playlists(&playlists)
+}
+
+#[tauri::command]
+fn artist_bio_get(state: State<'_, AppState>, name: String) -> Result<String, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    Ok(store.artist_bio(&name))
+}
+
+#[tauri::command]
+fn artist_bio_set(
+    state: State<'_, AppState>,
+    name: String,
+    text: String,
+) -> Result<String, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    store.set_artist_bio(&name, &text)
+}
+
+#[tauri::command]
+fn artist_bios_all(state: State<'_, AppState>) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    Ok(store.artist_bios())
+}
+
+#[tauri::command]
 fn app_data_folder(state: State<'_, AppState>) -> Result<String, String> {
     let store = state
         .store
@@ -98,6 +165,13 @@ pub fn run() {
             settings_reset,
             queue_get,
             queue_save,
+            library_state,
+            pins_set,
+            playlists_get,
+            playlists_set,
+            artist_bio_get,
+            artist_bio_set,
+            artist_bios_all,
             app_data_folder,
             app_open_data_folder,
             window_toggle_fullscreen

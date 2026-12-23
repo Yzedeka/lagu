@@ -31,17 +31,19 @@ npm start           # preview the built bundle
 
 ## Tauri shell (in progress)
 
-Electron remains the default shell. The Tauri 2 migration starts with settings
-and queue persistence, data folder and window fullscreen wired through Rust
-commands and the shared `lagu-core` defaults:
+Electron remains the default shell. The Tauri 2 migration has settings, queue
+persistence, library state reading (from the existing `library.json` and
+`metadata.json` overrides), pins, playlists, artist bios, data folder and window
+fullscreen wired through Rust commands and the shared `lagu-core` defaults:
 
 ```bash
 npm run build:tauri  # build the renderer bundle for Tauri into out/tauri-renderer
 npm run tauri dev    # run the Tauri shell (requires Tauri prerequisites)
 ```
 
-The Tauri window currently boots with an empty library while the rest of the
-backend is ported.
+The Tauri window can read the existing library metadata, pins, playlists and
+artist bios; scanning, artwork serving, playback and the rest of the backend
+are still Electron-only or stubbed.
 
 ## Rebuilding the Rust core (optional)
 

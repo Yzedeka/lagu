@@ -37,14 +37,7 @@ const emptyLyrics = (): Lyrics => ({ synced: false, source: 'none', lines: [] })
  */
 const tauriApi: LaguApi = {
   library: {
-    state: async () => ({
-      folders: [],
-      tracks: [],
-      scanning: false,
-      hiddenCount: 0,
-      pinned: [],
-      artworkBaseUrl: ''
-    }),
+    state: () => invoke('library_state'),
     pickFolder: async () => null,
     addFolder: async () => null,
     removeFolder: async () => [],
@@ -80,18 +73,18 @@ const tauriApi: LaguApi = {
     clearCache: async () => 0
   },
   pins: {
-    set: async (pinned) => pinned
+    set: (pinned) => invoke('pins_set', { pinned })
   },
   playlists: {
-    get: async () => [],
-    set: async (playlists) => playlists,
+    get: () => invoke('playlists_get'),
+    set: (playlists) => invoke('playlists_set', { playlists }),
     setCover: async () => null,
     coverUrl: async () => ''
   },
   artists: {
-    getBio: async () => '',
-    setBio: async (_name, text) => text,
-    getBios: async () => ({})
+    getBio: (name) => invoke('artist_bio_get', { name }),
+    setBio: (name, text) => invoke('artist_bio_set', { name, text }),
+    getBios: () => invoke('artist_bios_all')
   },
   app: {
     dataFolder: () => invoke<string>('app_data_folder'),

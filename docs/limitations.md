@@ -19,10 +19,11 @@ unsupported instead of being silently dropped. They are not converted or played.
 ## Tauri migration
 
 - Electron remains the default desktop shell. The Tauri 2 shell under
-  `src-tauri/` is an in-progress migration: settings, queue persistence, data
-  folder and window fullscreen are ported; library scanning, playback,
-  protocol streaming, artwork/lyrics lookup, metadata discovery, updater and
-  packaging are still stubbed or Electron-only.
+  `src-tauri/` is an in-progress migration: settings, queue persistence, library
+  state reading, pins, playlists, artist bios, data folder and window
+  fullscreen are ported; library scanning, playback, protocol streaming,
+  artwork/lyrics lookup, metadata discovery, updater and packaging are still
+  stubbed or Electron-only.
 - Building the Tauri shell needs the platform toolchain (MSVC Build Tools and
   Windows SDK on Windows, plus WebView2 at runtime).
 

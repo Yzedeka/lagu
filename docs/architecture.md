@@ -62,17 +62,23 @@ shared/         types, IPC channel names, keybinds, media helpers
   The renderer talks through `src/renderer/src/lib/laguApi.ts`, which picks the
   Electron preload bridge when available and Tauri commands when running under
   Tauri.
-- **Ported first slice:** settings defaults live in
-  `rust/lagu-core/src/settings.rs`, and `src-tauri` exposes commands for
-  `settings_get/set/reset`, `queue_get/save`, `app_data_folder`, and window
-  fullscreen. The Tauri store writes the same `~/Lagu/settings.json` root as
-  Electron, preserving unported keys and using atomic writes plus `.bak`
-  fallback.
-- **Still stubbed in the Tauri adapter:** library scanning, metadata tags,
-  playback/protocol streaming, artwork, lyrics, discovery, playlists and
-  updater return empty results so the UI can boot with an empty library.
-- **Next slices:** library scan + metadata reader, `lagu://` protocol and
-  playback, then network lookups, updater and packaging.
+- **Ported so far:** shared default settings in
+  `rust/lagu-core/src/settings.rs`; Tauri commands and store in `src-tauri/` for
+  settings get/set/reset, queue get/save, library state reading (effective
+  tracks from `library.json` + `metadata.json` overrides, hidden filtering,
+  folders, pins, artwork base), pins set, playlists get/set, artist bios
+  get/set/all, data folder and window fullscreen. The Tauri store writes the
+  same `~/Lagu/settings.json` root as Electron, preserving unported keys and
+  using atomic writes plus `.bak` fallback.
+- **Still stubbed or Electron-only:** library scanning and watch, metadata tags
+  and artwork serving, metadata edits/covers, playback and `lagu://` protocol
+  streaming, lyrics, metadata discovery, artwork lookup, playlist cover files,
+  artist profile images, updater and packaging. The Tauri adapter returns empty
+  results for these so the renderer can still boot and show the existing
+  library metadata.
+- **Next slices:** metadata edit persistence, `lagu://` protocol + playback,
+  artwork serving, then library scanning/metadata tags, network lookups,
+  updater and packaging.
 
 ## Rust/WASM core
 

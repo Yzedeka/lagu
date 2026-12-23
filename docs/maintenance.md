@@ -119,10 +119,12 @@ implementations were left behind, and no new dependencies were added.
   shell. The renderer now imports one typed adapter
   (`src/renderer/src/lib/laguApi.ts`) that selects Electron preload or Tauri
   commands.
-- Ported first slice: shared default settings in
+- Ported slices so far: shared default settings in
   `rust/lagu-core/src/settings.rs`; Tauri commands and store in
-  `src-tauri/src/` for settings get/set/reset, queue load/save, data folder and
-  fullscreen; a standalone `vite.tauri.config.ts` renderer build.
+  `src-tauri/src/` for settings get/set/reset, queue load/save, read-only
+  library state from the existing `library.json`/`metadata.json`, pins,
+  playlists, artist bios, data folder and fullscreen; a standalone
+  `vite.tauri.config.ts` renderer build.
 - Verified with `npm run typecheck`, `npm test`, `npm run build` and
   `npm run build:tauri`, plus Tauri CLI config/environment inspection, Cargo
   dependency fetch, `cargo metadata` and `rustfmt --check`. A full Tauri Rust
