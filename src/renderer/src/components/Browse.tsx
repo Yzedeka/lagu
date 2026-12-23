@@ -102,6 +102,7 @@ interface BrowseProps {
   onSetPlaylistCover: (id: string) => void
   onRemovePlaylistCover: (id: string) => void
   meta: MetadataActions
+  vinylAlbums: boolean
   albumSort: AlbumSort
   albumSortDesc: boolean
   onSortChange: (sort: AlbumSort, desc: boolean) => void
@@ -142,6 +143,7 @@ export function Browse({
   onSetPlaylistCover,
   onRemovePlaylistCover,
   meta,
+  vinylAlbums,
   albumSort,
   albumSortDesc,
   onSortChange,
@@ -551,6 +553,7 @@ export function Browse({
         onFindCover={onFindCover}
         onContextMenu={openTrackMenu}
         onAlbumContextMenu={openAlbumMenu}
+        vinylAlbums={vinylAlbums}
         onOpenAlbum={(album) => {
           setArtist(null)
           setAlbumKey(album.key)
@@ -656,6 +659,7 @@ export function Browse({
     body = (
       <AlbumGrid
         albums={sortedAlbums}
+        vinylAlbums={vinylAlbums}
         onOpen={(a) => setAlbumKey(a.key)}
         onPlay={(a) => onPlayContext(a.tracks, 0)}
         onContextMenu={openAlbumMenu}

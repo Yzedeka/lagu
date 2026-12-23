@@ -39,6 +39,7 @@ export const defaultSettings: AppSettings = {
   performanceMode: false,
   nowPlayingDisc: false,
   coverShape: 'rounded',
+  vinylAlbums: true,
   progressStyle: 'gradient',
   showPlaylistsSidebar: false,
   queueMode: 'normal',

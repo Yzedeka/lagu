@@ -24,6 +24,7 @@ interface ArtistViewProps {
   onContextMenu: (track: Track, x: number, y: number) => void
   onAlbumContextMenu: (album: Album, x: number, y: number) => void
   onOpenAlbum: (album: Album) => void
+  vinylAlbums?: boolean
 }
 
 export function ArtistView({
@@ -38,7 +39,8 @@ export function ArtistView({
   onFindCover,
   onContextMenu,
   onAlbumContextMenu,
-  onOpenAlbum
+  onOpenAlbum,
+  vinylAlbums = true
 }: ArtistViewProps) {
   const image = useArtistImage(name)
   const [bio, setBio] = useState('')
@@ -213,6 +215,7 @@ export function ArtistView({
           ) : (
             <AlbumGrid
               albums={filteredAlbums}
+              vinylAlbums={vinylAlbums}
               onOpen={onOpenAlbum}
               onPlay={(album) => onPlayContext(album.tracks, 0)}
               onContextMenu={onAlbumContextMenu}

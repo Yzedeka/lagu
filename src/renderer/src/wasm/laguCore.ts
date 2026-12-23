@@ -17,6 +17,7 @@ interface CoreExports {
   unshuffle_order(orderPtr: number, orderLen: number, originalPtr: number, originalLen: number): number
   move_item(ptr: number, len: number, from: number, to: number): number
   queue_apply(ptr: number, len: number): number
+  vinyl_spec(ptr: number, len: number): number
   palette_from_color(ptr: number, len: number, isLight: number): number
   extract_palette(ptr: number, len: number, isLight: number): number
   visualizer_colors(ptr: number, len: number, count: number): number
@@ -72,6 +73,37 @@ export function visualizerColorsCore(colors: string[], count: number): string[] 
   return withInput(input, (ptr, len) =>
     JSON.parse(readOut(core.visualizer_colors(ptr, len, count)))
   ) as string[]
+}
+
+interface VinylGroove {
+  r: number
+  width: number
+  opacity: number
+}
+
+interface VinylGlint {
+  d: string
+  width: number
+  opacity: number
+}
+
+interface VinylSpec {
+  label: string
+  labelBright: string
+  labelDark: string
+  labelInk: string
+  spinSeconds: number
+  labelRadius: number
+  holeRadius: number
+  grooves: VinylGroove[]
+  glints: VinylGlint[]
+}
+
+/** Deterministic vinyl label palette, groove rings and glints for an album. */
+export function vinylSpecCore(seed: string): VinylSpec {
+  return withInput(seed, (ptr, len) =>
+    JSON.parse(readOut(core.vinyl_spec(ptr, len)))
+  ) as VinylSpec
 }
 
 export function extractPaletteCore(pixels: Uint8ClampedArray, isLight: boolean): unknown {

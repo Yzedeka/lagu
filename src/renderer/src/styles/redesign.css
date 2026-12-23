@@ -1600,6 +1600,79 @@
   border-radius: 999px;
 }
 
+/* Vinyl album covers -------------------------------------------------- */
+.app--redesign .album-grid--vinyl {
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+}
+
+.app--redesign .album-tile--vinyl .album-tile__art,
+.app--redesign .album-tile--vinyl .album-tile__name,
+.app--redesign .album-tile--vinyl .album-tile__artist {
+  width: 70%;
+}
+
+.app--redesign .album-tile--vinyl .album-tile__art {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.app--redesign .album-tile__cover {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--shell-border);
+  border-radius: calc(var(--radius) * 2);
+  background: var(--shell-elevated);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+}
+
+.album-vinyl {
+  position: absolute;
+  top: 6%;
+  left: 57%;
+  z-index: 1;
+  width: 86%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5));
+}
+
+.album-vinyl__disc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.album-vinyl__rotor {
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+  animation: vinyl-disc-spin var(--vinyl-spin, 2.4s) linear infinite;
+  animation-play-state: paused;
+}
+
+.album-tile:hover .album-vinyl__rotor,
+.album-tile:focus-visible .album-vinyl__rotor {
+  animation-play-state: running;
+}
+
+.app--redesign .album-tile--vinyl .album-tile__play {
+  z-index: 4;
+}
+
+@keyframes vinyl-disc-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .app--redesign .song-tile__btn {
   border-radius: 50%;
 }
@@ -2037,6 +2110,12 @@
 [data-density='compact'] .app--redesign .album-grid,
 [data-density='compact'] .app--redesign .artist-grid {
   grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 14px;
+  padding-top: 8px;
+}
+
+[data-density='compact'] .app--redesign .album-grid--vinyl {
+  grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
   gap: 14px;
   padding-top: 8px;
 }

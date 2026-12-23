@@ -33,7 +33,7 @@ Lagu is a desktop player for your own music library. Add folders from your disk 
 - **Themes and layout**: Black, Dark, Grey and Light themes, artwork or fixed accent colour, adjustable corner radius, density, font, zoom and performance mode.
 - **Metadata discovery**: a Rust module fills missing artist, album, year, genre and track details from iTunes/Deezer, using song length to reject wrong versions and picking the most popular song when a file only has a title. Fill-only by default, saved as overrides.
 - **Keybinds**: every app action can be rebound in Settings -> Keybinds.
-- **Rust/WASM core**: album grouping, queue state transitions, artwork palette extraction, online metadata matching, LRC/Enhanced LRC parsing, LRCLIB and cover-art scoring, filename/folder-art inference and catalog building run in a zero-dependency Rust core compiled to WebAssembly and shared by the renderer and main process.
+- **Rust/WASM core**: album grouping, queue state transitions, artwork palette extraction, vinyl record label/groove geometry, online metadata matching, LRC/Enhanced LRC parsing, LRCLIB and cover-art scoring, filename/folder-art inference and catalog building run in a zero-dependency Rust core compiled to WebAssembly and shared by the renderer and main process.
 
 ## Keyboard shortcuts
 

@@ -345,6 +345,14 @@ export function SettingsView({
     ),
     row(
       'customization',
+      'vinyl-albums',
+      'Vinyl Albums',
+      <Switch on={settings.vinylAlbums} onChange={(vinylAlbums) => update({ vinylAlbums })} />,
+      'Show a vinyl record peeking out from behind album covers in the Albums tab. Hover a cover to spin its disc.',
+      'vinyl record disc album cover spin albums tab'
+    ),
+    row(
+      'customization',
       'visualizer',
       'Audio visualizer',
       <Switch on={settings.visualizer} onChange={(visualizer) => update({ visualizer })} />,

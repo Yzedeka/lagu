@@ -6,6 +6,7 @@ pub mod lyrics;
 pub mod metadata;
 mod palette;
 pub mod queue;
+pub mod vinyl;
 
 use json::{
     json_f64, json_opt_i64, json_string, json_string_array, json_usize_array, pct_decode,
@@ -926,6 +927,12 @@ pub unsafe extern "C" fn queue_apply(ptr: *const u8, len: usize) -> *const u8 {
 pub unsafe extern "C" fn build_catalog(ptr: *const u8, len: usize) -> *const u8 {
     let tracks = parse_tracks(input(ptr, len));
     set_out(build_catalog_json(&tracks))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn vinyl_spec(ptr: *const u8, len: usize) -> *const u8 {
+    let seed = String::from_utf8_lossy(input(ptr, len)).into_owned();
+    set_out(vinyl::spec_json(&seed))
 }
 
 #[cfg(test)]

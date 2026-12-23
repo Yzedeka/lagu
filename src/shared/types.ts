@@ -208,6 +208,8 @@ export interface AppSettings {
   nowPlayingDisc: boolean
   /** Shape of the album cover in Now Playing. */
   coverShape: CoverShape
+  /** Show a vinyl record peeking out from behind covers in the Albums tab. */
+  vinylAlbums: boolean
   /** Gradient or solid accent fill for the bottom-bar progress track. */
   progressStyle: ProgressStyle
   /** Show the playlists sidebar on the left when playlists exist. */

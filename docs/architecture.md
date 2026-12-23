@@ -57,7 +57,7 @@ shared/         types, IPC channel names, keybinds, media helpers
 ## Rust/WASM core
 
 The pure data logic lives in `rust/lagu-core` and is compiled to
-`wasm32-unknown-unknown` (currently a ~311 KB module):
+`wasm32-unknown-unknown` (currently a ~324 KB module):
 
 - **Album module** - album keys, folder/CD-disc grouping, guest-artist merging,
   album/artist/folder construction and album sorting.
@@ -89,6 +89,11 @@ The pure data logic lives in `rust/lagu-core` and is compiled to
   shuffle on/off restoration. `usePlayer` only stores the returned state.
 - **Catalog builder** - produces the human-readable album/artist catalog JSON
   written to `~/Lagu/catalog/`.
+- **Vinyl record module** (`vinyl.rs`) - hashes an album key to pick a
+  deterministic vintage label palette (with bright/dark stops and ink colour),
+  generates the fine groove rings and band gaps, and builds curved SVG glint
+  arc paths. The renderer (`VinylDisc.tsx`) maps this spec to SVG and spins it
+  on album-tile hover.
 
 A tiny hand-written JSON/percent-encoded boundary avoids pulling in serde or
 proc-macros. The renderer wrappers in `lib/album.ts`, `player/queue.ts` and

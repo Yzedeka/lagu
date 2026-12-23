@@ -935,6 +935,23 @@ assert(
 const emptyRemove = qApply({ op: 'remove', order: ['a'], index: 0, removeIndex: 0 })
 assert(emptyRemove.index === -1 && emptyRemove.order.length === 0, 'remove last queue entry')
 
+// --- Vinyl album record spec ------------------------------------------------
+const vinylSpec = JSON.parse(
+  withInput('Artist\u0000Album', (p, l) => out(core.vinyl_spec(p, l)))
+)
+assert(
+  vinylSpec.label.startsWith('#') &&
+    vinylSpec.labelBright.startsWith('#') &&
+    vinylSpec.labelInk.startsWith('#') &&
+    vinylSpec.spinSeconds === 2.4 &&
+    vinylSpec.labelRadius > 20 &&
+    vinylSpec.grooves.length >= 24 &&
+    vinylSpec.grooves.every((g) => g.r > vinylSpec.labelRadius && g.r < 96 && g.width > 0) &&
+    vinylSpec.glints.length >= 3 &&
+    vinylSpec.glints.every((g) => g.d.startsWith('M ') && g.d.includes(' A ') && g.opacity > 0),
+  `vinyl spec: ${JSON.stringify(vinylSpec)}`
+)
+
 console.log(
-  `[lagu] WASM smoke tests passed (${viz.length} gradient stops checked, ${albums.length} album, ${artists.artists.length} artist, ${folders.length} folder, metadata discovery ${popular.match.artist}, lyrics/cover/queue helpers)`
+  `[lagu] WASM smoke tests passed (${viz.length} gradient stops checked, ${albums.length} album, ${artists.artists.length} artist, ${folders.length} folder, metadata discovery ${popular.match.artist}, lyrics/cover/queue helpers, vinyl spec ${vinylSpec.grooves.length} grooves)`
 )

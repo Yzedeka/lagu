@@ -682,6 +682,7 @@ export function App() {
               }}
               onRemovePlaylistCover={(id) => playlists.setCover(id, undefined)}
               meta={meta}
+              vinylAlbums={settings.vinylAlbums}
               albumSort={settings.albumSort}
               albumSortDesc={settings.albumSortDesc}
               onSortChange={(albumSort, albumSortDesc) => update({ albumSort, albumSortDesc })}
