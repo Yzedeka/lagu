@@ -14,11 +14,14 @@ use the keybind for Now Playing.
   `.m4v`), a video button appears next to Queue in the bottom bar. Clicking it
   shows the video in place of the cover in Now Playing; playback, seeking,
   volume and the visualizer stay on the same engine. The button is hidden for
-  audio-only tracks. When the video is on screen, the fullscreen button (or
+  audio-only tracks. Video and lyrics can be active at the same time: the
+  video sits in the upper part of the stage with the scrolling lyrics directly
+  underneath it. When the video is on screen, the fullscreen button (or
   the fullscreen keybind) fills the fullscreen app window with the video; the
   bottom bar stays the only volume and playback control, and the video element
   stays muted so audio never doubles. Press Esc or click the button again to
-  leave video fullscreen.
+  leave video fullscreen. In fullscreen with both video and lyrics on, the
+  video fills the upper area and the lyrics remain beneath it.
 - Click the cover, disc or video to toggle play/pause.
 - The track title, `Artist - Album` subtitle and the artwork palette are shown
   below, with the audio visualizer at the bottom.

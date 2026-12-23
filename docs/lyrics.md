@@ -2,7 +2,8 @@
 
 Lagu shows synchronized lyrics in place of the artwork on the Now Playing
 screen. Press the lyrics button at the bottom right of the bottom bar (or `L`)
-to toggle lyrics mode.
+to toggle lyrics mode. When a music video is showing, lyrics mode keeps the
+video in place and displays the scrolling lyrics directly underneath it.
 
 ## Where lyrics come from
 

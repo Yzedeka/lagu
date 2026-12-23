@@ -12,7 +12,7 @@ interface NowPlayingProps {
   showVisualizer: boolean
   visualizerStyle: VisualizerStyle
   visualizerBars: VisualizerBars
-  /** When true the lyrics replace the spinning disc in the centre stage. */
+  /** When true the lyrics replace the disc or appear under a music video. */
   showLyrics: boolean
   /** When true the music video replaces the artwork in the centre stage. */
   showVideo: boolean
@@ -65,21 +65,24 @@ export function NowPlaying({
     }
   })
 
+  const both = showVideo && showLyrics
+
   return (
     <div
       className={`player-screen ${showLyrics ? 'player-screen--lyrics' : ''} ${
         showVideo ? 'player-screen--video' : ''
-      }`}
+      } ${both ? 'player-screen--video-lyrics' : ''}`}
     >
       <div className="player-stage">
-        {showLyrics ? (
-          <div className="player-lyrics">{lyricsSlot}</div>
-        ) : showVideo && track ? (
-          <div className="player-disc-area">
+        {showVideo && track ? (
+          <div className={showLyrics ? 'player-video-lyrics' : 'player-disc-area'}>
             <div className="player-video" {...playHandlers()}>
               <MusicVideo key={track.id} track={track} playing={playing} />
             </div>
+            {showLyrics && <div className="player-lyrics player-lyrics--split">{lyricsSlot}</div>}
           </div>
+        ) : showLyrics ? (
+          <div className="player-lyrics">{lyricsSlot}</div>
         ) : (
           <div className="player-disc-area">
             <div className="player-disc-wrap">

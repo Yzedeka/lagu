@@ -54,7 +54,7 @@ const VIEWS: View[] = [
     label: 'Lyrics',
     title: 'Lyrics',
     blurb:
-      'Line-synced lyrics light up the current line on Now Playing. Fine-tune the offset, import an .lrc file or use the pencil actions to edit or clear them.',
+      'Line-synced lyrics light up the current line on Now Playing, and can sit right under a music video. Fine-tune the offset, import an .lrc file or use the pencil actions to edit or clear them.',
     image: '/screenshots/lyrics.png'
   },
   {

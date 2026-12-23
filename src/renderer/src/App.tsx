@@ -79,7 +79,7 @@ export function App() {
 
   const lyricsOpen = settings.showLyrics && Boolean(player.currentTrack)
   const hasMusicVideo = isMusicVideoTrack(player.currentTrack)
-  const showVideo = videoOpen && hasMusicVideo && !lyricsOpen
+  const showVideo = videoOpen && hasMusicVideo
 
   // Queue visibility is kept in a local state (closed on launch) and mirrored
   // into settings so the Settings switch and the bottom-bar button agree.
@@ -363,10 +363,9 @@ export function App() {
       setVideoOpen(false)
       return
     }
-    update({ showLyrics: false })
     setSelection('now')
     setVideoOpen(true)
-  }, [hasMusicVideo, showVideo, update])
+  }, [hasMusicVideo, showVideo])
 
   const setTrackLyricsOffset = useCallback(
     (ms: number | null) => {

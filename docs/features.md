@@ -26,11 +26,13 @@
   Round and Dots are available in Settings -> Customization, along with 28, 52
   or 80 bars.
 - **Lyrics mode** - the lyrics button at the bottom right replaces the artwork
-  with scrolling lyrics.
+  with scrolling lyrics. If a music video is also on, the video stays visible
+  and the lyrics appear directly below it.
 - **Music videos** - when the playing file is an MP4, MOV or M4V music video, a
   video button appears next to Queue in the bottom bar. Clicking it switches to
   Now Playing and shows the video where the cover normally sits; the bottom bar
-  controls and visualizer keep working. Fullscreen fills the app window with
+  controls and visualizer keep working. Turning on lyrics at the same time
+  places the lyrics under the video instead of hiding it. Fullscreen fills the app window with
   the video using the bottom bar as the only volume control (no native video
   controls or second audio stream), and metadata lookup works the same as for
   songs (wide duration tolerance, video-title cleanup and channel-name artist

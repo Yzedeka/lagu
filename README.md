@@ -28,7 +28,7 @@ Lagu is a desktop player for your own music library. Add folders from your disk 
 - **Now Playing**: a rounded album cover or an optional spinning vinyl disc, artwork-derived accent colours, a spectrum visualizer and a gradient timeline.
 - **Live search**: the search button grows into a search field with live results for songs, albums, artists and playlists.
 - **Playback**: play/pause, previous/next, seek, volume, shuffle, repeat, crossfade, 8D audio and an editable queue.
-- **Music videos**: MP4, MOV and M4V files are scanned and receive metadata like songs. A video button appears next to Queue when the current track is a video; the video plays in place of the cover on Now Playing and fullscreen fullscreens the video itself.
+- **Music videos**: MP4, MOV and M4V files are scanned and receive metadata like songs. A video button appears next to Queue when the current track is a video; the video plays in place of the cover on Now Playing, lyrics can be shown underneath it at the same time, and fullscreen fills the screen with the video.
 - **Playlists**: custom covers or a 2x2 mosaic from the first four tracks, plus an optional playlists sidebar.
 - **Lyrics**: synced LRC and word-by-word Enhanced LRC, sidecar and embedded lyrics, `.lrc` import, per-track offsets and optional LRCLIB lookup.
 - **Themes and layout**: Black, Dark, Grey and Light themes, artwork or fixed accent colour, adjustable corner radius, density, font, zoom and performance mode.
