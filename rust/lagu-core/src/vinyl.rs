@@ -79,8 +79,8 @@ pub fn spec_json(seed: &str) -> String {
         LABEL_PALETTES[(hash % LABEL_PALETTES.len() as u64) as usize];
     let mut rng = Rng::new(hash);
 
-    let label_radius = 31.5;
-    let hole_radius = 2.6;
+    let label_radius = 41.0;
+    let hole_radius = 2.8;
     let spin_seconds = 2.4;
 
     // Fine concentric grooves from just outside the label to the rim, with
@@ -89,17 +89,17 @@ pub fn spec_json(seed: &str) -> String {
     let groove_count = 32usize;
     for i in 0..groove_count {
         let t = i as f64 / (groove_count - 1) as f64;
-        let band = i % 7 == 3;
-        let radius = 37.5 + t * 55.0 + rng.range(-0.35, 0.35);
+        let band = i % 6 == 2;
+        let radius = 45.5 + t * 48.0 + rng.range(-0.2, 0.2);
         let width = if band {
-            rng.range(0.9, 1.5)
+            rng.range(0.85, 1.25)
         } else {
-            rng.range(0.28, 0.62)
+            rng.range(0.3, 0.52)
         };
         let opacity = if band {
-            rng.range(0.1, 0.2)
+            rng.range(0.11, 0.18)
         } else {
-            rng.range(0.045, 0.17)
+            rng.range(0.07, 0.16)
         };
         if i > 0 {
             grooves.push(',');
@@ -116,10 +116,10 @@ pub fn spec_json(seed: &str) -> String {
     // Curved glints rotate with the record so motion is visible even though
     // the groove rings are mostly symmetric.
     let glints_spec: [(f64, f64, f64); 4] = [
-        (54.0, 0.085, 1.5),
-        (68.0, 0.07, 1.9),
-        (81.0, 0.06, 1.2),
-        (90.0, 0.08, 0.9),
+        (58.0, 0.07, 1.5),
+        (70.0, 0.06, 1.8),
+        (81.0, 0.05, 1.2),
+        (90.0, 0.065, 0.9),
     ];
     let base_angle = rng.range(0.0, 360.0);
     let mut glints = String::from("[");

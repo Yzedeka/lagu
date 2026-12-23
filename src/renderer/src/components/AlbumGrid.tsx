@@ -42,7 +42,7 @@ export function AlbumGrid({ albums, vinylAlbums = true, onOpen, onPlay, onContex
               vinylAlbums ? 'album-tile__art--vinyl' : 'album-tile__art--cover'
             }`}
           >
-            {vinylAlbums && <VinylDisc seed={album.key} />}
+            {vinylAlbums && <VinylDisc seed={album.key} trackId={artworkTrack(album)} />}
             {vinylAlbums ? (
               <div className="album-tile__cover">
                 <AlbumArt trackId={artworkTrack(album)} className="album-tile__img" iconSize={28} />

@@ -1,9 +1,12 @@
 import { useId, useMemo, type CSSProperties } from 'react'
 import { vinylSpecCore } from '@renderer/wasm/laguCore'
+import { useArtwork } from '@renderer/state/useArtwork'
 
 interface VinylDiscProps {
   /** Stable seed (album key), hashed in Rust for palette and groove variety. */
   seed: string
+  /** Artwork shown as the circular centre label of the record. */
+  trackId?: string | null
 }
 
 /**
@@ -12,11 +15,13 @@ interface VinylDiscProps {
  * maps that specification to SVG. The disc pauses by default and spins while
  * the album tile is hovered or focused.
  */
-export function VinylDisc({ seed }: VinylDiscProps) {
+export function VinylDisc({ seed, trackId }: VinylDiscProps) {
   const spec = useMemo(() => vinylSpecCore(seed), [seed])
+  const coverUrl = useArtwork(trackId)
   const uid = useId().replace(/:/g, '')
   const rimId = `vinyl-rim-${uid}`
   const labelId = `vinyl-label-${uid}`
+  const labelClipId = `vinyl-label-clip-${uid}`
   const sheenId = `vinyl-sheen-${uid}`
   const style = { '--vinyl-spin': `${spec.spinSeconds}s` } as CSSProperties
 
@@ -42,6 +47,9 @@ export function VinylDisc({ seed }: VinylDiscProps) {
             <stop offset="64%" stopColor="#ffffff" stopOpacity="0" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0.25" />
           </linearGradient>
+          <clipPath id={labelClipId}>
+            <circle cx="100" cy="100" r={spec.labelRadius} />
+          </clipPath>
         </defs>
 
         <circle cx="100" cy="100" r="96" fill={`url(#${rimId})`} />
@@ -71,60 +79,91 @@ export function VinylDisc({ seed }: VinylDiscProps) {
             />
           ))}
 
-          <circle
-            cx="100"
-            cy="100"
-            r={spec.labelRadius}
-            fill={`url(#${labelId})`}
-            stroke="rgba(0, 0, 0, 0.45)"
-            strokeWidth="0.9"
-          />
-          <circle
-            cx="100"
-            cy="100"
-            r={spec.labelRadius - 3.2}
-            fill="none"
-            stroke={spec.labelInk}
-            strokeOpacity="0.22"
-            strokeWidth="0.7"
-          />
-
-          <g
-            fill={spec.labelInk}
-            fontFamily="Inter, 'Inter Variable', sans-serif"
-            textAnchor="middle"
-          >
-            <text x="100" y="83.5" fontSize="10.5" fontWeight="800" letterSpacing="2.3">
-              LAGU
-            </text>
-            <line
-              x1="77"
-              y1="88.2"
-              x2="123"
-              y2="88.2"
-              stroke={spec.labelInk}
-              strokeOpacity="0.42"
-              strokeWidth="0.6"
-            />
-            <text x="100" y="95.4" fontSize="4.5" fontWeight="700" letterSpacing="0.7">
-              33⅓ RPM
-            </text>
-            <text x="100" y="112.4" fontSize="4.2" fontWeight="700" letterSpacing="1.1" opacity="0.82">
-              SIDE A
-            </text>
-            <line
-              x1="85"
-              y1="116.8"
-              x2="115"
-              y2="116.8"
-              stroke={spec.labelInk}
-              strokeOpacity="0.4"
-              strokeWidth="0.55"
-            />
-            <text x="100" y="123.2" fontSize="3.4" fontWeight="700" letterSpacing="1.3" opacity="0.62">
-              STEREO
-            </text>
-          </g>
+          {coverUrl ? (
+            <>
+              <image
+                href={coverUrl}
+                x={100 - spec.labelRadius}
+                y={100 - spec.labelRadius}
+                width={spec.labelRadius * 2}
+                height={spec.labelRadius * 2}
+                preserveAspectRatio="xMidYMid slice"
+                clipPath={`url(#${labelClipId})`}
+              />
+              <circle
+                cx="100"
+                cy="100"
+                r={spec.labelRadius}
+                fill="none"
+                stroke="rgba(0, 0, 0, 0.55)"
+                strokeWidth="1.2"
+              />
+              <circle
+                cx="100"
+                cy="100"
+                r={spec.labelRadius - 1.4}
+                fill="none"
+                stroke="rgba(0, 0, 0, 0.28)"
+                strokeWidth="0.7"
+              />
+            </>
+          ) : (
+            <>
+              <circle
+                cx="100"
+                cy="100"
+                r={spec.labelRadius}
+                fill={`url(#${labelId})`}
+                stroke="rgba(0, 0, 0, 0.45)"
+                strokeWidth="0.9"
+              />
+              <circle
+                cx="100"
+                cy="100"
+                r={spec.labelRadius - 3.2}
+                fill="none"
+                stroke={spec.labelInk}
+                strokeOpacity="0.22"
+                strokeWidth="0.7"
+              />
+              <g
+                fill={spec.labelInk}
+                fontFamily="Inter, 'Inter Variable', sans-serif"
+                textAnchor="middle"
+              >
+                <text x="100" y="83" fontSize="12.5" fontWeight="800" letterSpacing="2.6">
+                  LAGU
+                </text>
+                <line
+                  x1="72"
+                  y1="88.5"
+                  x2="128"
+                  y2="88.5"
+                  stroke={spec.labelInk}
+                  strokeOpacity="0.42"
+                  strokeWidth="0.65"
+                />
+                <text x="100" y="96.5" fontSize="5.2" fontWeight="700" letterSpacing="0.8">
+                  33⅓ RPM
+                </text>
+                <text x="100" y="114" fontSize="5" fontWeight="700" letterSpacing="1.2" opacity="0.82">
+                  SIDE A
+                </text>
+                <line
+                  x1="80"
+                  y1="119"
+                  x2="120"
+                  y2="119"
+                  stroke={spec.labelInk}
+                  strokeOpacity="0.4"
+                  strokeWidth="0.6"
+                />
+                <text x="100" y="126.5" fontSize="4" fontWeight="700" letterSpacing="1.4" opacity="0.62">
+                  STEREO
+                </text>
+              </g>
+            </>
+          )}
 
           <circle cx="100" cy="100" r={spec.holeRadius} fill="#070707" />
           <circle

@@ -90,10 +90,11 @@ The pure data logic lives in `rust/lagu-core` and is compiled to
 - **Catalog builder** - produces the human-readable album/artist catalog JSON
   written to `~/Lagu/catalog/`.
 - **Vinyl record module** (`vinyl.rs`) - hashes an album key to pick a
-  deterministic vintage label palette (with bright/dark stops and ink colour),
-  generates the fine groove rings and band gaps, and builds curved SVG glint
-  arc paths. The renderer (`VinylDisc.tsx`) maps this spec to SVG and spins it
-  on album-tile hover.
+  deterministic fallback vintage label palette (with bright/dark stops and ink
+  colour), generates the fine groove rings and band gaps around the centre
+  label, and builds curved SVG glint arc paths. The renderer
+  (`VinylDisc.tsx`) maps this spec to SVG, places the album cover as the
+  circular centre label, and spins it on album-tile hover.
 
 A tiny hand-written JSON/percent-encoded boundary avoids pulling in serde or
 proc-macros. The renderer wrappers in `lib/album.ts`, `player/queue.ts` and

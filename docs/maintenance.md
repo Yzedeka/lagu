@@ -59,11 +59,13 @@ what was removed, and how the changes were verified.
   `~/Lagu/catalog/` is produced by the Rust core (`build_catalog`) from encoded
   tracks, using the same album/artist grouping keys and ordering.
 - **Vinyl album records.** `rust/lagu-core/src/vinyl.rs` (`vinyl_spec`) hashes
-  an album key into a label palette and generates groove rings, wider track
-  bands and curved glint paths for the SVG record drawn behind album covers in
-  the Albums tab. `VinylDisc.tsx` only renders the spec; CSS pauses the rotor
-  and runs it on tile hover. The **Vinyl Albums** setting lives under
-  Settings -> Customization and defaults to on.
+  an album key into a fallback label palette and generates groove rings, wider
+  track bands and curved glint paths for the SVG record drawn behind album
+  covers in the Albums tab. `VinylDisc.tsx` renders the spec, uses the album
+  artwork as the circular centre label, and square-cornered covers sit over a
+  same-height record; CSS pauses the rotor and runs it on tile hover. The
+  **Vinyl Albums** setting lives under Settings -> Customization and defaults
+  to on.
 
 Together the second migration pass replaced roughly 600 lines of TypeScript
 implementation with about 1,500 lines of tested Rust (plus small typed
