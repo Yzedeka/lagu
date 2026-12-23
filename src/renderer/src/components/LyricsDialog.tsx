@@ -4,6 +4,7 @@ import { CloseIcon, LyricsIcon, LyricsImportIcon, LyricsRemoveIcon } from '@rend
 
 const api = window.lagu
 const MAX_SECONDS = 600
+const STEP_SECONDS = 0.1
 
 interface LyricsDialogProps {
   trackId: string
@@ -42,86 +43,163 @@ export function LyricsDialog({
 
   const parsed = Number(text.replace(',', '.'))
   const valid = text.trim() !== '' && Number.isFinite(parsed)
+  const current = valid ? parsed : (trackOffset ?? defaultOffset) / 1000
   const toMs = (seconds: number): number =>
     Math.round(Math.max(-MAX_SECONDS, Math.min(MAX_SECONDS, seconds)) * 1000)
 
-  const status = !lyrics || (lyrics.lines.length === 0 && !lyrics.plain)
-    ? 'No lyrics for this track.'
-    : lyrics.synced
-      ? 'Synchronized lyrics.'
-      : 'Lyrics found, but not synchronized.'
+  const nudge = (delta: number): void => {
+    const next = Math.max(-MAX_SECONDS, Math.min(MAX_SECONDS, current + delta))
+    setText(Number(next.toFixed(1)).toString())
+  }
+
+  const statusKind =
+    !lyrics || (lyrics.lines.length === 0 && !lyrics.plain)
+      ? 'empty'
+      : lyrics.synced
+        ? 'synced'
+        : 'plain'
+  const status =
+    statusKind === 'empty'
+      ? 'No lyrics for this track'
+      : statusKind === 'synced'
+        ? 'Synchronized lyrics'
+        : 'Plain lyrics, not synchronized'
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal modal--narrow" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal lyrics-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Lyrics timing and options"
+        onClick={(e) => e.stopPropagation()}
+      >
         <header className="modal__header">
           <span className="modal__title">
-            <LyricsIcon size={15} /> Lyrics
+            <span className="lyrics-dialog__title-icon">
+              <LyricsIcon size={16} />
+            </span>
+            Lyrics timing &amp; options
           </span>
-          <button type="button" className="icon-btn" title="Close" onClick={onClose}>
-            <CloseIcon size={15} />
+          <button type="button" className="icon-btn" title="Close" aria-label="Close" onClick={onClose}>
+            <CloseIcon size={16} />
           </button>
         </header>
 
-        <div className="modal__body">
-          <p className="lyrics-dialog__status">{status}</p>
+        <div className="modal__body lyrics-dialog__body">
+          <div className={`lyrics-dialog__status lyrics-dialog__status--${statusKind}`}>
+            <span className="lyrics-dialog__status-dot" />
+            <span>{status}</span>
+          </div>
 
           {lyrics?.synced && (
-            <label className="field">
-              <span>Timing offset for this track (seconds)</span>
-              <input
-                type="number"
-                className="text-input"
-                step="0.1"
-                min={-MAX_SECONDS}
-                max={MAX_SECONDS}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-            </label>
+            <section className="lyrics-offset-card">
+              <div className="lyrics-offset-card__head">
+                <div>
+                  <div className="lyrics-offset-card__title">Timing offset</div>
+                  <div className="lyrics-offset-card__desc">
+                    Positive values delay the lyrics for this track only.
+                  </div>
+                </div>
+                {trackOffset != null && <span className="lyrics-pill">Track override</span>}
+              </div>
+              <div className="lyrics-offset-card__control">
+                <button
+                  type="button"
+                  className="lyrics-step-btn"
+                  title="Earlier by 0.1 seconds"
+                  aria-label="Earlier by 0.1 seconds"
+                  onClick={() => nudge(-STEP_SECONDS)}
+                >
+                  -0.1
+                </button>
+                <label className="lyrics-offset-field">
+                  <input
+                    type="number"
+                    step="0.1"
+                    min={-MAX_SECONDS}
+                    max={MAX_SECONDS}
+                    value={text}
+                    aria-label="Timing offset for this track in seconds"
+                    onChange={(e) => setText(e.target.value)}
+                  />
+                  <span>s</span>
+                </label>
+                <button
+                  type="button"
+                  className="lyrics-step-btn"
+                  title="Later by 0.1 seconds"
+                  aria-label="Later by 0.1 seconds"
+                  onClick={() => nudge(STEP_SECONDS)}
+                >
+                  +0.1
+                </button>
+              </div>
+            </section>
           )}
 
-          <p className="modal__hint">
-            Import a .lrc file to add lyrics. They are stored in the app - your music files are
-            never changed.
+          <section className="lyrics-dialog__section">
+            <div className="lyrics-dialog__section-title">Lyrics file</div>
+            <div className="lyrics-dialog__actions">
+              <button
+                type="button"
+                className="lyrics-action-card"
+                onClick={() => {
+                  onImport()
+                  setTimeout(reload, 300)
+                }}
+              >
+                <span className="lyrics-action-card__icon">
+                  <LyricsImportIcon size={17} />
+                </span>
+                <span className="lyrics-action-card__text">
+                  <strong>Import .lrc</strong>
+                  <small>Add synchronized or plain lyrics for this track</small>
+                </span>
+              </button>
+              {lyrics?.imported && (
+                <button
+                  type="button"
+                  className="lyrics-action-card lyrics-action-card--danger"
+                  onClick={() => {
+                    onClear()
+                    setTimeout(reload, 300)
+                  }}
+                >
+                  <span className="lyrics-action-card__icon">
+                    <LyricsRemoveIcon size={17} />
+                  </span>
+                  <span className="lyrics-action-card__text">
+                    <strong>Remove imported lyrics</strong>
+                    <small>Fall back to sidecar, embedded or online lyrics</small>
+                  </span>
+                </button>
+              )}
+            </div>
+          </section>
+
+          <p className="lyrics-dialog__hint">
+            Lyrics are stored inside Lagu. Your music files are never changed.
           </p>
         </div>
 
-        <footer className="modal__footer">
-          <button
-            type="button"
-            className="ghost-btn"
-            onClick={() => {
-              onImport()
-              setTimeout(reload, 300)
-            }}
-          >
-            <LyricsImportIcon size={14} /> Import .lrc
-          </button>
-          {lyrics?.imported && (
-            <button
-              type="button"
-              className="ghost-btn icon-btn--danger"
-              onClick={() => {
-                onClear()
-                setTimeout(reload, 300)
-              }}
-            >
-              <LyricsRemoveIcon size={14} /> Remove
-            </button>
-          )}
-          <div className="modal__spacer" />
-          {lyrics?.synced && (
+        <footer className="modal__footer lyrics-dialog__footer">
+          {lyrics?.synced ? (
             <>
               <button
                 type="button"
                 className="ghost-btn"
+                disabled={trackOffset == null}
                 onClick={() => {
                   onSetOffset(null)
                   onClose()
                 }}
               >
                 Use default
+              </button>
+              <div className="modal__spacer" />
+              <button type="button" className="ghost-btn" onClick={onClose}>
+                Cancel
               </button>
               <button
                 type="button"
@@ -133,6 +211,13 @@ export function LyricsDialog({
                 }}
               >
                 Save
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="modal__spacer" />
+              <button type="button" className="ghost-btn" onClick={onClose}>
+                Close
               </button>
             </>
           )}

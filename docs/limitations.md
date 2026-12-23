@@ -3,12 +3,14 @@
 Lagu is honest about what it cannot do. These are the real constraints, not
 hand-waving.
 
-## Audio formats
+## Audio and video formats
 
 Playback uses Chromium's built-in decoders. These extensions play natively:
 
 `mp3`, `m4a`, `m4b`, `aac`, `flac`, `ogg`, `oga`, `opus`, `wav`, `weba`, `mp4`,
-`m4v`, `mov`, `webm`, `3gp`, `3g2`.
+`m4v`, `mov`, `webm`, `3gp`, `3g2`. MP4, MOV and M4V files with a video track
+also expose the music-video button next to Queue in the bottom bar; OGG files
+play as audio.
 
 Other audio formats - `wma`, `ape`, `aiff`/`aif`, `dsf`/`dff`, `mpc`, `wv`,
 `tta`, `mka`, `caf`, `ra`/`ram`, `mid`/`midi` - are reported in the UI as

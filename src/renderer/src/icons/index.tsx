@@ -60,6 +60,25 @@ export const ShuffleIcon = (p: IconProps) => <Icon name="shuffle" {...p} />
 export const RepeatIcon = (p: IconProps) => <Icon name="repeat" {...p} />
 export const RepeatOneIcon = (p: IconProps) => <Icon name="repeat_one" {...p} />
 export const QueueIcon = (p: IconProps) => <Icon name="queue_music" {...p} />
+/** Video camera glyph used for the music-video button. */
+export const VideoIcon = ({ size = 18, className, style }: IconProps) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    className={className}
+    style={style}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.9"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+  >
+    <rect x="3" y="6.2" width="12.6" height="11.6" rx="3.2" />
+    <path d="M15.6 10.5l4.6-2.6a.8.8 0 0 1 1.2.7v6.8a.8.8 0 0 1-1.2.7l-4.6-2.6" />
+  </svg>
+)
 export const PlaylistIcon = (p: IconProps) => <Icon name="playlist_play" {...p} />
 export const GraphicEqIcon = (p: IconProps) => <Icon name="graphic_eq" {...p} />
 export const AnimationIcon = (p: IconProps) => <Icon name="animation" {...p} />

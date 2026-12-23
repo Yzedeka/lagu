@@ -26,8 +26,9 @@ While lyrics mode is on, the actions are collapsed into one small circular
 - Hovering (or keyboard-focusing) the pencil fans out three buttons:
   - **Find lyrics online** - asks LRCLIB for lyrics even if auto-scan is off.
   - **Upload .lrc** - pick a local `.lrc` file to import for the current track.
-  - **Timing & options** - opens the lyrics dialog to adjust the per-track
-    timing offset or remove imported lyrics.
+  - **Timing & options** - opens the modern lyrics dialog: a status pill, a
+    timing-offset card with a large numeric field and -0.1 / +0.1 buttons, and
+    lyric-file actions to import a `.lrc` or remove imported lyrics.
 - Moving the pointer away collapses the buttons back into the pencil.
 
 ## Online lookup (LRCLIB)
@@ -67,7 +68,8 @@ line, and the lyric column scrolls to keep it centred.
 - **Global offset** - Settings -> Lyrics -> Timing offset (seconds). Positive
   values delay lyrics.
 - **Per-track offset** - Timing & options on the lyrics pencil; overrides the
-  global value for the current track only.
+  global value for the current track only. It can be nudged with the -0.1 /
+  +0.1 buttons, typed directly, saved, or reset with **Use default**.
 - **Text size** - Settings -> Lyrics -> Text size (11-30 px).
 - **Alignment** - Settings -> Lyrics -> Alignment (center or left).
 - Imported and online lyrics can be cleared in Settings -> Data -> Clear lyrics

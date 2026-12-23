@@ -27,6 +27,10 @@
   or 80 bars.
 - **Lyrics mode** - the lyrics button at the bottom right replaces the artwork
   with scrolling lyrics.
+- **Music videos** - when the playing file is an MP4, MOV or M4V music video, a
+  video button appears next to Queue in the bottom bar. Clicking it switches to
+  Now Playing and shows the video where the cover normally sits; the bottom bar
+  controls and visualizer keep working.
 - **Fullscreen** - the button at the bottom right (above the lyrics button)
   toggles fullscreen. In fullscreen Now Playing the bottom bar tucks away and
   slides back up when you move the pointer near the bottom edge; the visualizer
@@ -42,7 +46,7 @@
   taller by default, and **Progress bar thickness** under Settings ->
   Customization switches between Thin, Normal and Thick.
 - Volume control with a gradient slider.
-- Queue and lyrics buttons on the right.
+- Music video (only for video files), queue and lyrics buttons on the right.
 
 ## Library
 
@@ -94,7 +98,9 @@
   optional online lookup via LRCLIB.
 - Per-track and global timing offsets, adjustable text size and alignment.
 - In lyrics mode, a single circular pencil button expands on hover to reveal
-  **Find lyrics online**, **Upload .lrc** and **Timing & options**.
+  **Find lyrics online**, **Upload .lrc** and **Timing & options**. The timing
+  dialog uses a modern card layout with a synced status pill, a large offset
+  field with -0.1 / +0.1 buttons, and import/remove lyric-file actions.
 
 ## Metadata editing
 

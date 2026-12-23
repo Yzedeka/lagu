@@ -10,6 +10,7 @@ import {
   RepeatIcon,
   RepeatOneIcon,
   ShuffleIcon,
+  VideoIcon,
   VolumeIcon,
   VolumeMuteIcon
 } from '@renderer/icons'
@@ -26,6 +27,8 @@ interface BottomBarProps {
   repeat: RepeatMode
   queueOpen: boolean
   lyricsOpen: boolean
+  videoAvailable: boolean
+  videoOpen: boolean
   onToggle: () => void
   onNext: () => void
   onPrev: () => void
@@ -36,6 +39,7 @@ interface BottomBarProps {
   onToggleMute: () => void
   onToggleQueue: () => void
   onToggleLyrics: () => void
+  onToggleVideo: () => void
 }
 
 /**
@@ -52,6 +56,8 @@ export function BottomBar({
   repeat,
   queueOpen,
   lyricsOpen,
+  videoAvailable,
+  videoOpen,
   onToggle,
   onNext,
   onPrev,
@@ -61,7 +67,8 @@ export function BottomBar({
   onSetVolume,
   onToggleMute,
   onToggleQueue,
-  onToggleLyrics
+  onToggleLyrics,
+  onToggleVideo
 }: BottomBarProps) {
   const effectiveDuration = track?.duration && track.duration > 0 ? track.duration : duration || 0
 
@@ -164,6 +171,17 @@ export function BottomBar({
         </div>
 
         <div className="player-bar__actions">
+          {videoAvailable && (
+            <button
+              type="button"
+              className={`player-bar__icon player-bar__video ${videoOpen ? 'is-active' : ''}`}
+              title={videoOpen ? 'Hide music video' : 'Watch music video'}
+              aria-label={videoOpen ? 'Hide music video' : 'Watch music video'}
+              onClick={onToggleVideo}
+            >
+              <VideoIcon size={22} />
+            </button>
+          )}
           <button
             type="button"
             className={`player-bar__icon ${queueOpen ? 'is-active' : ''}`}

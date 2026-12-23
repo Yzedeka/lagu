@@ -575,7 +575,6 @@ export function Browse({
         onFindCover={onFindCover}
         onTrackContextMenu={openPlaylistTrackMenu}
         onRename={(name) => onRenamePlaylist(selectedPlaylist.id, name)}
-        onDelete={() => onDeletePlaylist(selectedPlaylist.id)}
         onSetCover={() => onSetPlaylistCover(selectedPlaylist.id)}
       />
     )

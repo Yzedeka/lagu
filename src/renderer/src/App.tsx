@@ -16,6 +16,7 @@ import { TopBar } from '@renderer/components/TopBar'
 import { LibraryView } from '@renderer/components/LibraryView'
 import { PlaylistSidebar } from '@renderer/components/PlaylistSidebar'
 import type { PinnedItem } from '@shared/types'
+import { isMusicVideoTrack } from '@shared/media'
 import { KEYBIND_IDS, normalizeKey } from '@shared/keybinds'
 import { buildAlbums, findAlbum } from '@renderer/lib/album'
 import type { MetadataActions } from '@renderer/components/Browse'
@@ -60,6 +61,7 @@ export function App() {
   const [lyricsRevision, setLyricsRevision] = useState(0)
   const [lyricsDialog, setLyricsDialog] = useState(false)
   const [lyricsFetching, setLyricsFetching] = useState(false)
+  const [videoOpen, setVideoOpen] = useState(false)
   const [browseFocus, setBrowseFocus] = useState<{
     kind: 'album' | 'artist' | 'playlist'
     ref: string
@@ -348,6 +350,23 @@ export function App() {
   ])
 
   const lyricsOpen = settings.showLyrics && Boolean(player.currentTrack)
+  const hasMusicVideo = isMusicVideoTrack(player.currentTrack)
+  const showVideo = videoOpen && hasMusicVideo && !lyricsOpen
+
+  useEffect(() => {
+    if (!hasMusicVideo) setVideoOpen(false)
+  }, [hasMusicVideo, player.currentTrack?.id])
+
+  const toggleVideo = useCallback(() => {
+    if (!hasMusicVideo) return
+    if (showVideo) {
+      setVideoOpen(false)
+      return
+    }
+    update({ showLyrics: false })
+    setSelection('now')
+    setVideoOpen(true)
+  }, [hasMusicVideo, showVideo, update])
 
   const setTrackLyricsOffset = useCallback(
     (ms: number | null) => {
@@ -614,6 +633,7 @@ export function App() {
               visualizerStyle={settings.visualizerStyle}
               visualizerBars={settings.visualizerBars}
               showLyrics={lyricsOpen}
+              showVideo={showVideo}
               disc={settings.nowPlayingDisc}
               coverShape={settings.coverShape}
               colors={palette.colors}
@@ -736,6 +756,8 @@ export function App() {
         repeat={settings.repeat}
         queueOpen={queueOpen}
         lyricsOpen={lyricsOpen}
+        videoAvailable={hasMusicVideo}
+        videoOpen={showVideo}
         onToggle={player.toggle}
         onNext={player.next}
         onPrev={player.prev}
@@ -746,6 +768,7 @@ export function App() {
         onToggleMute={player.toggleMute}
         onToggleQueue={() => setQueueVisible(!queueOpen)}
         onToggleLyrics={() => update({ showLyrics: !settings.showLyrics })}
+        onToggleVideo={toggleVideo}
       />
 
       {removingFolder && (

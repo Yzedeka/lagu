@@ -33,8 +33,10 @@ Playback uses Chromium's native decoders:
 `mp3`, `m4a`, `m4b`, `aac`, `flac`, `ogg`, `oga`, `opus`, `wav`, `weba`, `mp4`,
 `m4v`, `mov`, `webm`, `3gp`, `3g2`.
 
-Known audio formats Chromium cannot decode (`wma`, `ape`, `aiff`, `dsf`, `mpc`,
-`midi` and similar) are listed in the unsupported-files notice. See
+`.ogg` audio and `.mp4` / `.mov` music videos are scanned and playable too;
+video files show their video in Now Playing when the bottom-bar video button is
+used. Known audio formats Chromium cannot decode (`wma`, `ape`, `aiff`, `dsf`,
+`mpc`, `midi` and similar) are listed in the unsupported-files notice. See
 [Limitations](limitations.md).
 
 ## Tags and artwork

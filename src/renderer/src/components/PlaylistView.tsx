@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Playlist, Track } from '@shared/types'
 import { PlaylistArt } from './PlaylistArt'
-import { EditIcon, PauseIcon, PlayIcon, TrashIcon } from '@renderer/icons'
+import { EditIcon, PauseIcon, PlayIcon } from '@renderer/icons'
 import { TrackList } from './TrackList'
 import { formatTotalDuration } from '@renderer/lib/format'
 
@@ -17,7 +17,6 @@ interface PlaylistViewProps {
   onFindCover?: (track: Track) => void
   onTrackContextMenu: (track: Track, x: number, y: number) => void
   onRename: (name: string) => void
-  onDelete: () => void
   onSetCover: () => void
 }
 
@@ -33,7 +32,6 @@ export function PlaylistView({
   onFindCover,
   onTrackContextMenu,
   onRename,
-  onDelete,
   onSetCover
 }: PlaylistViewProps) {
   const [editing, setEditing] = useState(false)
@@ -121,15 +119,6 @@ export function PlaylistView({
               onClick={() => (playingHere ? onToggle() : onPlayContext(tracks, 0))}
             >
               {playingHere ? <PauseIcon size={21} /> : <PlayIcon size={21} />}
-            </button>
-            <button
-              type="button"
-              className="profile__action-btn profile__action-btn--danger"
-              title="Delete playlist"
-              aria-label="Delete playlist"
-              onClick={onDelete}
-            >
-              <TrashIcon size={16} />
             </button>
           </div>
         </div>

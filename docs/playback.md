@@ -10,7 +10,12 @@ use the keybind for Now Playing.
   Album cover shape**). Use **Settings -> Customization -> Now Playing artwork**
   to show it as a spinning vinyl record with subtle shading and fine groove
   rings instead (no outer shadow or glow). The disc pauses when playback pauses.
-- Click the cover or disc to toggle play/pause.
+- **Music video** - when the playing file is a music video (`.mp4`, `.mov` or
+  `.m4v`), a video button appears next to Queue in the bottom bar. Clicking it
+  shows the video in place of the cover in Now Playing; playback, seeking,
+  volume and the visualizer stay on the same engine. The button is hidden for
+  audio-only tracks.
+- Click the cover, disc or video to toggle play/pause.
 - The track title, `Artist - Album` subtitle and the artwork palette are shown
   below, with the audio visualizer at the bottom.
 - **Colours from the cover** - the palette extractor picks up to seven distinct
@@ -38,7 +43,8 @@ use the keybind for Now Playing.
   25% taller by default. **Settings -> Customization -> Progress bar thickness**
   switches between Thin, Normal and Thick.
 - **Volume** - mute button and gradient volume slider on the right.
-- **Queue** and **Lyrics** buttons are at the far right.
+- **Music video** (only for video tracks), **Queue** and **Lyrics** buttons are
+  at the far right.
 
 ## Queue
 

@@ -2,6 +2,7 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import type { Track } from '@shared/types'
 import type { VisualizerBars, VisualizerStyle } from '@shared/types'
 import { AlbumArt } from './AlbumArt'
+import { MusicVideo } from './MusicVideo'
 import { Visualizer } from './Visualizer'
 
 interface NowPlayingProps {
@@ -13,6 +14,8 @@ interface NowPlayingProps {
   visualizerBars: VisualizerBars
   /** When true the lyrics replace the spinning disc in the centre stage. */
   showLyrics: boolean
+  /** When true the music video replaces the artwork in the centre stage. */
+  showVideo: boolean
   /** Spin the artwork as a vinyl record; otherwise show a rounded album cover. */
   disc: boolean
   coverShape: 'rounded' | 'circle'
@@ -31,6 +34,7 @@ export function NowPlaying({
   visualizerStyle,
   visualizerBars,
   showLyrics,
+  showVideo,
   disc,
   coverShape,
   colors,
@@ -62,10 +66,20 @@ export function NowPlaying({
   })
 
   return (
-    <div className={`player-screen ${showLyrics ? 'player-screen--lyrics' : ''}`}>
+    <div
+      className={`player-screen ${showLyrics ? 'player-screen--lyrics' : ''} ${
+        showVideo ? 'player-screen--video' : ''
+      }`}
+    >
       <div className="player-stage">
         {showLyrics ? (
           <div className="player-lyrics">{lyricsSlot}</div>
+        ) : showVideo && track ? (
+          <div className="player-disc-area">
+            <div className="player-video" {...playHandlers()}>
+              <MusicVideo key={track.id} track={track} playing={playing} />
+            </div>
+          </div>
         ) : (
           <div className="player-disc-area">
             <div className="player-disc-wrap">
