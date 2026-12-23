@@ -525,6 +525,7 @@ export function Browse({
     body = (
       <AlbumView
         album={selectedAlbum}
+        vinylAlbums={vinylAlbums}
         playing={playing}
         currentTrackId={currentTrackId}
         onPlayContext={onPlayContext}

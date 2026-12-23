@@ -79,7 +79,7 @@ pub fn spec_json(seed: &str) -> String {
         LABEL_PALETTES[(hash % LABEL_PALETTES.len() as u64) as usize];
     let mut rng = Rng::new(hash);
 
-    let label_radius = 41.0;
+    let label_radius = 47.0;
     let hole_radius = 2.8;
     let spin_seconds = 2.4;
 
@@ -90,7 +90,7 @@ pub fn spec_json(seed: &str) -> String {
     for i in 0..groove_count {
         let t = i as f64 / (groove_count - 1) as f64;
         let band = i % 6 == 2;
-        let radius = 45.5 + t * 48.0 + rng.range(-0.2, 0.2);
+        let radius = 52.5 + t * 41.0 + rng.range(-0.2, 0.2);
         let width = if band {
             rng.range(0.85, 1.25)
         } else {

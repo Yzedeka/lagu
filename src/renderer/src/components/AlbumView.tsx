@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Track } from '@shared/types'
 import type { Album } from '@renderer/lib/album'
 import { AlbumArt } from './AlbumArt'
+import { VinylDisc } from './VinylDisc'
 import { PauseIcon, PlayIcon } from '@renderer/icons'
 import { ProfileSearch } from './ProfileSearch'
 import { TrackList } from './TrackList'
@@ -18,6 +19,7 @@ interface AlbumViewProps {
   onFindCover?: (track: Track) => void
   onContextMenu: (track: Track, x: number, y: number) => void
   onOpenArtist: (name: string) => void
+  vinylAlbums?: boolean
 }
 
 export function AlbumView({
@@ -30,7 +32,8 @@ export function AlbumView({
   onAddToQueue,
   onFindCover,
   onContextMenu,
-  onOpenArtist
+  onOpenArtist,
+  vinylAlbums = true
 }: AlbumViewProps) {
   const [query, setQuery] = useState('')
   const artTrack = album.tracks.find((t) => t.hasArtwork) ?? album.tracks[0]
@@ -47,9 +50,18 @@ export function AlbumView({
   return (
     <div className="profile profile--album">
       <header className="profile__hero">
-        <div className="profile__artwrap">
-          <AlbumArt trackId={artTrack?.id} className="profile__art" iconSize={56} />
-        </div>
+        {vinylAlbums ? (
+          <div className="profile__artwrap profile__artwrap--vinyl">
+            <VinylDisc seed={album.key} trackId={artTrack?.id} alwaysSpin />
+            <div className="profile__art--vinyl-cover">
+              <AlbumArt trackId={artTrack?.id} className="album-tile__img" iconSize={56} />
+            </div>
+          </div>
+        ) : (
+          <div className="profile__artwrap">
+            <AlbumArt trackId={artTrack?.id} className="profile__art" iconSize={56} />
+          </div>
+        )}
         <div className="profile__info">
           <h1 className="profile__name">{album.name}</h1>
           <div className="profile__meta">

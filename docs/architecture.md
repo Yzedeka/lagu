@@ -94,7 +94,8 @@ The pure data logic lives in `rust/lagu-core` and is compiled to
   colour), generates the fine groove rings and band gaps around the centre
   label, and builds curved SVG glint arc paths. The renderer
   (`VinylDisc.tsx`) maps this spec to SVG, places the album cover as the
-  circular centre label, and spins it on album-tile hover.
+  circular centre label, spins it on album-tile hover and spins it
+  continuously on the album detail page.
 
 A tiny hand-written JSON/percent-encoded boundary avoids pulling in serde or
 proc-macros. The renderer wrappers in `lib/album.ts`, `player/queue.ts` and

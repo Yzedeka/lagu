@@ -64,6 +64,7 @@ what was removed, and how the changes were verified.
   covers in the Albums tab. `VinylDisc.tsx` renders the spec, uses the album
   artwork as the circular centre label, and square-cornered covers sit over a
   same-height record; CSS pauses the rotor and runs it on tile hover. The
+  same vinyl appears in the album detail hero and spins continuously. The
   **Vinyl Albums** setting lives under Settings -> Customization and defaults
   to on.
 

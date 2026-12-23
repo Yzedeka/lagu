@@ -1661,8 +1661,37 @@
 }
 
 .album-tile:hover .album-vinyl__rotor,
-.album-tile:focus-visible .album-vinyl__rotor {
+.album-tile:focus-visible .album-vinyl__rotor,
+.album-vinyl--always .album-vinyl__rotor {
   animation-play-state: running;
+}
+
+/* Album detail page vinyl: same square cover and record, always spinning. */
+.app--redesign .profile__artwrap--vinyl {
+  --profile-art-size: 168px;
+  position: relative;
+  width: calc(var(--profile-art-size) * 1.5);
+  height: var(--profile-art-size);
+  flex-shrink: 0;
+}
+
+.profile__artwrap--vinyl .album-vinyl {
+  top: 0;
+  left: calc(var(--profile-art-size) * 0.5);
+  width: var(--profile-art-size);
+  height: var(--profile-art-size);
+}
+
+.profile__artwrap--vinyl .profile__art--vinyl-cover {
+  position: relative;
+  z-index: 2;
+  width: var(--profile-art-size);
+  height: var(--profile-art-size);
+  overflow: hidden;
+  border: none;
+  border-radius: 0;
+  background: var(--shell-elevated);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
 }
 
 .app--redesign .album-tile--vinyl .album-tile__play {
@@ -2160,6 +2189,10 @@
     width: 120px;
     height: 120px;
   }
+
+  .app--redesign .profile__artwrap--vinyl {
+    --profile-art-size: 120px;
+  }
 }
 
 /* Profiles (album / artist / playlist) and folder dropdowns ---------- */
@@ -2578,6 +2611,10 @@
   .app--redesign .playlist-art-edit .profile__art {
     width: 112px;
     height: 112px;
+  }
+
+  .app--redesign .profile__artwrap--vinyl {
+    --profile-art-size: 112px;
   }
 
   .app--redesign .profile__name {

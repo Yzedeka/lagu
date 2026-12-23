@@ -7,6 +7,8 @@ interface VinylDiscProps {
   seed: string
   /** Artwork shown as the circular centre label of the record. */
   trackId?: string | null
+  /** Spin continuously instead of waiting for a tile hover. */
+  alwaysSpin?: boolean
 }
 
 /**
@@ -15,7 +17,7 @@ interface VinylDiscProps {
  * maps that specification to SVG. The disc pauses by default and spins while
  * the album tile is hovered or focused.
  */
-export function VinylDisc({ seed, trackId }: VinylDiscProps) {
+export function VinylDisc({ seed, trackId, alwaysSpin = false }: VinylDiscProps) {
   const spec = useMemo(() => vinylSpecCore(seed), [seed])
   const coverUrl = useArtwork(trackId)
   const uid = useId().replace(/:/g, '')
@@ -26,7 +28,7 @@ export function VinylDisc({ seed, trackId }: VinylDiscProps) {
   const style = { '--vinyl-spin': `${spec.spinSeconds}s` } as CSSProperties
 
   return (
-    <div className="album-vinyl" aria-hidden>
+    <div className={`album-vinyl${alwaysSpin ? ' album-vinyl--always' : ''}`} aria-hidden>
       <svg className="album-vinyl__disc" viewBox="0 0 200 200" style={style}>
         <defs>
           <radialGradient id={rimId} cx="50%" cy="50%" r="50%">

@@ -48,8 +48,9 @@
 - **Albums** - artwork grid with sorting by artist, name, year, date added or
   track count, ascending or descending. Tracks without an album tag are not
   listed as albums. With **Vinyl Albums** enabled (on by default under
-  Settings -> Customization), a vinyl record peeks out from behind each cover
-  and spins while you hover the tile.
+  Settings -> Customization), a square album cover sits over a same-height
+  vinyl record with the artwork as its centre label; the disc spins while you
+  hover a tile and spins continuously on the album detail page.
 - **Artists** - simple artist cards; open one for albums, tracks, an editable
   bio and album art.
 - **Playlists** - build collections from any track context menu. Playlist
