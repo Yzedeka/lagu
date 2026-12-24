@@ -76,14 +76,22 @@ shared/         types, IPC channel names, keybinds, media helpers
   window zoom with startup restore and window fullscreen. The Tauri store writes
   the same `~/Lagu/settings.json` root as Electron, preserving unported keys
   and using atomic writes plus `.bak` fallback.
-- **Still stubbed or Electron-only:** library scanning and watch, folder picker
-  and folder add/remove/rescan, loose-file open, metadata tag reading and
-  embedded lyrics/artwork extraction, trash, online cover/metadata/artist-image
-  and lyrics lookup, metadata discovery, updater and packaging. The Tauri
-  adapter returns empty results for these so the renderer can still boot and
-  work with existing library metadata.
-- **Next slices:** library scanning and tag parsing with folder picker,
-  online lookups, loose-file/trash handling, then updater and packaging.
+- **Library scanning has landed:** `src-tauri/src/library.rs` walks folders
+  with the same supported/unsupported extension lists, reads tags through
+  `lofty`, caches embedded pictures and folder covers into `~/Lagu/artwork`,
+  infers filename fields and cover preference through the shared Rust core,
+  applies incremental reuse, streams `library:progress`/`library:batch` and
+  `library:done` events, and writes the shared `library.json` index. Folder
+  picking, add, remove and rescan are wired to the renderer. Tauri rescans reuse
+  unchanged tracks so cached artwork and online-enriched metadata stay intact
+  until the online lookup pipelines are ported.
+- **Still stubbed or Electron-only:** filesystem watching, loose-file open
+  (OS open-with), trash, online cover/metadata/artist-image and lyrics lookup,
+  metadata discovery, embedded lyrics extraction, updater and packaging. The
+  Tauri adapter returns empty results for these so the renderer can still boot
+  and work with existing library metadata.
+- **Next slices:** online artwork/lyrics and metadata discovery, filesystem
+  watching, loose-file/trash handling, then updater and packaging.
 
 ## Rust/WASM core
 

@@ -34,6 +34,76 @@ impl Store {
         self.dir.to_string_lossy().into_owned()
     }
 
+    /// Library folder records from the shared state root.
+    pub fn folders(&self) -> Vec<Value> {
+        self.load_root()
+            .get("folders")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// Append a folder record unless the same id or path is already stored.
+    pub fn add_folder(&self, folder: &Value) -> Result<Vec<Value>, String> {
+        let mut root = self.load_root();
+        let Some(obj) = root.as_object_mut() else {
+            return Err("Stored state is invalid".to_string());
+        };
+        let entry = obj
+            .entry("folders".to_string())
+            .or_insert_with(|| json!([]));
+        if !entry.is_array() {
+            *entry = json!([]);
+        }
+        let Some(folders) = entry.as_array_mut() else {
+            return Err("Folder storage is invalid".to_string());
+        };
+        let id = folder.get("id").and_then(Value::as_str).unwrap_or("");
+        let path = folder.get("path").and_then(Value::as_str).unwrap_or("");
+        let already_there = folders.iter().any(|item| {
+            item.get("id").and_then(Value::as_str) == Some(id)
+                || item.get("path").and_then(Value::as_str) == Some(path)
+        });
+        if !already_there {
+            folders.push(folder.clone());
+        }
+        let result = folders.clone();
+        self.write_root(&root)?;
+        Ok(result)
+    }
+
+    /// Remove a folder record and return the remaining folders plus its path.
+    pub fn remove_folder(&self, id: &str) -> Result<(Vec<Value>, Option<String>), String> {
+        let mut root = self.load_root();
+        let Some(obj) = root.as_object_mut() else {
+            return Err("Stored state is invalid".to_string());
+        };
+        let entry = obj
+            .entry("folders".to_string())
+            .or_insert_with(|| json!([]));
+        if !entry.is_array() {
+            *entry = json!([]);
+        }
+        let Some(folders) = entry.as_array_mut() else {
+            return Err("Folder storage is invalid".to_string());
+        };
+        let removed_path = folders
+            .iter()
+            .find(|item| item.get("id").and_then(Value::as_str) == Some(id))
+            .and_then(|item| item.get("path").and_then(Value::as_str))
+            .map(ToOwned::to_owned);
+        folders.retain(|item| item.get("id").and_then(Value::as_str) != Some(id));
+        let remaining = folders.clone();
+        self.write_root(&root)?;
+        Ok((remaining, removed_path))
+    }
+
+    pub fn save_index_tracks(&self, tracks: &[Value]) -> Result<(), String> {
+        let index = json!({ "tracks": tracks });
+        let text = serde_json::to_string(&index).map_err(|err| err.to_string())?;
+        write_atomic(&self.index_path(), &text)
+    }
+
     /// Library folder paths from the shared state root.
     pub fn library_folders(&self) -> Vec<String> {
         self.load_root()
@@ -141,7 +211,7 @@ impl Store {
         sha1_hex(track_id)
     }
 
-    fn artwork_dir(&self) -> PathBuf {
+    pub fn artwork_dir(&self) -> PathBuf {
         self.dir.join("artwork")
     }
 
@@ -398,7 +468,7 @@ impl Store {
         self.clear_dir(&self.artwork_dir(), &self.referenced_artwork_files())
     }
 
-    fn base_tracks(&self) -> HashMap<String, Value> {
+    pub fn base_tracks(&self) -> HashMap<String, Value> {
         let mut out = HashMap::new();
         if let Some(index) = read_json_safe(&self.index_path()) {
             if let Some(items) = index.get("tracks").and_then(Value::as_array) {
@@ -848,7 +918,7 @@ impl Store {
     }
 }
 
-fn sha1_hex(text: &str) -> String {
+pub(crate) fn sha1_hex(text: &str) -> String {
     let digest = Sha1::digest(text.as_bytes());
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }

@@ -1,9 +1,11 @@
-import type { LaguApi } from '@shared/ipc'
+import type { LaguApi, LibraryBatch, LibraryDone } from '@shared/ipc'
 import type {
   AppSettings,
+  LibraryFolder,
   Lyrics,
   MetadataDiscoveryResult,
   QueueState,
+  ScanProgress,
   Track,
   UpdateStatus
 } from '@shared/types'
@@ -60,10 +62,13 @@ function subscribe<T>(event: string, cb: (payload: T) => void): () => void {
 const tauriApi: LaguApi = {
   library: {
     state: () => invoke('library_state'),
-    pickFolder: async () => null,
-    addFolder: async () => null,
-    removeFolder: async () => [],
-    rescan: async () => undefined,
+    pickFolder: () => invoke<string | null>('library_pick_folder'),
+    addFolder: (folderPath) =>
+      invoke<LibraryFolder | null>('library_add_folder', { path: folderPath }),
+    removeFolder: (id) => invoke<LibraryFolder[]>('library_remove_folder', { id }),
+    rescan: async (folderId) => {
+      await invoke('library_rescan', { folderId: folderId ?? null })
+    },
     remove: async (trackIds) => {
       await invoke('library_hide', { trackIds })
       emitLocal('refresh')
@@ -164,9 +169,9 @@ const tauriApi: LaguApi = {
     onFullscreenChange: (cb) => subscribe<boolean>('window:fullscreen-changed', cb)
   },
   events: {
-    onProgress: () => () => undefined,
-    onBatch: () => () => undefined,
-    onDone: () => () => undefined,
+    onProgress: (cb) => subscribe<ScanProgress>('library:progress', cb),
+    onBatch: (cb) => subscribe<LibraryBatch>('library:batch', cb),
+    onDone: (cb) => subscribe<LibraryDone>('library:done', cb),
     onRefresh: (cb) => subscribeLocal<null>('refresh', cb),
     onArtworkProgress: () => () => undefined,
     onMetadataProgress: () => () => undefined,

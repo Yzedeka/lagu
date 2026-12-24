@@ -1,15 +1,27 @@
+mod library;
 mod store;
 
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::time::{SystemTime, UNIX_EPOCH};
 use store::Store;
 use tauri::{Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
-struct AppState {
-    store: Mutex<Store>,
+pub(crate) struct AppState {
+    pub(crate) store: Mutex<Store>,
+    pub(crate) scan_lock: Mutex<()>,
+    pub(crate) scanning: AtomicBool,
+}
+
+fn now_millis() -> u128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis())
+        .unwrap_or(0)
 }
 
 #[tauri::command]
@@ -64,7 +76,131 @@ fn library_state(state: State<'_, AppState>) -> Result<Value, String> {
         .store
         .lock()
         .map_err(|_| "Settings store lock failed".to_string())?;
-    Ok(store.library_state())
+    let mut library = store.library_state();
+    if let Some(obj) = library.as_object_mut() {
+        obj.insert(
+            "scanning".to_string(),
+            Value::Bool(state.scanning.load(Ordering::Relaxed)),
+        );
+    }
+    Ok(library)
+}
+
+#[tauri::command]
+async fn library_pick_folder(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let picked = app.dialog().file().blocking_pick_folder();
+    let Some(file_path) = picked else {
+        return Ok(None);
+    };
+    let path: PathBuf = file_path
+        .simplified()
+        .into_path()
+        .map_err(|err| err.to_string())?;
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+async fn library_add_folder(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<Option<Value>, String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    let absolute = std::path::absolute(trimmed).map_err(|err| err.to_string())?;
+    match std::fs::metadata(&absolute) {
+        Ok(meta) if meta.is_dir() => {}
+        _ => return Ok(None),
+    }
+    let path_string = absolute.to_string_lossy().into_owned();
+    let (folder, is_new) =
+        {
+            let store = state
+                .store
+                .lock()
+                .map_err(|_| "Settings store lock failed".to_string())?;
+            if let Some(existing) = store.folders().into_iter().find(|folder| {
+                folder.get("path").and_then(Value::as_str) == Some(path_string.as_str())
+            }) {
+                (existing, false)
+            } else {
+                let folder = json!({
+                    "id": uuid::Uuid::new_v4().to_string(),
+                    "path": path_string,
+                    "addedAt": now_millis() as f64
+                });
+                store.add_folder(&folder)?;
+                (folder, true)
+            }
+        };
+    if is_new {
+        let _ = app.asset_protocol_scope().allow_directory(&absolute, true);
+        if let Some(id) = folder.get("id").and_then(Value::as_str) {
+            library::start_scan(app.clone(), Some(id.to_string()), false);
+        }
+    }
+    Ok(Some(folder))
+}
+
+#[tauri::command]
+fn library_remove_folder(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<Vec<Value>, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    let (remaining, removed_path) = store.remove_folder(&id)?;
+    if let Some(folder_path) = &removed_path {
+        let mut tracks: Vec<Value> = store
+            .base_tracks()
+            .into_values()
+            .filter(|track| {
+                track.get("folder").and_then(Value::as_str) != Some(folder_path.as_str())
+            })
+            .collect();
+        library::sort_tracks(&mut tracks);
+        store.save_index_tracks(&tracks)?;
+    }
+    drop(store);
+    if let Some(folder_path) = removed_path {
+        let _ = app
+            .asset_protocol_scope()
+            .forbid_directory(folder_path, true);
+    }
+    Ok(remaining)
+}
+
+#[tauri::command]
+fn library_rescan(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    folder_id: Option<String>,
+) -> Result<bool, String> {
+    {
+        let store = state
+            .store
+            .lock()
+            .map_err(|_| "Settings store lock failed".to_string())?;
+        let exists = match &folder_id {
+            Some(id) => store
+                .folders()
+                .iter()
+                .any(|folder| folder.get("id").and_then(Value::as_str) == Some(id.as_str())),
+            None => !store.folders().is_empty(),
+        };
+        if !exists {
+            return Ok(true);
+        }
+    }
+    // Reuse unchanged tracks so cached artwork and online-enriched metadata
+    // stay intact while those lookup pipelines are still Electron-only.
+    library::start_scan(app, folder_id, true);
+    Ok(true)
 }
 
 #[tauri::command]
@@ -144,7 +280,7 @@ fn track_clear_lyrics(state: State<'_, AppState>, track_id: String) -> Result<Va
 }
 
 #[tauri::command]
-fn lyrics_import(
+async fn lyrics_import(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     track_id: String,
@@ -242,7 +378,7 @@ fn metadata_set_lyrics_offset(
 }
 
 #[tauri::command]
-fn playlist_set_cover(
+async fn playlist_set_cover(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -280,7 +416,7 @@ fn playlist_cover_url(state: State<'_, AppState>, file: String) -> Result<Option
 }
 
 #[tauri::command]
-fn metadata_set_cover(
+async fn metadata_set_cover(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     track_ids: Vec<String>,
@@ -321,12 +457,19 @@ fn library_hide(state: State<'_, AppState>, track_ids: Vec<String>) -> Result<bo
 }
 
 #[tauri::command]
-fn library_restore_hidden(state: State<'_, AppState>) -> Result<bool, String> {
-    let store = state
-        .store
-        .lock()
-        .map_err(|_| "Settings store lock failed".to_string())?;
-    store.restore_hidden()
+fn library_restore_hidden(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<bool, String> {
+    {
+        let store = state
+            .store
+            .lock()
+            .map_err(|_| "Settings store lock failed".to_string())?;
+        store.restore_hidden()?;
+    }
+    library::start_scan(app, None, true);
+    Ok(true)
 }
 
 #[tauri::command]
@@ -423,7 +566,22 @@ pub fn run() {
             }
             app.manage(AppState {
                 store: Mutex::new(store),
+                scan_lock: Mutex::new(()),
+                scanning: AtomicBool::new(false),
             });
+            let should_scan = {
+                let state = app.state::<AppState>();
+                let store = state.store.lock().unwrap_or_else(|err| err.into_inner());
+                store
+                    .settings()
+                    .get("scanOnStartup")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true)
+                    && !store.folders().is_empty()
+            };
+            if should_scan {
+                library::start_scan(app.handle().clone(), None, true);
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -433,6 +591,10 @@ pub fn run() {
             queue_get,
             queue_save,
             library_state,
+            library_pick_folder,
+            library_add_folder,
+            library_remove_folder,
+            library_rescan,
             pins_set,
             playlists_get,
             playlists_set,

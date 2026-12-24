@@ -32,25 +32,27 @@ npm start           # preview the built bundle
 ## Tauri shell (in progress)
 
 Electron remains the default shell. The Tauri 2 migration has settings, queue
-persistence, library state reading (from the existing `library.json` and
-`metadata.json` overrides), metadata edits, hidden tracks, track and playlist
-cover pickers, pins, playlists, artist bios, cached artwork and artist image
-serving through Tauri's asset protocol (including range-capable library media),
-local lyrics import and resolution (imported, sidecar and online cache), data
-folder opener, window zoom and fullscreen wired through Rust commands and the
-shared `lagu-core` defaults:
+persistence, library folder picking, adding, removal and rescanning with tag
+parsing plus embedded/folder artwork caching, library state from the shared
+`library.json` and `metadata.json` overrides, metadata edits, hidden tracks,
+track and playlist cover pickers, pins, playlists, artist bios, cached artwork
+and artist image serving through Tauri's asset protocol (including
+range-capable library media), local lyrics import and resolution (imported,
+sidecar and online cache), data folder opener, window zoom and fullscreen wired
+through Rust commands and the shared `lagu-core` helpers:
 
 ```bash
 npm run build:tauri  # build the renderer bundle for Tauri into out/tauri-renderer
 npm run tauri dev    # run the Tauri shell on port 5174 (requires Tauri prerequisites)
 ```
 
-The Tauri window can read the existing library metadata, edit track metadata
-and lyrics offsets, hide and restore tracks, pick covers, import local lyrics,
-clear artwork/lyrics caches, show cached artwork, play existing library media
-through the asset protocol, and manage pins, playlists, artist bios, zoom and
-fullscreen; library scanning, folder picking, loose-file open, trash, online
-lookups, updater and packaging are still Electron-only or stubbed.
+The Tauri window can add, remove and rescan library folders, scan tags and
+folder artwork into the shared library index, edit track metadata and lyrics
+offsets, hide and restore tracks, pick covers, import local lyrics, clear
+artwork/lyrics caches, show cached artwork, play library media through the
+asset protocol, and manage pins, playlists, artist bios, zoom and fullscreen;
+filesystem watching, loose-file open, trash, online lookups, updater and
+packaging are still Electron-only or stubbed.
 
 ## Rebuilding the Rust core (optional)
 

@@ -127,18 +127,25 @@ implementations were left behind, and no new dependencies were added.
   cover pickers with native dialogs, pins, playlists, artist bios, cached
   artwork and artist image serving via the asset protocol, local lyrics
   resolution (imported, sidecar, online cache), .lrc import and lyrics cache
-  clearing, artwork cache clearing that keeps user covers, playback of library
-  media through the range-capable asset protocol, data folder opener, zoom with
-  startup restore and fullscreen; a standalone `vite.tauri.config.ts` renderer
-  build on port 5174. Verified the Tauri dev window against the real library: 9
-  tracks loaded, artwork rendered and playback advanced through the asset
-  protocol after MSVC Build Tools 2022 were installed.
+  clearing, artwork cache clearing that keeps user covers, native folder
+  picking, folder add/remove/rescan, library scanning and `library.json`
+  writing, tag reading with `lofty` plus embedded/folder artwork caching,
+  filename/cover helpers through the shared Rust core, scan progress/batch/done
+  events, playback of library media through the range-capable asset protocol,
+  data folder opener, zoom with startup restore and fullscreen; a standalone
+  `vite.tauri.config.ts` renderer build on port 5174. Verified the Tauri dev
+  window against the real library: startup incremental scan preserved the
+  existing tracks and artwork while adding a newly placed file, a temporary
+  folder scanned into `library.json` and was removed cleanly, artwork rendered
+  and playback advanced through the asset protocol after MSVC Build Tools 2022
+  were installed.
 - Verified with `npm run typecheck`, `npm test`, `npm run build`,
   `npm run build:tauri`, `cargo test --manifest-path rust/lagu-core/Cargo.toml`
   (29 Rust core tests), `cargo test --manifest-path src-tauri/Cargo.toml --lib`
-  (store/override/lyrics/cover-cache tests), `rustfmt --check` and a live
-  `npm run tauri dev` session with playback verified against the real library
-  (MSVC Build Tools 2022 + Windows SDK installed; WebView2 present).
+  (store, override, lyrics, cover-cache and scanner fallback tests), `rustfmt
+  --check` and a live `npm run tauri dev` session with startup scan, folder
+  add/remove and playback verified against the real library (MSVC Build Tools
+  2022 + Windows SDK installed; WebView2 present).
 
 ## Dependencies
 
