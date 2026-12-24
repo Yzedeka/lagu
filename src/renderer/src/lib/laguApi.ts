@@ -1,12 +1,36 @@
 import type { LaguApi } from '@shared/ipc'
 import type {
   AppSettings,
+  Lyrics,
   MetadataDiscoveryResult,
   QueueState,
+  Track,
   UpdateStatus
 } from '@shared/types'
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+
+type LocalListener = (payload?: unknown) => void
+
+const localListeners = new Map<string, Set<LocalListener>>()
+
+/** Emit an internal renderer refresh event after a Tauri mutation. */
+function emitLocal(event: string, payload?: unknown): void {
+  for (const listener of localListeners.get(event) ?? []) listener(payload)
+}
+
+function subscribeLocal<T>(event: string, cb: (payload: T) => void): () => void {
+  let listeners = localListeners.get(event)
+  if (!listeners) {
+    listeners = new Set()
+    localListeners.set(event, listeners)
+  }
+  const listener = cb as LocalListener
+  listeners.add(listener)
+  return () => {
+    listeners?.delete(listener)
+  }
+}
 
 /** Subscribe to a Tauri event with the same synchronous unsubscribe shape as preload. */
 function subscribe<T>(event: string, cb: (payload: T) => void): () => void {
@@ -40,9 +64,15 @@ const tauriApi: LaguApi = {
     addFolder: async () => null,
     removeFolder: async () => [],
     rescan: async () => undefined,
-    remove: async () => undefined,
+    remove: async (trackIds) => {
+      await invoke('library_hide', { trackIds })
+      emitLocal('refresh')
+    },
     trash: async () => 0,
-    restoreHidden: async () => undefined,
+    restoreHidden: async () => {
+      await invoke('library_restore_hidden')
+      emitLocal('refresh')
+    },
     openFile: async () => [],
     clearLyricsCache: () => invoke('cache_clear_lyrics')
   },
@@ -52,7 +82,7 @@ const tauriApi: LaguApi = {
       return path ? convertFileSrc(path, 'asset') : null
     },
     lyrics: (trackId) => invoke('track_lyrics', { trackId }),
-    importLyrics: async () => null,
+    importLyrics: (trackId) => invoke<Lyrics | null>('lyrics_import', { trackId }),
     clearLyrics: (trackId) => invoke('track_clear_lyrics', { trackId }),
     autoFetchLyrics: async () => undefined
   },
@@ -70,8 +100,11 @@ const tauriApi: LaguApi = {
   artwork: {
     fetch: async () => null,
     fetchMissing: async () => 0,
-    artistImage: async () => null,
-    clearCache: async () => 0
+    artistImage: async (name) => {
+      const path = await invoke<string | null>('artist_image_url', { name })
+      return path ? convertFileSrc(path, 'asset') : null
+    },
+    clearCache: () => invoke('cache_clear_artwork')
   },
   pins: {
     set: (pinned) => invoke('pins_set', { pinned })
@@ -79,8 +112,11 @@ const tauriApi: LaguApi = {
   playlists: {
     get: () => invoke('playlists_get'),
     set: (playlists) => invoke('playlists_set', { playlists }),
-    setCover: async () => null,
-    coverUrl: async () => ''
+    setCover: (id) => invoke('playlist_set_cover', { id }),
+    coverUrl: async (file) => {
+      const path = await invoke<string | null>('playlist_cover_url', { file })
+      return path ? convertFileSrc(path, 'asset') : ''
+    }
   },
   artists: {
     getBio: (name) => invoke('artist_bio_get', { name }),
@@ -97,18 +133,33 @@ const tauriApi: LaguApi = {
     onStatus: () => () => undefined
   },
   metadata: {
-    update: (trackIds, patch) => invoke('metadata_update', { trackIds, patch }),
-    setCover: async () => null,
-    clear: (trackIds) => invoke('metadata_clear', { trackIds }),
+    update: async (trackIds, patch) => {
+      const tracks = await invoke<Track[]>('metadata_update', { trackIds, patch })
+      emitLocal('refresh')
+      return tracks
+    },
+    setCover: async (trackIds) => {
+      const tracks = await invoke<Track[] | null>('metadata_set_cover', { trackIds })
+      emitLocal('refresh')
+      return tracks
+    },
+    clear: async (trackIds) => {
+      const tracks = await invoke<Track[]>('metadata_clear', { trackIds })
+      emitLocal('refresh')
+      return tracks
+    },
     fetchCover: async () => ({ ok: false, tracks: [] }),
-    setLyricsOffset: (trackIds, ms) =>
-      invoke('metadata_set_lyrics_offset', { trackIds, ms }),
+    setLyricsOffset: async (trackIds, ms) => {
+      const tracks = await invoke<Track[]>('metadata_set_lyrics_offset', { trackIds, ms })
+      emitLocal('refresh')
+      return tracks
+    },
     discover: async (): Promise<MetadataDiscoveryResult[]> => [],
     discoverMissing: async () => 0
   },
   window: {
-    zoom: async () => 0,
-    resetZoom: async () => 0,
+    zoom: (delta) => invoke('window_zoom', { delta }),
+    resetZoom: () => invoke('window_reset_zoom'),
     toggleFullscreen: () => invoke<boolean>('window_toggle_fullscreen'),
     onFullscreenChange: (cb) => subscribe<boolean>('window:fullscreen-changed', cb)
   },
@@ -116,7 +167,7 @@ const tauriApi: LaguApi = {
     onProgress: () => () => undefined,
     onBatch: () => () => undefined,
     onDone: () => () => undefined,
-    onRefresh: () => () => undefined,
+    onRefresh: (cb) => subscribeLocal<null>('refresh', cb),
     onArtworkProgress: () => () => undefined,
     onMetadataProgress: () => () => undefined,
     onOpenFiles: () => () => undefined

@@ -33,10 +33,12 @@ npm start           # preview the built bundle
 
 Electron remains the default shell. The Tauri 2 migration has settings, queue
 persistence, library state reading (from the existing `library.json` and
-`metadata.json` overrides), metadata edits, pins, playlists, artist bios,
-cached artwork serving through the asset protocol, local lyrics resolution
-(imported, sidecar and online cache), data folder and window fullscreen wired
-through Rust commands, Tauri's asset protocol (artwork and range-capable media) and the shared `lagu-core` defaults:
+`metadata.json` overrides), metadata edits, hidden tracks, track and playlist
+cover pickers, pins, playlists, artist bios, cached artwork and artist image
+serving through Tauri's asset protocol (including range-capable library media),
+local lyrics import and resolution (imported, sidecar and online cache), data
+folder opener, window zoom and fullscreen wired through Rust commands and the
+shared `lagu-core` defaults:
 
 ```bash
 npm run build:tauri  # build the renderer bundle for Tauri into out/tauri-renderer
@@ -44,10 +46,11 @@ npm run tauri dev    # run the Tauri shell on port 5174 (requires Tauri prerequi
 ```
 
 The Tauri window can read the existing library metadata, edit track metadata
-and lyrics offsets, show cached artwork, resolve local lyrics, play existing
-library media through the asset protocol, and manage pins, playlists and artist
-bios; library scanning, online lookups, dialogs/updater and the rest of the
-backend are still Electron-only or stubbed.
+and lyrics offsets, hide and restore tracks, pick covers, import local lyrics,
+clear artwork/lyrics caches, show cached artwork, play existing library media
+through the asset protocol, and manage pins, playlists, artist bios, zoom and
+fullscreen; library scanning, folder picking, loose-file open, trash, online
+lookups, updater and packaging are still Electron-only or stubbed.
 
 ## Rebuilding the Rust core (optional)
 

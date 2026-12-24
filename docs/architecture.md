@@ -67,21 +67,23 @@ shared/         types, IPC channel names, keybinds, media helpers
   settings get/set/reset, queue get/save, library state reading (effective
   tracks from `library.json` + `metadata.json` overrides, hidden filtering,
   folders, pins, artwork base), metadata update/clear and lyrics-offset writes,
-  pins set, playlists get/set, artist bios get/set/all, cached artwork paths
-  served through Tauri's asset protocol, library media playback through the
-  same range-capable asset protocol, local lyrics resolution (imported,
-  sidecar, online cache) and lyrics cache clear, data folder and window
-  fullscreen. The Tauri store writes the same `~/Lagu/settings.json` root as
-  Electron, preserving unported keys and using atomic writes plus `.bak`
-  fallback.
-- **Still stubbed or Electron-only:** library scanning and watch, metadata tag
-  reading and embedded lyrics/artwork extraction, cover file picking/download,
-  metadata discovery, online artwork and lyrics lookup, playlist cover files,
-  artist profile images, folder picker/dialogs, updater and packaging. The
-  Tauri adapter returns empty results for these so the renderer can still boot
-  and work with existing library metadata.
-- **Next slices:** library scanning and tag parsing, online lookups, dialogs
-  and window zoom, updater and packaging.
+  pins set, playlists get/set and playlist cover pickers/URLs, artist bios
+  get/set/all, cached track artwork and artist image paths served through
+  Tauri's asset protocol, library media playback through the same range-capable
+  asset protocol, local lyrics resolution (imported, sidecar, online cache),
+  .lrc import via the native dialog and lyrics cache clear, artwork cache clear
+  that keeps user covers, hidden track removal and restore, data folder opener,
+  window zoom with startup restore and window fullscreen. The Tauri store writes
+  the same `~/Lagu/settings.json` root as Electron, preserving unported keys
+  and using atomic writes plus `.bak` fallback.
+- **Still stubbed or Electron-only:** library scanning and watch, folder picker
+  and folder add/remove/rescan, loose-file open, metadata tag reading and
+  embedded lyrics/artwork extraction, trash, online cover/metadata/artist-image
+  and lyrics lookup, metadata discovery, updater and packaging. The Tauri
+  adapter returns empty results for these so the renderer can still boot and
+  work with existing library metadata.
+- **Next slices:** library scanning and tag parsing with folder picker,
+  online lookups, loose-file/trash handling, then updater and packaging.
 
 ## Rust/WASM core
 

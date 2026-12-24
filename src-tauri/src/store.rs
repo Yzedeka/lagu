@@ -138,8 +138,119 @@ impl Store {
     }
 
     fn lyrics_hash(&self, track_id: &str) -> String {
-        let digest = Sha1::digest(track_id.as_bytes());
-        digest.iter().map(|byte| format!("{byte:02x}")).collect()
+        sha1_hex(track_id)
+    }
+
+    fn artwork_dir(&self) -> PathBuf {
+        self.dir.join("artwork")
+    }
+
+    fn write_artwork_file(&self, file_name: &str, bytes: &[u8]) -> Result<(), String> {
+        fs::create_dir_all(self.artwork_dir())
+            .map_err(|err| format!("Could not create artwork directory: {err}"))?;
+        let path = self.artwork_dir().join(file_name);
+        fs::write(&path, bytes).map_err(|err| format!("Could not write {}: {err}", path.display()))
+    }
+
+    pub fn save_playlist_cover(
+        &self,
+        playlist_id: &str,
+        bytes: &[u8],
+        ext: &str,
+    ) -> Result<String, String> {
+        let file_name = format!(
+            "playlist-{}.{}",
+            sha1_hex(&format!("playlist:{playlist_id}")),
+            ext
+        );
+        self.write_artwork_file(&file_name, bytes)?;
+        Ok(file_name)
+    }
+
+    pub fn playlist_cover_path(&self, file_name: &str) -> Option<String> {
+        let path = Path::new(file_name);
+        if path.file_name().and_then(|name| name.to_str()) != Some(file_name) {
+            return None;
+        }
+        let full = self.artwork_dir().join(file_name);
+        full.is_file().then(|| full.to_string_lossy().into_owned())
+    }
+
+    pub fn save_track_cover(
+        &self,
+        track_ids: &[String],
+        source_path: &str,
+        bytes: &[u8],
+        ext: &str,
+    ) -> Result<Value, String> {
+        let file_name = format!("{}.{}", sha1_hex(&format!("user-cover:{source_path}")), ext);
+        self.write_artwork_file(&file_name, bytes)?;
+        let mime = if ext == "jpg" || ext == "jpeg" {
+            "image/jpeg"
+        } else if ext == "png" || ext == "webp" || ext == "bmp" || ext == "gif" {
+            // Keep the same MIME convention the Electron path uses.
+            if ext == "png" {
+                "image/png"
+            } else if ext == "webp" {
+                "image/webp"
+            } else if ext == "bmp" {
+                "image/bmp"
+            } else {
+                "image/gif"
+            }
+        } else {
+            "image/jpeg"
+        };
+        let bases = self.base_tracks();
+        let mut overrides = self.overrides_map();
+        for id in track_ids {
+            if !bases.contains_key(id) {
+                continue;
+            }
+            let mut current = overrides
+                .get(id)
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            current.insert("coverFile".to_string(), Value::String(file_name.clone()));
+            current.insert("coverMime".to_string(), Value::String(mime.to_string()));
+            current.insert("coverSource".to_string(), Value::String("user".to_string()));
+            overrides.insert(id.clone(), Value::Object(current));
+        }
+        self.write_overrides(&overrides)?;
+        Ok(self.effective_tracks(track_ids, &bases, &overrides))
+    }
+
+    /// Hide tracks from the library view without touching their files.
+    pub fn hide_tracks(&self, track_ids: &[String]) -> Result<bool, String> {
+        let mut root = self.load_root();
+        let Some(obj) = root.as_object_mut() else {
+            return Err("Stored state is invalid".to_string());
+        };
+        let entry = obj.entry("hidden".to_string()).or_insert_with(|| json!([]));
+        if !entry.is_array() {
+            *entry = json!([]);
+        }
+        let Some(hidden) = entry.as_array_mut() else {
+            return Err("Hidden track storage is invalid".to_string());
+        };
+        let mut existing: HashSet<String> = hidden
+            .iter()
+            .filter_map(Value::as_str)
+            .map(ToOwned::to_owned)
+            .collect();
+        for id in track_ids {
+            if existing.insert(id.clone()) {
+                hidden.push(Value::String(id.clone()));
+            }
+        }
+        self.write_root(&root)?;
+        Ok(true)
+    }
+
+    pub fn restore_hidden(&self) -> Result<bool, String> {
+        self.set_root_field("hidden", json!([]))?;
+        Ok(true)
     }
 
     fn imported_lyrics_path(&self, track_id: &str) -> PathBuf {
@@ -222,17 +333,69 @@ impl Store {
         self.lyrics(track_id)
     }
 
+    /// Store a user-imported .lrc for a known track and return the resolved lyrics.
+    pub fn import_lyrics(&self, track_id: &str, content: &str) -> Option<Value> {
+        if !self.base_tracks().contains_key(track_id) {
+            return None;
+        }
+        fs::write(self.imported_lyrics_path(track_id), content).ok()?;
+        Some(self.lyrics(track_id))
+    }
+
     pub fn clear_lyrics_cache(&self) -> usize {
+        self.clear_dir(&self.lyrics_dir(), &HashSet::new())
+    }
+
+    fn clear_dir(&self, dir: &Path, keep: &HashSet<String>) -> usize {
         let mut removed = 0usize;
-        if let Ok(entries) = fs::read_dir(self.lyrics_dir()) {
+        if let Ok(entries) = fs::read_dir(dir) {
             for entry in entries.flatten() {
+                if keep.contains(&entry.file_name().to_string_lossy().into_owned()) {
+                    continue;
+                }
                 let path = entry.path();
-                if path.is_file() && fs::remove_file(&path).is_ok() {
+                let result = if path.is_dir() {
+                    fs::remove_dir_all(&path)
+                } else {
+                    fs::remove_file(&path)
+                };
+                if result.is_ok() {
                     removed += 1;
                 }
             }
         }
         removed
+    }
+
+    /// Artwork cache files still referenced by user covers or playlists.
+    pub fn referenced_artwork_files(&self) -> HashSet<String> {
+        let mut files = HashSet::new();
+        for value in self.overrides_map().values() {
+            if let Some(file) = value
+                .get("coverFile")
+                .and_then(Value::as_str)
+                .filter(|file| !file.is_empty())
+            {
+                files.insert(file.to_string());
+            }
+        }
+        if let Some(playlists) = self.playlists().as_array() {
+            for playlist in playlists {
+                if let Some(file) = playlist
+                    .get("cover")
+                    .and_then(Value::as_str)
+                    .filter(|file| !file.is_empty())
+                {
+                    files.insert(file.to_string());
+                }
+            }
+        }
+        files
+    }
+
+    /// Remove cached artwork while keeping user-picked track and playlist covers.
+    pub fn clear_artwork_cache(&self) -> usize {
+        self.clear_dir(&self.artwork_dir(), &self.referenced_artwork_files())
     }
 
     fn base_tracks(&self) -> HashMap<String, Value> {
@@ -432,6 +595,22 @@ impl Store {
             .filter(|value| !value.is_empty())?;
         let path = self.dir.join("artwork").join(file);
         path.is_file().then(|| path.to_string_lossy().into_owned())
+    }
+
+    /// Cached artist profile image path if one exists in the shared cache.
+    pub fn artist_image_path(&self, name: &str) -> Option<String> {
+        let key = name.trim().to_lowercase();
+        if key.is_empty() {
+            return None;
+        }
+        let base = sha1_hex(&format!("artist:{key}"));
+        for ext in ["jpg", "jpeg", "png", "webp"] {
+            let path = self.artwork_dir().join(format!("{base}.{ext}"));
+            if path.is_file() {
+                return Some(path.to_string_lossy().into_owned());
+            }
+        }
+        None
     }
 
     pub fn set_pinned(&self, pinned: &Value) -> Result<Value, String> {
@@ -669,6 +848,11 @@ impl Store {
     }
 }
 
+fn sha1_hex(text: &str) -> String {
+    let digest = Sha1::digest(text.as_bytes());
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 fn set_text_field(current: &mut Map<String, Value>, patch: &Map<String, Value>, key: &str) {
     if let Some(value) = patch.get(key).and_then(Value::as_str) {
         let trimmed = value.trim();
@@ -846,6 +1030,83 @@ mod tests {
         assert_eq!(lyrics["imported"], true);
         let cleared_lyrics = store.clear_lyrics(&locator);
         assert_eq!(cleared_lyrics["source"], "none");
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn imported_lyrics_hidden_tracks_and_artist_cache_round_trip() {
+        let (store, dir) = temp_store();
+        let locator = dir.join("song.mp3").to_string_lossy().into_owned();
+        write_index(&store, &locator);
+
+        assert!(store.import_lyrics("missing", "[00:01.00]Nope").is_none());
+        let imported = store
+            .import_lyrics(&locator, "[00:02.00]Imported\n")
+            .unwrap();
+        assert_eq!(imported["synced"], true);
+        assert_eq!(imported["source"], "lrc-file");
+        assert_eq!(imported["imported"], true);
+        let lyrics_cleared = store.clear_lyrics(&locator);
+        assert_eq!(lyrics_cleared["source"], "none");
+
+        let ids = vec![locator.clone(), "hidden-track".to_string()];
+        assert_eq!(store.hide_tracks(&ids).unwrap(), true);
+        let hidden_state = store.library_state();
+        assert_eq!(hidden_state["tracks"].as_array().unwrap().len(), 0);
+        assert_eq!(hidden_state["hiddenCount"], 2);
+        assert_eq!(store.restore_hidden().unwrap(), true);
+        assert_eq!(store.library_state()["tracks"].as_array().unwrap().len(), 2);
+
+        let base = sha1_hex("artist:artist name");
+        let artist_file = dir.join("artwork").join(format!("{base}.png"));
+        fs::write(&artist_file, b"png").unwrap();
+        assert_eq!(
+            store.artist_image_path("  Artist Name "),
+            Some(artist_file.to_string_lossy().into_owned())
+        );
+        assert_eq!(store.artist_image_path(""), None);
+        assert_eq!(store.artist_image_path("Other"), None);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn artwork_cache_clear_keeps_track_and_playlist_covers() {
+        let (store, dir) = temp_store();
+        let locator = dir.join("song.mp3").to_string_lossy().into_owned();
+        write_index(&store, &locator);
+        let ids = vec![locator.clone()];
+
+        let cover = store
+            .save_track_cover(&ids, "C:/picked.jpg", b"cover", "jpg")
+            .unwrap();
+        let track_cover = cover[0]["artworkFile"].as_str().unwrap().to_string();
+        assert_eq!(cover[0]["hasArtwork"], true);
+        assert_eq!(
+            store.track_artwork_path(&locator).is_some(),
+            true,
+            "saved track cover should resolve"
+        );
+
+        let playlist_cover = store
+            .save_playlist_cover("playlist-1", b"playlist", "png")
+            .unwrap();
+        assert_eq!(playlist_cover.ends_with(".png"), true);
+        store
+            .set_playlists(&json!([{ "id": "playlist-1", "name": "Mix", "trackIds": [], "createdAt": 1, "cover": playlist_cover }]))
+            .unwrap();
+        assert!(store.playlist_cover_path(&playlist_cover).is_some());
+        assert!(store.playlist_cover_path("../outside.png").is_none());
+
+        let old_cache = dir.join("artwork").join("old-cache.jpg");
+        fs::write(&old_cache, b"old").unwrap();
+        let referenced = store.referenced_artwork_files();
+        assert!(referenced.contains(&track_cover));
+        assert!(referenced.contains(&playlist_cover));
+
+        assert_eq!(store.clear_artwork_cache(), 1);
+        assert!(dir.join("artwork").join(&track_cover).is_file());
+        assert!(dir.join("artwork").join(&playlist_cover).is_file());
+        assert!(!old_cache.exists());
         let _ = fs::remove_dir_all(dir);
     }
 }
