@@ -21,7 +21,8 @@
     "dist:win": "tauri build --bundles nsis",
     "dist:linux": "tauri build --bundles appimage,deb,rpm",
     "dist:mac": "tauri build --bundles app,dmg",
-    "release:manifest": "node scripts/tauri-update-manifest.mjs"
+    "release:manifest": "node scripts/tauri-update-manifest.mjs",
+    "version:set": "node scripts/set-version.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0"

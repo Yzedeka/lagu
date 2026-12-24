@@ -93,60 +93,111 @@ npm run dist:win
 
 ## Auto-updates
 
-The Tauri updater plugin reads its endpoint and signature public key from
+The Tauri updater plugin reads its endpoints and signature public key from
 `src-tauri/tauri.conf.json`:
 
 ```json
 "plugins": {
   "updater": {
     "pubkey": "...",
-    "endpoints": ["https://lagu.yzedeka.com/downloads/latest.json"]
+    "endpoints": [
+      "https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads/latest.json",
+      "https://lagu.yzedeka.com/downloads/latest.json"
+    ]
   }
 }
 ```
 
-Packaged builds check that endpoint on launch, auto-download a newer signed
-version, show progress in the existing update screen and wait for the user to
-choose **Restart and update**. `LAGU_UPDATE_URL` overrides the endpoint at
-runtime and also enables checks in development for testing.
+The public `JetArndt/lagusite` repository is the update feed. Tauri tries the
+endpoints in order and uses the first valid manifest, so the GitHub raw URL is
+primary and `lagu.yzedeka.com` remains a fallback for when its DNS is
+configured. The raw file is updated as soon as the site repository push lands;
+GitHub may cache it for about five minutes.
 
-Publish a Tauri static manifest at `/downloads/latest.json` next to the release
-artifacts. On Windows the signed artifact is the NSIS setup executable itself
-(the build writes `Lagu Music Player_<version>_x64-setup.exe.sig` next to it);
-other platforms emit their own updater bundle plus `.sig`. Its platform keys
-are `windows-x86_64`, `linux-x86_64` and `darwin-x86_64` (or the architecture
-matching the build):
+Packaged builds check on launch and every 30 minutes while running. A newer
+signed version is downloaded automatically and the update screen shows the
+progress; once ready it counts down 20 seconds and then installs and restarts
+Lagu without waiting for input. **Restart and update** installs immediately.
+`LAGU_UPDATE_URL` overrides the endpoint at runtime and also enables checks in
+development; `LAGU_UPDATE_INTERVAL_SECS` shortens the recheck interval for
+testing.
+
+The feed is a Tauri static manifest next to the release artifacts:
 
 ```json
 {
   "version": "1.0.1",
   "notes": "What changed",
-  "pub_date": "2026-01-01T00:00:00Z",
+  "pub_date": "2026-12-31T00:00:00Z",
   "platforms": {
     "windows-x86_64": {
       "signature": "<contents of the Windows .exe.sig file>",
-      "url": "https://lagu.yzedeka.com/downloads/Lagu%20Music%20Player_1.0.1_x64-setup.exe"
-    },
-    "linux-x86_64": {
-      "signature": "<contents of the Linux updater .sig file>",
-      "url": "https://lagu.yzedeka.com/downloads/<linux updater artifact>"
-    },
-    "darwin-x86_64": {
-      "signature": "<contents of the macOS updater .sig file>",
-      "url": "https://lagu.yzedeka.com/downloads/<macOS updater artifact>"
+      "url": "https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads/Lagu%20Music%20Player_1.0.1_x64-setup.exe"
     }
   }
 }
 ```
 
-The private key must never be committed. Keep it in CI secrets as
-`TAURI_SIGNING_PRIVATE_KEY` (and optionally
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). Stage the built artifact and signature with
-`npm run release:manifest -- --version 1.0.1 --notes "..." --windows-x86_64 <installer>`;
-it copies the signed files and writes `release/latest.json`. For hosting, copy
-that manifest and the signed artifact into the website repository's
-`public/downloads/` directory; the first Windows release (1.0.0) is published
-there, and `release/` itself is ignored by git.
+On Windows the signed artifact is the NSIS setup executable itself (the build
+writes `Lagu Music Player_<version>_x64-setup.exe.sig` next to it); other
+platforms emit their own updater bundle and `.sig`. Platform keys are
+`windows-x86_64`, `linux-x86_64` and `darwin-x86_64` (or the architecture
+matching the build).
+
+### Automated release pipeline
+
+`.github/workflows/release.yml` runs on pushes to `main` that touch app
+files (renderer, Rust, packaging scripts or manifests), and can also be run
+manually with an optional version. It:
+
+1. Reads the source version from `src-tauri/tauri.conf.json` and compares it
+   with the published `latest.json` (fetched with a cache-busting query). If the
+   source version is newer it publishes that; otherwise it bumps the published
+   patch version and updates `package.json`, `package-lock.json`,
+   `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` and
+   `src-tauri/tauri.conf.json` with `scripts/set-version.mjs`, committing the
+   bump back to `main` with `[skip ci]`. Every app change pushed therefore
+   becomes the next patch update automatically. Manual dispatch can request a
+   specific version instead.
+2. Runs `npm ci`, `npm run typecheck`, `npm test` and builds the signed
+   Windows NSIS installer with `npm run dist:win`.
+3. Runs `scripts/tauri-update-manifest.mjs` with the raw GitHub URL base to
+   stage the installer, `.exe.sig` and `latest.json` in `release/`.
+4. Clones `JetArndt/lagusite`, copies the signed installer and manifest into
+   `public/downloads/`, updates the site's `src/releases.ts` constants with
+   `scripts/update-site-release.mjs`, commits and pushes. Raw GitHub serves the
+   new manifest and installer immediately, and the normal site deployment
+   publishes the updated download page from the same commit.
+
+The workflow needs two repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `TAURI_SIGNING_PRIVATE_KEY` | Contents of the updater private key (`~/.tauri/lagu-updater.key`) |
+| `SITE_PUSH_TOKEN` | GitHub token that can push to `JetArndt/lagusite` |
+
+If the signing key has a password, add `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
+and pass it to the build step. The private key must never be committed.
+
+The workflow is Windows-only for now. macOS, Linux deb/rpm/AppImage and AUR
+packaging stay in the [platform support plan](platform-support-plan.md).
+
+### Manual fallback
+
+To publish from a local build, set `TAURI_SIGNING_PRIVATE_KEY` to the key path
+or contents and run the same steps the workflow runs:
+
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY = "$env:USERPROFILE\.tauri\lagu-updater.key"
+npm run dist:win
+npm run release:manifest -- --version 1.0.1 --notes "What changed" `
+  --windows-x86_64 "$env:CARGO_TARGET_DIR\release\bundle\nsis\Lagu Music Player_1.0.1_x64-setup.exe"
+```
+
+Then copy the installer, signature and `latest.json` from `release/` into the
+website repository's `public/downloads/` and update its `src/releases.ts`.
+`release/` itself is ignored by git. `npm run version:set -- 1.0.1` updates all
+version manifests locally.
 
 ## Continuous integration
 
@@ -155,6 +206,9 @@ there, and `release/` itself is ignored by git.
 - **web** - Node typecheck, WASM smoke tests and the renderer build.
 - **tauri** - Linux WebKitGTK prerequisites, Rust cache, core Rust tests,
   `cargo check` for `src-tauri` and the Tauri backend test suite.
+
+`.github/workflows/release.yml` adds the Windows release and publish pipeline
+described above.
 
 ## Mobile and other targets
 

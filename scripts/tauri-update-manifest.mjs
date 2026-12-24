@@ -48,7 +48,9 @@ if (Object.keys(platforms).length === 0) usage('at least one platform artifact i
 
 const releaseDir = path.resolve(options['release-dir'] ?? 'release')
 const outFile = path.resolve(options.out ?? path.join(releaseDir, 'latest.json'))
-const urlBase = (options['url-base'] ?? 'https://lagu.yzedeka.com/downloads').replace(/\/+$/, '')
+const urlBase = (
+  options['url-base'] ?? 'https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads'
+).replace(/\/+$/, '')
 const pubDate = options['pub-date'] ?? new Date().toISOString()
 
 mkdirSync(releaseDir, { recursive: true })

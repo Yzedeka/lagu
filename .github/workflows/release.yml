@@ -1,0 +1,131 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'src-tauri/**'
+      - 'rust/**'
+      - 'build/icon.png'
+      - 'build/icon.ico'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.tauri.config.ts'
+      - 'tsconfig.json'
+      - 'index.html'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (optional; defaults to next patch)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lagu-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Determine release version
+        id: release
+        shell: bash
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: node scripts/ci-release-version.mjs
+
+      - name: Commit version bump
+        if: steps.release.outputs.bump == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          node scripts/set-version.mjs "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json
+          git commit -m "chore: release v${VERSION} [skip ci]"
+          git push origin HEAD:main
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check renderer
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Build signed Windows installer
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: npm run dist:win
+
+      - name: Stage release manifest
+        shell: bash
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          NOTES: ${{ steps.release.outputs.notes }}
+        run: |
+          exe="src-tauri/target/release/bundle/nsis/Lagu Music Player_${VERSION}_x64-setup.exe"
+          if [ ! -f "$exe" ]; then
+            echo "Missing built installer: $exe"
+            ls -la "src-tauri/target/release/bundle/nsis" || true
+            exit 1
+          fi
+          node scripts/tauri-update-manifest.mjs \
+            --version "$VERSION" \
+            --notes "$NOTES" \
+            --url-base "https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads" \
+            --windows-x86_64 "$exe"
+
+      - name: Publish to website repository
+        shell: bash
+        env:
+          SITE_PUSH_TOKEN: ${{ secrets.SITE_PUSH_TOKEN }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          if [ -z "$SITE_PUSH_TOKEN" ]; then
+            echo "SITE_PUSH_TOKEN secret is missing"
+            exit 1
+          fi
+          git clone --depth 1 "https://x-access-token:${SITE_PUSH_TOKEN}@github.com/JetArndt/lagusite.git" site-repo
+          mkdir -p site-repo/public/downloads
+          cp release/*.exe release/*.exe.sig release/latest.json site-repo/public/downloads/
+          node scripts/update-site-release.mjs site-repo "$VERSION"
+          cd site-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/downloads src/releases.ts
+          if git diff --cached --quiet; then
+            echo "Website repository already up to date"
+          else
+            git commit -m "Publish Lagu v${VERSION} update [skip ci]"
+            git push origin HEAD:main
+          fi

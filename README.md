@@ -97,9 +97,10 @@ npm run dist         # build native bundles and signed updater artifacts for thi
 npm run dist:win     # Windows NSIS installer plus .sig
 npm run dist:linux   # Linux AppImage, deb and rpm
 npm run dist:mac     # macOS app and dmg
+npm run version:set -- 1.0.1  # update every version manifest
 ```
 
-Tauri packaging needs the updater signing key in `TAURI_SIGNING_PRIVATE_KEY` (path or key contents). See [Building & Packaging](docs/building-and-packaging.md) for prerequisites, bundle outputs and the update manifest format.
+Tauri packaging needs the updater signing key in `TAURI_SIGNING_PRIVATE_KEY` (path or key contents). Pushing app changes to `main` automatically bumps the patch version, builds and signs the Windows installer, and publishes `latest.json` and the installer to the website repository through `.github/workflows/release.yml`. Running clients check for updates at launch and every 30 minutes, download a newer signed build, and restart automatically once it is ready. See [Building & Packaging](docs/building-and-packaging.md) for prerequisites, bundle outputs, secrets and the update manifest format.
 
 ## Project structure
 
@@ -120,7 +121,7 @@ scripts/         WASM, icon subset and smoke-test scripts
 - Everything is stored in your own `~/Lagu` folder: `settings.json`, `library.json`, `metadata.json`, `lyrics/` and `artwork/`. The Data folder row in Settings opens it directly.
 - Metadata edits and discovered metadata, covers and lyric offsets are stored as overrides. Your audio files are never modified.
 - No accounts, no telemetry and no cloud sync.
-- Network access is limited to optional cover/artist image and metadata lookups (iTunes Search / Deezer), optional lyrics lookups (LRCLIB) and update checks in packaged builds.
+- Network access is limited to optional cover/artist image and metadata lookups (iTunes Search / Deezer), optional lyrics lookups (LRCLIB) and signed update checks in packaged builds.
 
 ## Website
 

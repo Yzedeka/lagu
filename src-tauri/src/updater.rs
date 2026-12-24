@@ -35,6 +35,19 @@ pub(crate) fn current_status(app: &AppHandle) -> Value {
     updater.status.clone()
 }
 
+/// How often a running packaged app checks for a new release after launch.
+const CHECK_INTERVAL_SECS: u64 = 30 * 60;
+const CHECK_TIMEOUT_SECS: u64 = 20;
+
+fn check_interval() -> Duration {
+    std::env::var("LAGU_UPDATE_INTERVAL_SECS")
+        .ok()
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .filter(|seconds| *seconds > 0)
+        .map(Duration::from_secs)
+        .unwrap_or(Duration::from_secs(CHECK_INTERVAL_SECS))
+}
+
 fn override_url() -> Option<String> {
     std::env::var("LAGU_UPDATE_URL")
         .ok()
@@ -42,8 +55,9 @@ fn override_url() -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
-/// Check for updates on launch in packaged builds. `LAGU_UPDATE_URL` can
-/// override the configured endpoint and also enables checks in development.
+/// Check for updates on launch and periodically afterwards in packaged builds.
+/// `LAGU_UPDATE_URL` can override the configured endpoint and also enables
+/// checks in development.
 pub(crate) fn init(app: &AppHandle) {
     let override_url = override_url();
     if cfg!(debug_assertions) && override_url.is_none() {
@@ -51,27 +65,36 @@ pub(crate) fn init(app: &AppHandle) {
     }
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        check_for_update(handle, override_url).await;
+        loop {
+            // Stop the loop once an update is downloaded and ready to install;
+            // the update screen takes over from here.
+            if check_for_update(handle.clone(), override_url.clone()).await {
+                break;
+            }
+            tokio::time::sleep(check_interval()).await;
+        }
     });
 }
 
-async fn check_for_update(app: AppHandle, override_url: Option<String>) {
+async fn check_for_update(app: AppHandle, override_url: Option<String>) -> bool {
     emit_status(&app, json!({ "phase": "checking" }));
 
-    let mut builder = app.updater_builder().timeout(Duration::from_secs(20));
+    let mut builder = app
+        .updater_builder()
+        .timeout(Duration::from_secs(CHECK_TIMEOUT_SECS));
     if let Some(url) = override_url {
         let parsed = match tauri::Url::parse(&url) {
             Ok(parsed) => parsed,
             Err(err) => {
                 emit_status(&app, json!({ "phase": "error", "error": err.to_string() }));
-                return;
+                return false;
             }
         };
         builder = match builder.endpoints(vec![parsed]) {
             Ok(builder) => builder,
             Err(err) => {
                 emit_status(&app, json!({ "phase": "error", "error": err.to_string() }));
-                return;
+                return false;
             }
         };
     }
@@ -79,18 +102,18 @@ async fn check_for_update(app: AppHandle, override_url: Option<String>) {
         Ok(updater) => updater,
         Err(err) => {
             emit_status(&app, json!({ "phase": "error", "error": err.to_string() }));
-            return;
+            return false;
         }
     };
     let update = match updater.check().await {
         Ok(Some(update)) => update,
         Ok(None) => {
             emit_status(&app, json!({ "phase": "none" }));
-            return;
+            return false;
         }
         Err(err) => {
             emit_status(&app, json!({ "phase": "error", "error": err.to_string() }));
-            return;
+            return false;
         }
     };
 
@@ -140,9 +163,11 @@ async fn check_for_update(app: AppHandle, override_url: Option<String>) {
                 updater.package = Some(bytes);
             }
             emit_status(&app, json!({ "phase": "ready", "version": version }));
+            true
         }
         Err(err) => {
             emit_status(&app, json!({ "phase": "error", "error": err.to_string() }));
+            false
         }
     }
 }

@@ -49,7 +49,8 @@ matching `.sig`.
   `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`,
   `APPLE_PASSWORD` (app-specific password) and `APPLE_TEAM_ID`.
 - Keep the updater signing key (`TAURI_SIGNING_PRIVATE_KEY`) separate from the
-  Apple signing certificate.
+  Apple signing certificate; add the Apple secrets alongside the existing
+  Windows release secrets in `.github/workflows/release.yml`.
 
 ### Testing checklist
 
@@ -155,20 +156,25 @@ Build steps:
 
 ## CI and release workflow
 
-Proposed release matrix:
+Release matrix:
 
-| Runner | Targets | Artifacts |
-| --- | --- | --- |
-| `windows-latest` | `nsis` | `.exe`, `.exe.sig` |
-| `ubuntu-22.04` | `deb`, `rpm`, `appimage` | package files + `.sig` files |
-| `macos-13` | `app`, `dmg`, updater archive | `.dmg`, `.app.tar.gz`, `.sig` |
-| `macos-14` | `app`, `dmg`, updater archive | arm64 `.dmg`, `.app.tar.gz`, `.sig` |
+| Runner | Targets | Artifacts | Status |
+| --- | --- | --- | --- |
+| `windows-latest` | `nsis` | `.exe`, `.exe.sig` | Automated in `.github/workflows/release.yml` |
+| `ubuntu-22.04` | `deb`, `rpm`, `appimage` | package files + `.sig` files | Proposed |
+| `macos-13` | `app`, `dmg`, updater archive | `.dmg`, `.app.tar.gz`, `.sig` | Proposed |
+| `macos-14` | `app`, `dmg`, updater archive | arm64 `.dmg`, `.app.tar.gz`, `.sig` | Proposed |
 
 All jobs need `TAURI_SIGNING_PRIVATE_KEY` (and its password if configured).
-The release job collects artifacts, runs `release:manifest` with one flag per
-platform target, and publishes `latest.json` plus artifacts under
-`https://lagu.yzedeka.com/downloads/`. The website download page should move
-from "Windows only" to platform-specific cards once each artifact is verified.
+The Windows release job already stages artifacts with `release:manifest`,
+publishes `latest.json` plus installers to `JetArndt/lagusite` under
+`public/downloads/`, and serves the update feed from the raw GitHub URL
+`https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads/latest.json`
+(with `https://lagu.yzedeka.com/downloads/` as a fallback once its DNS is live).
+The other platforms should extend the same workflow with one flag per target and
+collect their artifacts into the same `latest.json`. The website download page
+should move from "Windows only" to platform-specific cards once each artifact is
+verified.
 
 ## Sequencing
 
@@ -179,4 +185,4 @@ from "Windows only" to platform-specific cards once each artifact is verified.
 3. **AUR `lagu` package**: finalize updater guard for package-manager installs,
    publish source `PKGBUILD`, add AUR instructions to the website.
 4. **Optional follow-ups**: Linux RPM/AppImage verification, universal macOS
-   binary, and automated GitHub release uploads.
+   binary, and adding the other platforms to the automated release workflow.
