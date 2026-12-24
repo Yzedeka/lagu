@@ -18,7 +18,7 @@ Lagu is a desktop player for your own music library. Add folders from your disk 
 
 ## Status
 
-- **r1.0 is in development.** Installers are not published yet, so the download buttons on the website are placeholders for now.
+- **r1.0 is in development.** The signed Windows installer is available on the website; macOS and Linux builds are still on the way.
 - Local files only. There is no downloader, no YouTube/yt-dlp, no remote stream URLs and no Discord integration.
 - Works fully offline. Optional online lookups for missing cover art, missing metadata and lyrics can be turned off in Settings.
 

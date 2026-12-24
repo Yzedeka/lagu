@@ -137,8 +137,10 @@ The private key must never be committed. Keep it in CI secrets as
 `TAURI_SIGNING_PRIVATE_KEY` (and optionally
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). Stage the built artifact and signature with
 `npm run release:manifest -- --version 1.0.1 --notes "..." --windows-x86_64 <installer>`;
-it copies the signed files and writes `release/latest.json`. That folder is
-ignored by git.
+it copies the signed files and writes `release/latest.json`. For hosting, copy
+that manifest and the signed artifact into the website repository's
+`public/downloads/` directory; the first Windows release (1.0.0) is published
+there, and `release/` itself is ignored by git.
 
 ## Continuous integration
 

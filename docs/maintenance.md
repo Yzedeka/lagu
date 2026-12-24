@@ -127,8 +127,10 @@ Rust/WASM core in `rust/lagu-core/Cargo.toml` remains zero-dependency.
   showed `Update ready / Version 9.9.9 is ready to install.`
 - Windows release packaging: `npm run dist:win` produced
   `Lagu Music Player_1.0.0_x64-setup.exe` (about 4.89 MiB) and
-  `Lagu Music Player_1.0.0_x64-setup.exe.sig`; `release/latest.json` staging was
-  exercised with `npm run release:manifest`.
+  `Lagu Music Player_1.0.0_x64-setup.exe.sig`; `npm run release:manifest`
+  staged `release/latest.json`, and the installer, signature and manifest were
+  published under the website repository's `public/downloads/` together with a
+  working Windows download page.
 
 ## Memory test (Windows release build)
 
