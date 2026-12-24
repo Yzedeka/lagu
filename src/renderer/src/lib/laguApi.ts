@@ -73,12 +73,12 @@ const tauriApi: LaguApi = {
       await invoke('library_hide', { trackIds })
       emitLocal('refresh')
     },
-    trash: async () => 0,
+    trash: (trackIds) => invoke<number>('library_trash', { trackIds }),
     restoreHidden: async () => {
       await invoke('library_restore_hidden')
       emitLocal('refresh')
     },
-    openFile: async () => [],
+    openFile: (paths) => invoke<Track[]>('library_open_file', { paths }),
     clearLyricsCache: () => invoke('cache_clear_lyrics')
   },
   track: {
@@ -191,7 +191,27 @@ const tauriApi: LaguApi = {
       subscribe<{ done: number; total: number }>('artwork:progress', cb),
     onMetadataProgress: (cb) =>
       subscribe<{ done: number; total: number }>('metadata:discovery-progress', cb),
-    onOpenFiles: () => () => undefined
+    onOpenFiles: (cb) => {
+      let disposed = false
+      let unlisten: UnlistenFn | null = null
+      void listen<string[]>('library:open-files', (entry) => cb(entry.payload))
+        .then((off) => {
+          if (disposed) off()
+          else unlisten = off
+          return invoke<string[]>('app_take_open_files')
+        })
+        .then((paths) => {
+          if (!disposed && paths.length > 0) cb(paths)
+        })
+        .catch(() => undefined)
+      return () => {
+        disposed = true
+        if (unlisten) {
+          unlisten()
+          unlisten = null
+        }
+      }
+    }
   }
 }
 

@@ -1,9 +1,10 @@
 mod library;
 mod online;
 mod store;
+mod watcher;
 
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -17,6 +18,9 @@ pub(crate) struct AppState {
     pub(crate) scan_lock: Mutex<()>,
     pub(crate) scanning: AtomicBool,
     pub(crate) online: Mutex<online::OnlineQueues>,
+    pub(crate) watchers: Mutex<watcher::Watchers>,
+    pub(crate) pending_open_files: Mutex<Vec<String>>,
+    pub(crate) open_files_ready: AtomicBool,
 }
 
 fn now_millis() -> u128 {
@@ -24,6 +28,66 @@ fn now_millis() -> u128 {
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_millis())
         .unwrap_or(0)
+}
+
+/// Audio paths from command line arguments (skipping the executable itself).
+fn audio_args_from(args: &[String], cwd: Option<&Path>) -> Vec<String> {
+    args.iter()
+        .skip(1)
+        .filter(|arg| !arg.starts_with('-'))
+        .filter_map(|arg| {
+            let candidate = PathBuf::from(arg);
+            let ext = library::extension_of(&candidate);
+            if !library::SUPPORTED_EXTENSIONS.contains(&ext.as_str()) {
+                return None;
+            }
+            let resolved = if candidate.is_absolute() {
+                candidate
+            } else if let Some(cwd) = cwd {
+                cwd.join(candidate)
+            } else {
+                candidate
+            };
+            Some(resolved.to_string_lossy().into_owned())
+        })
+        .collect()
+}
+
+/// Hand audio files from the OS or a second instance to the main window.
+fn submit_open_files(app: &tauri::AppHandle, paths: Vec<String>) {
+    if paths.is_empty() {
+        return;
+    }
+    let state = app.state::<AppState>();
+    if state.open_files_ready.load(Ordering::Relaxed) {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+        let _ = app.emit("library:open-files", paths);
+    } else {
+        let mut pending = state
+            .pending_open_files
+            .lock()
+            .unwrap_or_else(|err| err.into_inner());
+        for path in paths {
+            if !pending.contains(&path) {
+                pending.push(path);
+            }
+        }
+    }
+}
+
+#[tauri::command]
+fn app_take_open_files(app: tauri::AppHandle) -> Vec<String> {
+    let state = app.state::<AppState>();
+    state.open_files_ready.store(true, Ordering::Relaxed);
+    let mut pending = state
+        .pending_open_files
+        .lock()
+        .unwrap_or_else(|err| err.into_inner());
+    std::mem::take(&mut *pending)
 }
 
 #[tauri::command]
@@ -130,7 +194,7 @@ async fn library_add_folder(
             } else {
                 let folder = json!({
                     "id": uuid::Uuid::new_v4().to_string(),
-                    "path": path_string,
+                    "path": path_string.clone(),
                     "addedAt": now_millis() as f64
                 });
                 store.add_folder(&folder)?;
@@ -140,6 +204,7 @@ async fn library_add_folder(
     if is_new {
         let _ = app.asset_protocol_scope().allow_directory(&absolute, true);
         if let Some(id) = folder.get("id").and_then(Value::as_str) {
+            watcher::watch_folder(&app, id, &path_string);
             library::start_scan(app.clone(), Some(id.to_string()), false);
         }
     }
@@ -169,6 +234,7 @@ fn library_remove_folder(
         store.save_index_tracks(&tracks)?;
     }
     drop(store);
+    watcher::unwatch_folder(&app, &id);
     if let Some(folder_path) = removed_path {
         let _ = app
             .asset_protocol_scope()
@@ -183,24 +249,32 @@ fn library_rescan(
     state: State<'_, AppState>,
     folder_id: Option<String>,
 ) -> Result<bool, String> {
-    {
+    let targets: Vec<(String, String)> = {
         let store = state
             .store
             .lock()
             .map_err(|_| "Settings store lock failed".to_string())?;
-        let exists = match &folder_id {
-            Some(id) => store
-                .folders()
-                .iter()
-                .any(|folder| folder.get("id").and_then(Value::as_str) == Some(id.as_str())),
-            None => !store.folders().is_empty(),
-        };
-        if !exists {
-            return Ok(true);
-        }
+        store
+            .folders()
+            .into_iter()
+            .filter_map(|folder| {
+                let id = folder.get("id").and_then(Value::as_str)?.to_string();
+                let path = folder.get("path").and_then(Value::as_str)?.to_string();
+                match &folder_id {
+                    Some(wanted) if wanted != &id => None,
+                    _ => Some((id, path)),
+                }
+            })
+            .collect()
+    };
+    if targets.is_empty() {
+        return Ok(true);
     }
-    // Reuse unchanged tracks so cached artwork and online-enriched metadata
-    // stay intact while those lookup pipelines are still Electron-only.
+    for (id, path) in &targets {
+        watcher::watch_folder(&app, id, path);
+    }
+    // Reuse unchanged tracks on rescans so cached artwork and existing
+    // metadata stay intact while changed files are still re-read.
     library::start_scan(app, folder_id, true);
     Ok(true)
 }
@@ -517,7 +591,69 @@ fn library_hide(state: State<'_, AppState>, track_ids: Vec<String>) -> Result<bo
         .store
         .lock()
         .map_err(|_| "Settings store lock failed".to_string())?;
-    store.hide_tracks(&track_ids)
+    store.hide_tracks(&track_ids)?;
+    store.remove_index_tracks(&track_ids)?;
+    Ok(true)
+}
+
+#[tauri::command]
+async fn library_trash(app: tauri::AppHandle, track_ids: Vec<String>) -> Result<usize, String> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || -> Result<usize, String> {
+        let state = handle.state::<AppState>();
+        let targets: Vec<(String, Option<String>)> = {
+            let store = state.store.lock().unwrap_or_else(|err| err.into_inner());
+            let bases = store.base_tracks();
+            track_ids
+                .iter()
+                .map(|id| {
+                    let locator = bases
+                        .get(id)
+                        .and_then(|track| track.get("locator"))
+                        .and_then(Value::as_str)
+                        .map(ToOwned::to_owned);
+                    (id.clone(), locator)
+                })
+                .collect()
+        };
+        let mut moved = 0usize;
+        let mut removed: Vec<String> = Vec::new();
+        for (id, locator) in targets {
+            let Some(locator) = locator else {
+                removed.push(id);
+                continue;
+            };
+            match trash::delete(Path::new(&locator)) {
+                Ok(()) => {
+                    moved += 1;
+                    removed.push(id);
+                }
+                Err(err) => {
+                    eprintln!("[lagu] could not trash {locator}: {err}");
+                }
+            }
+        }
+        if !removed.is_empty() {
+            let store = state.store.lock().unwrap_or_else(|err| err.into_inner());
+            let _ = store.hide_tracks(&removed);
+            let _ = store.remove_index_tracks(&removed);
+        }
+        let _ = handle.emit("library:refresh", Value::Null);
+        Ok(moved)
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+async fn library_open_file(
+    app: tauri::AppHandle,
+    paths: Vec<String>,
+) -> Result<Vec<Value>, String> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || library::open_files(&handle, paths))
+        .await
+        .map_err(|err| err.to_string())
 }
 
 #[tauri::command]
@@ -610,6 +746,10 @@ fn window_toggle_fullscreen(window: tauri::WebviewWindow) -> Result<bool, String
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            let paths = audio_args_from(&args, Some(Path::new(&cwd)));
+            submit_open_files(app, paths);
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
@@ -618,6 +758,14 @@ pub fn run() {
             // The asset protocol also streams library media (with range seeking).
             for folder in store.library_folders() {
                 let _ = app.asset_protocol_scope().allow_directory(folder, true);
+            }
+            for track in store.base_tracks().values() {
+                if let Some(locator) = track.get("locator").and_then(Value::as_str) {
+                    let path = PathBuf::from(locator);
+                    if path.is_file() {
+                        let _ = app.asset_protocol_scope().allow_file(&path);
+                    }
+                }
             }
             if let Some(window) = app.get_webview_window("main") {
                 let zoom = store
@@ -633,7 +781,14 @@ pub fn run() {
                 scan_lock: Mutex::new(()),
                 scanning: AtomicBool::new(false),
                 online: Mutex::new(online::OnlineQueues::new()),
+                watchers: Mutex::new(watcher::Watchers::new()),
+                pending_open_files: Mutex::new(Vec::new()),
+                open_files_ready: AtomicBool::new(false),
             });
+            let initial_args: Vec<String> = std::env::args().collect();
+            let cwd = std::env::current_dir().ok();
+            let initial_files = audio_args_from(&initial_args, cwd.as_deref());
+            submit_open_files(app.handle(), initial_files);
             let should_scan = {
                 let state = app.state::<AppState>();
                 let store = state.store.lock().unwrap_or_else(|err| err.into_inner());
@@ -647,6 +802,7 @@ pub fn run() {
             if should_scan {
                 library::start_scan(app.handle().clone(), None, true);
             }
+            watcher::watch_all(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -660,6 +816,9 @@ pub fn run() {
             library_add_folder,
             library_remove_folder,
             library_rescan,
+            library_trash,
+            library_open_file,
+            app_take_open_files,
             pins_set,
             playlists_get,
             playlists_set,
@@ -693,6 +852,42 @@ pub fn run() {
             app_open_data_folder,
             window_toggle_fullscreen
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Lagu");
+        .build(tauri::generate_context!())
+        .expect("error while building Lagu")
+        .run(|app, event| {
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            if let tauri::RunEvent::Opened { urls } = event {
+                let paths: Vec<String> = urls
+                    .into_iter()
+                    .filter_map(|url| url.to_file_path().ok())
+                    .map(|path| path.to_string_lossy().into_owned())
+                    .collect();
+                submit_open_files(app, paths);
+            }
+            #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+            let _ = (app, event);
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn filters_audio_command_line_arguments() {
+        let args: Vec<String> = [
+            "C:/Apps/lagu.exe",
+            "--flag",
+            "C:/Music/song.MP3",
+            "C:/Music/readme.txt",
+            "C:/Music/video.mp4",
+        ]
+        .into_iter()
+        .map(ToOwned::to_owned)
+        .collect();
+        assert_eq!(
+            audio_args_from(&args, None),
+            vec!["C:/Music/song.MP3", "C:/Music/video.mp4"]
+        );
+    }
 }

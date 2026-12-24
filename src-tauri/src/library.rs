@@ -12,7 +12,7 @@ use std::sync::atomic::Ordering as AtomicOrdering;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 
-const SUPPORTED_EXTENSIONS: &[&str] = &[
+pub(crate) const SUPPORTED_EXTENSIONS: &[&str] = &[
     "mp3", "m4a", "m4b", "aac", "flac", "ogg", "oga", "opus", "wav", "weba", "mp4", "m4v", "mov",
     "webm", "3gp", "3g2",
 ];
@@ -334,7 +334,7 @@ fn emit_batch(app: &AppHandle, buffer: &mut Vec<Value>) {
     );
 }
 
-fn extension_of(path: &Path) -> String {
+pub(crate) fn extension_of(path: &Path) -> String {
     path.extension()
         .and_then(|ext| ext.to_str())
         .map(|ext| ext.to_ascii_lowercase())
@@ -411,7 +411,7 @@ fn is_unchanged(track: &Value, file_path: &Path, artwork_dir: &Path) -> bool {
     }
 }
 
-fn read_track(
+pub(crate) fn read_track(
     file_path: &Path,
     folder: &Path,
     artwork_dir: &Path,
@@ -688,6 +688,62 @@ fn compare_tracks(a: &Value, b: &Value) -> Ordering {
         .then_with(|| number(a, "trackNo").cmp(&number(b, "trackNo")))
         .then_with(|| text(a, "title").cmp(&text(b, "title")))
         .then_with(|| text(a, "locator").cmp(&text(b, "locator")))
+}
+
+/// Register loose files (for example opened from the OS) and return their
+/// effective track records.
+pub(crate) fn open_files(app: &AppHandle, paths: Vec<String>) -> Vec<Value> {
+    let mut opened: Vec<String> = Vec::new();
+    for raw in paths {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let raw_path = PathBuf::from(trimmed);
+        if !SUPPORTED_EXTENSIONS.contains(&extension_of(&raw_path).as_str()) {
+            continue;
+        }
+        let absolute = std::path::absolute(&raw_path).unwrap_or(raw_path);
+        let Some(parent) = absolute.parent().map(Path::to_path_buf) else {
+            continue;
+        };
+        let exists = fs::metadata(&absolute)
+            .map(|meta| meta.is_file())
+            .unwrap_or(false);
+        if !exists {
+            continue;
+        }
+        let artwork_dir = {
+            let state = app.state::<AppState>();
+            let store = state.store.lock().unwrap_or_else(|err| err.into_inner());
+            store.artwork_dir()
+        };
+        let mut cache = HashMap::new();
+        let track = match read_track(&absolute, &parent, &artwork_dir, &mut cache) {
+            Ok(track) => track,
+            Err(_) => continue,
+        };
+        let locator = absolute.to_string_lossy().into_owned();
+        let saved = {
+            let state = app.state::<AppState>();
+            let store = state.store.lock().unwrap_or_else(|err| err.into_inner());
+            store.upsert_index_tracks(&[track])
+        };
+        if saved.is_ok() {
+            let _ = app.asset_protocol_scope().allow_file(&absolute);
+            crate::online::enqueue_after_change(app, &locator);
+            opened.push(locator);
+        }
+    }
+    if !opened.is_empty() {
+        let _ = app.emit("library:refresh", Value::Null);
+    }
+    let state = app.state::<AppState>();
+    let store = state.store.lock().unwrap_or_else(|err| err.into_inner());
+    opened
+        .iter()
+        .filter_map(|id| store.effective_track(id))
+        .collect()
 }
 
 #[cfg(test)]

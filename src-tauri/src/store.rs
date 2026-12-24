@@ -104,6 +104,38 @@ impl Store {
         write_atomic(&self.index_path(), &text)
     }
 
+    /// Remove records from the base library index, leaving overrides and
+    /// cached files intact (used when tracks are hidden or trashed).
+    pub fn remove_index_tracks(&self, track_ids: &[String]) -> Result<bool, String> {
+        let mut bases = self.base_tracks();
+        let mut changed = false;
+        for id in track_ids {
+            if bases.remove(id).is_some() {
+                changed = true;
+            }
+        }
+        if changed {
+            let mut tracks: Vec<Value> = bases.into_values().collect();
+            crate::library::sort_tracks(&mut tracks);
+            self.save_index_tracks(&tracks)?;
+        }
+        Ok(changed)
+    }
+
+    /// Insert or replace tracks in the base library index and persist it.
+    pub fn upsert_index_tracks(&self, tracks: &[Value]) -> Result<(), String> {
+        let mut bases = self.base_tracks();
+        for track in tracks {
+            let Some(id) = track.get("id").and_then(Value::as_str) else {
+                continue;
+            };
+            bases.insert(id.to_string(), track.clone());
+        }
+        let mut sorted: Vec<Value> = bases.into_values().collect();
+        crate::library::sort_tracks(&mut sorted);
+        self.save_index_tracks(&sorted)
+    }
+
     /// Library folder paths from the shared state root.
     pub fn library_folders(&self) -> Vec<String> {
         self.load_root()
@@ -385,6 +417,10 @@ impl Store {
                     }
                 }
             }
+        }
+
+        if let Some(embedded) = embedded_lyrics_from_file(media_path) {
+            return embedded;
         }
 
         let online_path = self
@@ -1032,6 +1068,52 @@ pub(crate) fn sha1_hex(text: &str) -> String {
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
+fn parse_embedded_text(text: &str) -> Option<Value> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let mut value: Value =
+        serde_json::from_str(&lagu_core::lyrics::parse_lrc_json(trimmed)).ok()?;
+    let has_lines = value
+        .get("lines")
+        .and_then(Value::as_array)
+        .map(|lines| !lines.is_empty())
+        .unwrap_or(false);
+    let has_plain = value
+        .get("plain")
+        .and_then(Value::as_str)
+        .map(|plain| !plain.trim().is_empty())
+        .unwrap_or(false);
+    if !has_lines && !has_plain {
+        return None;
+    }
+    if let Some(obj) = value.as_object_mut() {
+        obj.insert("source".to_string(), Value::String("embedded".to_string()));
+    }
+    Some(value)
+}
+
+fn embedded_lyrics_from_file(path: &Path) -> Option<Value> {
+    use lofty::file::TaggedFileExt;
+    use lofty::tag::ItemKey;
+    let tagged = lofty::read_from_path(path).ok()?;
+    let mut texts: Vec<String> = Vec::new();
+    for tag in tagged.tags() {
+        for key in [ItemKey::Lyrics, ItemKey::UnsyncLyrics] {
+            if let Some(text) = tag.get_string(key) {
+                texts.push(text.to_string());
+            }
+            for text in tag.get_strings(key) {
+                texts.push(text.to_string());
+            }
+        }
+    }
+    texts
+        .into_iter()
+        .find_map(|text| parse_embedded_text(&text))
+}
+
 fn set_text_field(current: &mut Map<String, Value>, patch: &Map<String, Value>, key: &str) {
     if let Some(value) = patch.get(key).and_then(Value::as_str) {
         let trimmed = value.trim();
@@ -1246,6 +1328,34 @@ mod tests {
         assert_eq!(store.artist_image_path(""), None);
         assert_eq!(store.artist_image_path("Other"), None);
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn removes_and_upserts_base_index_tracks() {
+        let (store, dir) = temp_store();
+        let locator = dir.join("song.mp3").to_string_lossy().into_owned();
+        write_index(&store, &locator);
+        let track = store.base_tracks().get(&locator).cloned().unwrap();
+        assert!(store
+            .remove_index_tracks(&[locator.clone(), "hidden-track".to_string()])
+            .unwrap());
+        assert!(store.effective_track(&locator).is_none());
+        store.upsert_index_tracks(&[track]).unwrap();
+        assert_eq!(store.effective_track(&locator).unwrap()["title"], "Base");
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn parses_embedded_lrc_and_plain_lyrics() {
+        let synced = parse_embedded_text("[00:01.00]Hello\n[00:03.50]World\n").unwrap();
+        assert_eq!(synced["synced"], true);
+        assert_eq!(synced["source"], "embedded");
+        assert_eq!(synced["lines"].as_array().unwrap().len(), 2);
+        let plain = parse_embedded_text("Line one\nLine two").unwrap();
+        assert_eq!(plain["synced"], false);
+        assert_eq!(plain["source"], "embedded");
+        assert_eq!(plain["plain"], "Line one\nLine two");
+        assert!(parse_embedded_text("  ").is_none());
     }
 
     #[test]

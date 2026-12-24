@@ -83,8 +83,8 @@ shared/         types, IPC channel names, keybinds, media helpers
   applies incremental reuse, streams `library:progress`/`library:batch` and
   `library:done` events, and writes the shared `library.json` index. Folder
   picking, add, remove and rescan are wired to the renderer. Tauri rescans reuse
-  unchanged tracks so cached artwork and online-enriched metadata stay intact
-  until the online lookup pipelines are ported.
+  unchanged tracks so cached artwork and existing metadata stay intact while
+  changed files are still re-read.
 - **Online lookups are ported:** `src-tauri/src/online.rs` uses `ureq` as
   the HTTP transport and calls the shared Rust core for cover planning and
   picking, iTunes/Deezer metadata discovery (including Deezer detail
@@ -95,12 +95,20 @@ shared/         types, IPC channel names, keybinds, media helpers
   artwork/metadata queues after scans when the corresponding settings are on.
   Progress events, refresh events and explicit fetch/missing/cover/lyrics
   commands are wired through the renderer adapter.
-- **Still stubbed or Electron-only:** filesystem watching, loose-file open
-  (OS open-with), trash, embedded lyrics extraction, updater and packaging.
-  The Tauri adapter returns empty results for these so the renderer can still
-  boot and work with existing library metadata.
-- **Next slices:** filesystem watching and OS open-with/loose files, trash,
-  embedded lyrics extraction, then updater and packaging.
+- **Desktop integration is ported:** `src-tauri/src/watcher.rs` watches library
+  folders recursively through `notify`, debounces file changes and updates
+  `library.json` with the same tag/artwork reader as scans (triggering online
+  lookups for new files). The single-instance plugin forwards files opened from
+  the OS or a second launch to the focused window; `library_open_file`
+  registers loose files and allows their asset-protocol paths, and indexed
+  files are re-allowed at startup. Trash uses the OS trash through the
+  `trash` crate, removing successful files from the index and hiding them.
+  Embedded lyrics tags are parsed through the shared Rust LRC parser between
+  sidecar files and the online cache.
+- **Still stubbed or Electron-only:** updater checks/install and packaging.
+  The Tauri adapter returns idle update status so the renderer still boots.
+- **Next slices:** Tauri updater and packaging/installers, then the final
+  Electron-to-Tauri cutover check.
 
 ## Rust/WASM core
 

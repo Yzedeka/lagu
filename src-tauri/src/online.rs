@@ -852,6 +852,43 @@ fn artist_image_path(app: &AppHandle, name: &str) -> Option<String> {
     Some(path.to_string_lossy().into_owned())
 }
 
+/// Queue missing artwork/metadata lookups for one changed or opened track.
+pub(crate) fn enqueue_after_change(app: &AppHandle, track_id: &str) {
+    let (fetch_art, discover_meta, track) = {
+        let state = app.state::<AppState>();
+        let store = state.store.lock().unwrap_or_else(|err| err.into_inner());
+        let settings = store.settings();
+        let fetch_art = settings
+            .get("fetchArtworkOnline")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let discover_meta = settings
+            .get("discoverMetadataOnline")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        (fetch_art, discover_meta, store.effective_track(track_id))
+    };
+    let Some(track) = track else {
+        return;
+    };
+    if fetch_art
+        && !track
+            .get("hasArtwork")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    {
+        enqueue_artwork(app, vec![track_id.to_string()]);
+    }
+    if discover_meta
+        && plan_for_track(&track)
+            .get("needsLookup")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    {
+        enqueue_metadata(app, vec![track_id.to_string()]);
+    }
+}
+
 /// Queue online lookups for missing artwork and metadata after a scan when
 /// the corresponding settings are enabled.
 pub(crate) fn enqueue_after_scan(app: &AppHandle) {
