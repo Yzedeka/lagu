@@ -15,16 +15,19 @@ an opaque app cache:
     artists.json    human-readable artist catalog
 ```
 
-The **Data folder** row in Settings opens this folder directly.
+The **Data folder** row in Settings opens this folder directly. The Tauri
+backend owns reads and writes to these files; the renderer talks to it through
+the typed Tauri API and events.
 
 ## Files
 
 ### `settings.json`
 
-Holds the persisted `PersistedState` minus the track index:
+Holds the persisted state minus the track index:
 
-- `folders` - the library folders you added (path + id).
-- `settings` - every option from the Settings page, plus keybindings.
+- `folders` - the library folders you added (path + id + added time).
+- `settings` - every option from the Settings page, plus keybindings, merged
+  over defaults from `rust/lagu-core/src/settings.rs`.
 - `queue` - the queue order, current index and pre-shuffle order.
 - `hidden` - track ids removed from the library view without deleting files.
 - `pinned` - pinned tracks, albums, artists and playlists.
@@ -33,9 +36,11 @@ Holds the persisted `PersistedState` minus the track index:
 
 ### `library.json`
 
-The cached track index (`{ "tracks": [...] }`). It is written with a short
-debounce while scans and artwork lookups finish so bursts are coalesced. The
-renderer never parses this file directly; the main process loads it.
+The cached track index (`{ "tracks": [...] }`). It includes scanned tags,
+durations, artwork references, embedded-cover and folder-cover cache names, and
+file mtime/size values used for incremental rescans. Scans, watcher updates,
+loose-file registration and online artwork updates write it atomically through
+the Rust store.
 
 ### `metadata.json`
 
@@ -48,30 +53,23 @@ runtime; audio files are never modified.
 
 ### `lyrics/`
 
-- `<hash>.lrc` - a `.lrc` file you uploaded for a track.
+- `<hash>.lrc` - a `.lrc` file you imported for a track.
 - `online-<hash>.lrc` - lyrics fetched from LRCLIB and cached.
 
-Online cache files are kept separate so they never overwrite your uploads.
+Online cache files are kept separate so they never overwrite your imports.
+Clearing the lyrics cache removes cached files; imported lyrics can be removed
+per track or imported again.
 
 ### `artwork/`
 
 Cached cover images and artist images named by a hash of their source, plus
-user-picked playlist covers. Clearing the cover cache keeps files still
-referenced by metadata overrides or playlists.
+user-picked playlist and track covers. Clearing the cover cache keeps files
+still referenced by metadata overrides or playlists.
 
 ## Crash safety
 
-JSON files are written atomically: data goes to a temporary file, is fsynced
-and renamed over the target; the previous version is kept as `<file>.bak`.
-Writes to the same file are serialised. When reading, a corrupt file is moved
-aside as `<file>.corrupt-<timestamp>` and Lagu falls back to `.bak` rather than
-silently overwriting recoverable data.
-
-Pending writes are flushed on quit before the app exits.
-
-## Legacy migration
-
-If Lagu finds old data files from an earlier layout in Electron's `userData`
-folder (`lagu-state.json`, `lagu-index.json`, `metadata-overrides.json`,
-`artwork-cache`, `lyrics-cache`), they are copied once into `~/Lagu/` when the
-new target files do not exist yet.
+JSON files are written atomically by `src-tauri/src/store.rs`: data goes to a
+temporary file, is synced and renamed over the target; the previous version is
+kept as `<file>.bak`. When reading, a corrupt file is moved aside as
+`<file>.corrupt-<timestamp>` and Lagu falls back to `.bak` rather than silently
+overwriting recoverable data.

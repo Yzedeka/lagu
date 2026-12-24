@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "identifier": "com.lagu.musicplayer",
   "build": {
-    "beforeDevCommand": "npm run dev:tauri",
+    "beforeDevCommand": "npm run dev:web",
     "devUrl": "http://localhost:5174",
-    "beforeBuildCommand": "npm run build:tauri",
+    "beforeBuildCommand": "npm run build",
     "frontendDist": "../out/tauri-renderer"
   },
   "app": {
@@ -26,14 +26,19 @@
       "csp": null,
       "assetProtocol": {
         "enable": true,
-        "scope": ["$HOME/Lagu/artwork/**"]
+        "scope": [
+          "$HOME/Lagu/artwork/**"
+        ]
       }
     }
   },
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["../build/icon.png", "../build/icon.ico"],
+    "icon": [
+      "../build/icon.png",
+      "../build/icon.ico"
+    ],
     "publisher": "Lagu",
     "homepage": "https://lagu.yzedeka.com",
     "copyright": "Copyright (c) 2026 Lagu",
@@ -44,43 +49,59 @@
     "createUpdaterArtifacts": true,
     "fileAssociations": [
       {
-        "ext": ["mp3"],
+        "ext": [
+          "mp3"
+        ],
         "name": "MP3 audio",
         "description": "MP3 audio",
         "mimeType": "audio/mpeg"
       },
       {
-        "ext": ["m4a", "m4b"],
+        "ext": [
+          "m4a",
+          "m4b"
+        ],
         "name": "M4A audio",
         "description": "M4A audio",
         "mimeType": "audio/mp4"
       },
       {
-        "ext": ["aac"],
+        "ext": [
+          "aac"
+        ],
         "name": "AAC audio",
         "description": "AAC audio",
         "mimeType": "audio/aac"
       },
       {
-        "ext": ["flac"],
+        "ext": [
+          "flac"
+        ],
         "name": "FLAC audio",
         "description": "FLAC audio",
         "mimeType": "audio/flac"
       },
       {
-        "ext": ["ogg", "opus"],
+        "ext": [
+          "ogg",
+          "opus"
+        ],
         "name": "Ogg audio",
         "description": "Ogg audio",
         "mimeType": "audio/ogg"
       },
       {
-        "ext": ["wav"],
+        "ext": [
+          "wav"
+        ],
         "name": "WAV audio",
         "description": "WAV audio",
         "mimeType": "audio/wav"
       },
       {
-        "ext": ["wma"],
+        "ext": [
+          "wma"
+        ],
         "name": "WMA audio",
         "description": "WMA audio",
         "mimeType": "audio/x-ms-wma"
@@ -96,7 +117,9 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdFRDBBNzdEQkVGQ0IwOTMKUldTVHNQeStmYWZRZm9MaExISnI1cE9SemNLallnQmFRMlU5U0x0ZHZjTndlYkF1RkNSa2hiQ0cK",
-      "endpoints": ["https://lagu.yzedeka.com/downloads/latest.json"]
+      "endpoints": [
+        "https://lagu.yzedeka.com/downloads/latest.json"
+      ]
     }
   }
 }

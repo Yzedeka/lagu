@@ -11,19 +11,13 @@ rust/lagu-core/target/
 src-tauri/target/
 src-tauri/gen/
 
-# Packaged artifacts (keep the icons below)
+# Local packaging output (keep the source icons below)
 build/*
 !build/icon.png
 !build/icon.ico
 
-# Flatpak build scratch
-.flatpak-builder/
-flatpak/build-dir/
-flatpak/repo/
-
-# Bundled yt-dlp binaries (fetched by scripts/fetch-ytdlp.mjs)
-resources/bin/*
-!resources/bin/.gitkeep
+# Local release artifacts uploaded separately
+release/
 
 
 # Misc

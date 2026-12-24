@@ -1,7 +1,7 @@
 import type { AppSettings } from '@shared/types'
 import { DEFAULT_KEYBINDINGS } from '@shared/keybinds'
 
-/** Mirrors the main process defaults; used before persisted settings load. */
+/** Mirrors the Rust core defaults; used before persisted settings load. */
 export const defaultSettings: AppSettings = {
   volume: 0.8,
   muted: false,

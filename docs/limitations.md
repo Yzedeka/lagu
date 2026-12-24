@@ -5,7 +5,8 @@ hand-waving.
 
 ## Audio and video formats
 
-Playback uses Chromium's built-in decoders. These extensions play natively:
+Playback uses the OS webview's built-in decoders. These extensions play
+natively:
 
 `mp3`, `m4a`, `m4b`, `aac`, `flac`, `ogg`, `oga`, `opus`, `wav`, `weba`, `mp4`,
 `m4v`, `mov`, `webm`, `3gp`, `3g2`. MP4, MOV and M4V files with a video track
@@ -16,24 +17,16 @@ Other audio formats - `wma`, `ape`, `aiff`/`aif`, `dsf`/`dff`, `mpc`, `wv`,
 `tta`, `mka`, `caf`, `ra`/`ram`, `mid`/`midi` - are reported in the UI as
 unsupported instead of being silently dropped. They are not converted or played.
 
-## Tauri migration
+## Desktop platform
 
-- Electron remains the default desktop shell. The Tauri 2 shell under
-  `src-tauri/` is an in-progress migration: settings, queue persistence, folder
-  picking, adding, removal and rescanning, tag and folder-art scanning into
-  `library.json`, library state reading, metadata edits, hidden tracks, cover
-  pickers, pins, playlists, artist bios, cached artwork and artist image
-  serving, filesystem watching, single-instance OS open-with and loose-file
-  registration, trash, online artwork/artist-image lookup, online metadata
-  discovery, online lyrics lookup, local/embedded lyrics resolution, library
-  playback through Tauri's asset protocol, artwork/lyrics cache clearing, zoom,
-  data folder opener, window fullscreen, signed updater checks/downloads and
-  native packaging are ported. Electron remains the default shell until the
-  final cutover. Tauri rescans reuse unchanged tracks, watcher changes update
+- Lagu is a Tauri 2 app with a Rust backend in `src-tauri/`.
+- Building it needs Rust 1.90+ and the platform toolchain: MSVC Build Tools and
+  Windows SDK on Windows plus WebView2 at runtime, Xcode Command Line Tools on
+  macOS, or WebKitGTK 4.1 and related packages on Linux.
+- Rescans reuse unchanged tracks so cached artwork and online-enriched metadata
+  stay intact while modified files are re-read. Filesystem watcher events update
   the index live, and online lookup queues run after scans and new files when
   the corresponding settings are on.
-- Building the Tauri shell needs the platform toolchain (MSVC Build Tools and
-  Windows SDK on Windows, plus WebView2 at runtime).
 
 ## Local files only
 
@@ -54,7 +47,7 @@ The player is fully usable offline. Network access is limited to:
 - **Update checks** in packaged builds.
 
 Online lyric matching depends on what LRCLIB returns; wrong or missing matches
-can happen, so uploading an `.lrc` or fixing the timing offset is always
+can happen, so importing an `.lrc` or fixing the timing offset is always
 available.
 
 Online metadata matching is deliberately conservative: it rejects candidates
@@ -79,15 +72,15 @@ Unusual compilations or inconsistent folder layouts may split or merge albums
 differently than expected. Files with no usable tags fall back to filename and
 folder names.
 
-## Fullscreen & platform notes
+## Fullscreen & packaging notes
 
 - The auto-hiding bottom bar, moving visualizer and queue extension apply to
   the Now Playing screen in fullscreen. Other views keep their bar visible.
 - The app is unsigned by default; macOS may require allowing it in Security
-  settings, and Windows may show a SmartScreen prompt.
-- Packaging targets are Linux (Electron: AppImage, deb, rpm, tar.gz, Flatpak;
-  Tauri: AppImage, deb, rpm), Windows (NSIS x64) and macOS (Electron: zip
-  x64/arm64; Tauri: app/dmg), unsigned by default. Android is only a placeholder.
+  settings, and Windows may show a SmartScreen prompt. Updater artifacts are
+  signed with the Tauri updater key, which is separate from OS code signing.
+- Packaging targets are Linux (AppImage, deb, rpm), Windows (NSIS x64) and
+  macOS (app/dmg). Android, iOS and Flatpak are not supported.
 
 ## Performance
 
@@ -95,9 +88,9 @@ folder names.
   (tens of thousands of tracks) increase startup time and memory use.
 - The queue is virtualized, but the song/album/artist grids render all tiles in
   the grid.
-- Rust/WASM is used for pure data logic (album grouping, queue state,
-  palette math, metadata discovery, LRC parsing, LRCLIB and cover-art
-  matching, filename/folder-art helpers, catalog generation, the vinyl
-  cover3d spec and media protocol MIME/Range helpers), not for audio decoding
-  or file IO; the main process still owns filesystem, network and persistence
-  work.
+- Rust is used for pure data logic in `lagu-core` (album grouping, queue state,
+  palette math, metadata discovery, LRC parsing, LRCLIB and cover-art matching,
+  filename/folder-art helpers, catalog generation, the vinyl cover3d spec and
+  protocol MIME/Range helpers). The Tauri backend handles filesystem, network,
+  metadata parsing and persistence work in Rust; the webview renders the React
+  UI and handles media element playback.

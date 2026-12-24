@@ -3,13 +3,15 @@
 ## Requirements
 
 - **Node.js 22+** (developed against Node 26)
-- **npm** (or pnpm/bun)
-- Linux, macOS or Windows
-- **Rust** (optional) - only needed to rebuild the renderer's WebAssembly core
-  or to compile the in-progress Tauri shell. A prebuilt `lagu_core.wasm` is
-  included in the repository.
-- **Tauri shell (in progress)**: WebView2 and MSVC Build Tools with the Windows
-  SDK on Windows, or the platform webview/compiler packages on Linux/macOS.
+- **npm**
+- **Rust 1.90+** for the Tauri backend
+- **Tauri prerequisites** for your platform:
+  - **Windows**: MSVC Build Tools 2022, Windows SDK and WebView2
+  - **macOS**: Xcode Command Line Tools
+  - **Linux**: WebKitGTK 4.1, GTK 3, librsvg, libayatana-appindicator and
+    `patchelf`
+- A prebuilt `lagu_core.wasm` is included in the repository, so rebuilding the
+  WebAssembly core is optional.
 
 ## Run from source
 
@@ -18,55 +20,36 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts electron-vite, bundles the main and preload processes and
-opens the app window.
+`npm run dev` starts the Tauri dev server on port 5174 and opens the desktop
+window. `npm run dev:web` runs only the Vite renderer server when you need to
+work on frontend assets without the Rust backend.
 
 ## Build from source
 
 ```bash
-npm run build       # bundle main, preload and renderer into out/
-npm run typecheck   # main + preload + renderer TypeScript checks
-npm start           # preview the built bundle
+npm run build       # build the renderer bundle into out/tauri-renderer
+npm run typecheck   # TypeScript checks
+npm test            # Rust/WASM smoke tests
+npm run dist        # build native bundles and signed updater artifacts
 ```
 
-## Tauri shell (in progress)
+`npm run dist` uses the Tauri CLI in release mode. Release builds also need the
+updater signing key:
 
-Electron remains the default shell. The Tauri 2 migration has settings, queue
-persistence, library folder picking, adding, removal, rescanning and recursive
-watching with tag parsing plus embedded/folder artwork caching, library state
-from the shared `library.json` and `metadata.json` overrides, single-instance
-OS open-with and loose-file registration, OS trash, metadata edits, hidden
-tracks, track and playlist cover pickers, pins, playlists, artist bios, cached
-artwork and artist image serving through Tauri's asset protocol (including
-range-capable library media), online artwork and artist-image lookup, online
-metadata discovery, online lyrics lookup through LRCLIB, local lyrics import
-and resolution (imported, sidecar, embedded and online cache), data folder
-opener, window zoom and fullscreen, signed updater checks/downloads and
-packaging/bundle configuration wired through Rust commands and the shared
-`lagu-core` helpers:
-
-````bash
-npm run build:tauri  # build the renderer bundle for Tauri into out/tauri-renderer
-npm run tauri dev    # run the Tauri shell on port 5174 (requires Tauri prerequisites)
-npm run dist:tauri   # build the Tauri release bundles and updater artifacts
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY = "$env:USERPROFILE\.tauri\lagu-updater.key"
+npm run dist:win
 ```
 
-The Tauri window can add, remove and rescan library folders, watch them for
-changes, scan tags, embedded lyrics and folder artwork into the shared library
-index, open files from the OS with single-instance forwarding, look up covers,
-artist images, metadata and lyrics online when enabled, edit track metadata and
-lyrics offsets, hide and restore tracks, move files to the OS trash, pick
-covers, import local lyrics, clear artwork/lyrics caches, show cached artwork,
-play library media through the asset protocol, manage pins, playlists, artist
-bios, zoom and fullscreen, and check/download signed updates. Electron remains
-the default shell until the final cutover; both packaging paths are available
-in the meantime.
+See [Building & Packaging](building-and-packaging.md) for platform targets,
+updater artifacts and manifest publishing.
 
 ## Rebuilding the Rust core (optional)
 
-The pure renderer logic (album/artist/folder grouping, queue operations and
-artwork palette extraction) lives in `rust/lagu-core` and is compiled to
-WebAssembly. If you change it:
+The pure data logic (album/artist/folder grouping, queue operations, artwork
+palette extraction, online matching helpers and protocol helpers) lives in
+`rust/lagu-core`. The renderer uses a WebAssembly build and the Tauri backend
+links the same crate natively. If you change `rust/lagu-core`:
 
 ```bash
 rustup target add wasm32-unknown-unknown
@@ -75,23 +58,10 @@ npm run build:wasm
 
 This builds the crate in release mode and copies the resulting `.wasm` into
 `src/renderer/src/wasm/lagu_core.wasm`. The renderer inlines the module at build
-time, so the app also works when loaded from `file://`.
+time so it works from the Tauri asset protocol without extra fetches.
 
 ## Website and docs
 
 The marketing site and docs reader live in a separate repository:
 [JetArndt/lagusite](https://github.com/JetArndt/lagusite). It is a Vite + React
 site and keeps its own copy of these Markdown files under `docs/`.
-
-## Packaging
-
-```bash
-npm run dist:linux    # AppImage + tar.gz + deb + rpm
-npm run dist:win      # NSIS installer (.exe)
-npm run dist:mac      # .app + .zip
-npm run dist:flatpak  # Flatpak bundle
-npm run dist:all
-```
-
-Artifacts land in `build/`. See
-[Building & Packaging](building-and-packaging.md) for details.

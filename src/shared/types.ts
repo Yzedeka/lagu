@@ -1,5 +1,5 @@
 /**
- * Shared domain types used by both the Electron main process and the renderer.
+ * Shared domain types used by the Tauri backend and the renderer.
  * Keep this file dependency-free so it can be imported from anywhere.
  */
 
@@ -190,7 +190,7 @@ export interface AppSettings {
   albumSort: AlbumSort
   /** Album grid sort direction (true = descending). */
   albumSortDesc: boolean
-  /** Persisted renderer zoom level (Electron zoom level, 0 = 100%). */
+  /** Persisted renderer zoom level (0 = 100%). */
   zoom: number
   /** Lyrics text size in px. */
   lyricsFontSize: number

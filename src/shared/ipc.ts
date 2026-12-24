@@ -14,66 +14,6 @@ import type {
   UpdateStatus
 } from './types'
 
-/** IPC channel names. Kept in one place so main and preload cannot drift. */
-export const IPC = {
-  libraryState: 'library:state',
-  libraryPickFolder: 'library:pick-folder',
-  libraryAddFolder: 'library:add-folder',
-  libraryRemoveFolder: 'library:remove-folder',
-  libraryRescan: 'library:rescan',
-  libraryRemoveTracks: 'library:remove-tracks',
-  libraryTrash: 'library:trash',
-  libraryRestoreHidden: 'library:restore-hidden',
-  libraryOpenFile: 'library:open-file',
-  evtOpenFiles: 'event:open-files',
-  trackArtwork: 'track:artwork-url',
-  trackLyrics: 'track:lyrics',
-  lyricsImport: 'lyrics:import',
-  lyricsClear: 'lyrics:clear',
-  lyricsAutoFetch: 'lyrics:auto-fetch',
-  artworkFetch: 'artwork:fetch',
-  artworkFetchMissing: 'artwork:fetch-missing',
-  artworkArtistImage: 'artwork:artist-image',
-  pinsSet: 'pins:set',
-  playlistsGet: 'playlists:get',
-  playlistsSet: 'playlists:set',
-  playlistsSetCover: 'playlists:set-cover',
-  playlistsCoverUrl: 'playlists:cover-url',
-  artistBioGet: 'artists:bio-get',
-  artistBioSet: 'artists:bio-set',
-  artistBioAll: 'artists:bio-all',
-  appDataFolder: 'app:data-folder',
-  appOpenDataFolder: 'app:open-data-folder',
-  updateStatus: 'update:status',
-  updateInstall: 'update:install',
-  metadataUpdate: 'metadata:update',
-  metadataSetCover: 'metadata:set-cover',
-  metadataFetchCover: 'metadata:fetch-cover',
-  metadataClear: 'metadata:clear',
-  metadataSetLyricsOffset: 'metadata:set-lyrics-offset',
-  metadataDiscover: 'metadata:discover',
-  metadataDiscoverMissing: 'metadata:discover-missing',
-  settingsGet: 'settings:get',
-  settingsSet: 'settings:set',
-  settingsReset: 'settings:reset',
-  cacheClearArtwork: 'cache:clear-artwork',
-  cacheClearLyrics: 'cache:clear-lyrics',
-  queueGet: 'queue:get',
-  queueSave: 'queue:save',
-  windowZoom: 'window:zoom',
-  windowResetZoom: 'window:reset-zoom',
-  windowFullscreen: 'window:fullscreen',
-  // main -> renderer events
-  evtProgress: 'library:progress',
-  evtBatch: 'library:batch',
-  evtDone: 'library:done',
-  evtRefresh: 'library:refresh',
-  evtArtworkProgress: 'artwork:progress',
-  evtMetadataProgress: 'metadata:discovery-progress',
-  evtFullscreen: 'window:fullscreen-changed',
-  evtUpdate: 'update:changed'
-} as const
-
 export interface LibraryDone {
   total: number
   unsupported: UnsupportedFile[]
@@ -85,7 +25,7 @@ export interface LibraryBatch {
   unsupported: UnsupportedFile[]
 }
 
-/** The typed surface exposed on `window.lagu` by the preload script. */
+/** The typed API surface exposed to the renderer. */
 export interface LaguApi {
   library: {
     state(): Promise<{

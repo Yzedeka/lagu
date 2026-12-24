@@ -8,9 +8,9 @@ a real queue, playlists and synchronized lyrics.
 It is not a streaming client and not a web dashboard. It is a small, practical
 tool for people who keep their music on disk.
 
-> Built with Electron, React and TypeScript, with a Rust/WebAssembly core for
-> parsing, matching, queue state and data logic shared by the renderer and the
-> main process.
+> Built with Tauri 2, Rust, React and TypeScript, with a zero-dependency Rust
+> core compiled to WebAssembly for the renderer and linked natively by the
+> desktop backend.
 
 ## What it does
 
@@ -53,7 +53,7 @@ tool for people who keep their music on disk.
 | [Data & Storage](data-and-storage.md) | The `~/Lagu` folder and its files |
 | [Architecture](architecture.md) | How the app and Rust/WASM core fit together |
 | [Maintenance Notes](maintenance.md) | Rust migrations, cleanup and verification notes |
-| [Building & Packaging](building-and-packaging.md) | Desktop builds and Flatpak |
+| [Building & Packaging](building-and-packaging.md) | Tauri builds, installers and updates |
 | [Limitations](limitations.md) | Formats, platform notes and scope |
 
 ## Design philosophy

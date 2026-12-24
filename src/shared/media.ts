@@ -1,24 +1,9 @@
+import { convertFileSrc } from '@tauri-apps/api/core'
 import type { Track } from './types'
 
-/** Custom privileged scheme used to stream local files into the renderer. */
-export const MEDIA_SCHEME = 'lagu'
-
-/** Build a renderer-safe URL for an absolute local file path. */
-export function mediaUrlFor(absolutePath: string): string {
-  return `${MEDIA_SCHEME}://local/${encodeURIComponent(absolutePath)}`
-}
-
-interface TauriInternals {
-  convertFileSrc?: (filePath: string, protocol?: string) => string
-}
-
-/** Resolve the URL an <audio> element should load for a track. */
+/** Resolve the URL an <audio> or <video> element should load for a track. */
 export function playableUrl(track: Track): string {
-  const tauri = (globalThis as { __TAURI_INTERNALS__?: TauriInternals }).__TAURI_INTERNALS__
-  if (typeof tauri?.convertFileSrc === 'function') {
-    return tauri.convertFileSrc(track.locator, 'asset')
-  }
-  return mediaUrlFor(track.locator)
+  return convertFileSrc(track.locator, 'asset')
 }
 
 const MUSIC_VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'm4v'])

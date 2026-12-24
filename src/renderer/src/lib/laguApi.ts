@@ -34,7 +34,7 @@ function subscribeLocal<T>(event: string, cb: (payload: T) => void): () => void 
   }
 }
 
-/** Subscribe to a Tauri event with the same synchronous unsubscribe shape as preload. */
+/** Subscribe to a Tauri event with a synchronous unsubscribe shape. */
 function subscribe<T>(event: string, cb: (payload: T) => void): () => void {
   let unlisten: UnlistenFn | null = null
   let disposed = false
@@ -54,12 +54,8 @@ function subscribe<T>(event: string, cb: (payload: T) => void): () => void {
 }
 
 
-/**
- * Incremental Tauri adapter. Settings, queue persistence, data folder and
- * window fullscreen are wired to Rust commands; the rest of the API keeps the
- * app booting with an empty library until each slice is ported.
- */
-const tauriApi: LaguApi = {
+/** Typed renderer API backed by Tauri commands and events. */
+export const api: LaguApi = {
   library: {
     state: () => invoke('library_state'),
     pickFolder: () => invoke<string | null>('library_pick_folder'),
@@ -216,8 +212,3 @@ const tauriApi: LaguApi = {
     }
   }
 }
-
-const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-
-/** Unified renderer API: Electron preload when present, Tauri commands otherwise. */
-export const api: LaguApi = isTauri ? tauriApi : window.lagu

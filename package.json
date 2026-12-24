@@ -8,36 +8,23 @@
     "email": "lagu@localhost"
   },
   "license": "PolyForm-Noncommercial-1.0.0",
-  "main": "./out/main/index.js",
-  "desktopName": "lagu.desktop",
   "scripts": {
-    "dev": "electron-vite dev",
-    "dev:tauri": "vite --config vite.tauri.config.ts",
-    "build:tauri": "vite build --config vite.tauri.config.ts",
-    "tauri": "tauri",
-    "build": "electron-vite build",
-    "start": "electron-vite preview",
-    "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
-    "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
-    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "dev": "tauri dev",
+    "dev:web": "vite --config vite.tauri.config.ts",
+    "build": "vite build --config vite.tauri.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node scripts/test-wasm.mjs",
     "icons:subset": "python3 scripts/subset-icons.py",
     "build:wasm": "node scripts/build-wasm.mjs",
-    "dist": "electron-vite build && electron-builder",
-    "dist:linux": "electron-vite build && electron-builder --linux",
-    "dist:win": "electron-vite build && electron-builder --win",
-    "dist:mac": "electron-vite build && electron-builder --mac",
-    "dist:all": "electron-vite build && electron-builder -mwl",
-    "build:apk": "node scripts/build-apk.mjs",
-    "dist:flatpak": "bash scripts/build-flatpak.sh",
-    "dist:tauri": "tauri build",
-    "dist:tauri:win": "tauri build --bundles nsis",
-    "dist:tauri:linux": "tauri build --bundles appimage,deb,rpm",
-    "dist:tauri:mac": "tauri build --bundles app,dmg"
+    "tauri": "tauri",
+    "dist": "tauri build",
+    "dist:win": "tauri build --bundles nsis",
+    "dist:linux": "tauri build --bundles appimage,deb,rpm",
+    "dist:mac": "tauri build --bundles app,dmg",
+    "release:manifest": "node scripts/tauri-update-manifest.mjs"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.13.0",
-    "electron-updater": "^6.8.9"
+    "@tauri-apps/api": "^2.13.0"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -46,11 +33,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",
-    "electron": "^44.7.0",
-    "electron-builder": "^26.15.3",
-    "electron-vite": "^5.0.0",
     "material-symbols": "^0.48.0",
-    "music-metadata": "^12.2.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "typescript": "^7.0.2",
@@ -58,7 +41,6 @@
   },
   "allowScripts": {
     "esbuild@0.25.12": true,
-    "esbuild@0.28.2": true,
-    "electron@44.7.0": true
+    "esbuild@0.28.2": true
   }
 }

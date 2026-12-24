@@ -1,240 +1,179 @@
 # Architecture
 
-Lagu is currently an Electron application written in TypeScript, split into a
-Node-side **main process**, a **preload** bridge and a React **renderer**, sharing
-a typed contract in `src/shared`. A **Rust/WebAssembly core** handles pure data
-logic used by both the renderer and the main process. A **Tauri 2 shell** in
-`src-tauri/` is being migrated incrementally alongside Electron.
+Lagu is a **Tauri 2** desktop application. A Rust backend in `src-tauri/` owns
+filesystem, media metadata, networking, persistence and native integration,
+while a React 19 renderer in `src/renderer/src/` renders the interface. Shared
+domain types and the typed API contract live in `src/shared/`, and a
+zero-dependency Rust crate in `rust/lagu-core/` holds pure data logic that is
+compiled to WebAssembly for the renderer and linked natively by the backend.
 
 ```
 src/
-  main/          Node: filesystem, network transport, scanning, persistence
-    index.ts        app lifecycle, window, single-instance, open-with
-    ipc.ts          typed IPC handlers
-    library.ts      library service: folders, scans, overrides, artwork, discovery, catalog, pins, playlists
-    scanner.ts      async directory walk + bounded-concurrency pool
-    metadata.ts     tags + folder artwork discovery (music-metadata); name helpers in Rust
-    discovery.ts    online metadata discovery: iTunes/Deezer transport
-    core.ts         main-process loader/wrappers for the shared Rust/WASM core
-    lyrics.ts       lyrics resolution and HTTP transport (LRC parsing/scoring in Rust)
-    coverart.ts     iTunes/Deezer cover and artist-image transport (selection in Rust)
-    protocol.ts     lagu:// media scheme with HTTP range support (MIME + Range math in Rust)
-    store.ts        crash-safe persistence in ~/Lagu
-    updater.ts      electron-updater checks and install
-  preload/       contextBridge -> window.lagu (typed)
   renderer/src/
     App.tsx         composition, theming, shortcuts, fullscreen, dialogs
-    components/     TopBar, NowPlaying, BottomBar, LibraryView, GlobalSearch,
-                    Browse, SettingsView, QueuePanel, PlaylistSidebar, ...
-    icons/          icon set and branding assets
-    lib/            album grouping wrapper, formatting, navigation, keybinds, laguApi adapter
+    components/     NowPlaying, BottomBar, LibraryView, Browse, SettingsView, ...
+    lib/laguApi.ts  typed Tauri command/event adapter
     player/         audio engine (crossfade + 8D), queue wrapper
-    state/          React hooks (library, player, settings, artwork, ...)
+    state/          React hooks (library, player, settings, artwork, updater, ...)
     theme/          palette wrapper + DOM applyTheme
     wasm/           laguCore.ts bridge + compiled lagu_core.wasm
     styles/         global.css + redesign.css
+  shared/           domain types, LaguApi contract, media helpers, keybinds, sorting
 rust/
-  lagu-core/      zero-dependency Rust crate compiled to WebAssembly (renderer + main)
-src-tauri/      Tauri 2 shell: Rust commands, store slice, capabilities and config
-shared/         types, IPC channel names, keybinds, media helpers
+  lagu-core/        zero-dependency Rust crate (native backend + WASM renderer)
+src-tauri/src/
+  lib.rs            app setup, Tauri commands, events, single-instance and open-with
+  store.rs          shared ~/Lagu state, overrides, lyrics and cache helpers
+  library.rs        folder scanning, tag/artwork parsing, loose-file registration
+  watcher.rs        recursive filesystem watcher with debounced index updates
+  online.rs         artwork/metadata/lyrics queues and network lookups
+  updater.rs        signed updater checks, download progress and install
 ```
 
 ## Process model
 
-- **Main** owns the filesystem. It scans folders, reads metadata, discovers and
-  caches artwork, resolves lyrics, persists state, checks for updates, and
-  streams local audio through a custom `lagu://` protocol with real range
-  responses so seeking works. Access is gated by `LibraryService.canServe()`
-  (library folders, cached artwork, or files opened from the OS). For online
-  metadata discovery, main performs the iTunes/Deezer HTTP requests and calls
-  the shared Rust/WASM functions for planning, scoring, lyric matching, cover
-  selection, filename/folder-art helpers and catalog building.
-- **Preload** exposes a single typed object, `window.lagu`, over
-  `contextBridge`. `contextIsolation` is on, `nodeIntegration` is off and the
-  renderer is sandboxed.
-- **Renderer** is React 19. It talks to the main process only through
-  `window.lagu` and renders the interface. The production bundle enforces a
-  Content Security Policy including `'wasm-unsafe-eval'` for the WASM core.
+- **Renderer** is the React 19 webview. It calls the Rust backend only through
+  `src/renderer/src/lib/laguApi.ts`, which wraps Tauri `invoke`/event APIs in the
+  typed `LaguApi` surface. It does not access Node or filesystem APIs directly.
+- **Tauri backend** runs in Rust. Commands mutate the shared `~/Lagu` state and
+  emit events; the renderer updates its local React state from those events and
+  command responses.
+- **Asset protocol** serves cached artwork, artist images, playlist covers and
+  local media. Library folders and indexed files are allowed through the runtime
+  asset scope, and Tauri serves file ranges so audio and video seeking work.
+- **Rust core** provides pure logic without I/O. The renderer loads it as
+  WebAssembly; the Tauri backend calls the same crate directly, so matching,
+  parsing and filename/catalog rules are identical everywhere.
 
-## Tauri migration (in progress)
+### Shared backend state
 
-- **Electron stays the default shell** until the Tauri backend reaches parity.
-  The renderer talks through `src/renderer/src/lib/laguApi.ts`, which picks the
-  Electron preload bridge when available and Tauri commands when running under
-  Tauri.
-- **Ported so far:** shared default settings in
-  `rust/lagu-core/src/settings.rs`; Tauri commands and store in `src-tauri/` for
-  settings get/set/reset, queue get/save, library state reading (effective
-  tracks from `library.json` + `metadata.json` overrides, hidden filtering,
-  folders, pins, artwork base), metadata update/clear and lyrics-offset writes,
-  pins set, playlists get/set and playlist cover pickers/URLs, artist bios
-  get/set/all, cached track artwork and artist image paths served through
-  Tauri's asset protocol, library media playback through the same range-capable
-  asset protocol, local lyrics resolution (imported, sidecar, online cache),
-  .lrc import via the native dialog and lyrics cache clear, artwork cache clear
-  that keeps user covers, hidden track removal and restore, data folder opener,
-  window zoom with startup restore and window fullscreen. The Tauri store writes
-  the same `~/Lagu/settings.json` root as Electron, preserving unported keys
-  and using atomic writes plus `.bak` fallback.
-- **Library scanning has landed:** `src-tauri/src/library.rs` walks folders
-  with the same supported/unsupported extension lists, reads tags through
-  `lofty`, caches embedded pictures and folder covers into `~/Lagu/artwork`,
-  infers filename fields and cover preference through the shared Rust core,
-  applies incremental reuse, streams `library:progress`/`library:batch` and
-  `library:done` events, and writes the shared `library.json` index. Folder
-  picking, add, remove and rescan are wired to the renderer. Tauri rescans reuse
-  unchanged tracks so cached artwork and existing metadata stay intact while
-  changed files are still re-read.
-- **Online lookups are ported:** `src-tauri/src/online.rs` uses `ureq` as
-  the HTTP transport and calls the shared Rust core for cover planning and
-  picking, iTunes/Deezer metadata discovery (including Deezer detail
-  enrichment), LRCLIB lyric scoring and defaults. It caches downloaded covers
-  and artist images in `~/Lagu/artwork`, applies online metadata as normal
-  `metadata.json` overrides, clears auto-fetched covers when a manual cover
-  lookup fails, caches LRCLIB lyrics in `~/Lagu/lyrics`, and runs background
-  artwork/metadata queues after scans when the corresponding settings are on.
-  Progress events, refresh events and explicit fetch/missing/cover/lyrics
-  commands are wired through the renderer adapter.
-- **Desktop integration is ported:** `src-tauri/src/watcher.rs` watches library
-  folders recursively through `notify`, debounces file changes and updates
-  `library.json` with the same tag/artwork reader as scans (triggering online
-  lookups for new files). The single-instance plugin forwards files opened from
-  the OS or a second launch to the focused window; `library_open_file`
-  registers loose files and allows their asset-protocol paths, and indexed
-  files are re-allowed at startup. Trash uses the OS trash through the
-  `trash` crate, removing successful files from the index and hiding them.
-  Embedded lyrics tags are parsed through the shared Rust LRC parser between
-  sidecar files and the online cache.
-- **Updater and packaging are ported:** `src-tauri/src/updater.rs` wraps
-  `tauri-plugin-updater`, using the public key and `/downloads/latest.json`
-  endpoint in `src-tauri/tauri.conf.json`. Packaged builds check on launch,
-  auto-download with progress events, expose status through the shared update
-  screen and install/restart on request. `LAGU_UPDATE_URL` overrides the feed
-  and enables checks in development. `bundle.createUpdaterArtifacts` emits
-  signed updater packages, file associations and bundle metadata live in
-  `tauri.conf.json`, and `dist:tauri*` scripts plus the CI `tauri` job cover
-  native packaging.
-- **Remaining:** final Electron-to-Tauri cutover after packaged release and
-  update verification. Electron stays the default shell until then.
+`AppState` in `src-tauri/src/lib.rs` holds:
+
+- `Mutex<Store>` for `~/Lagu/settings.json`, `library.json` and overrides
+- `Mutex<()>` scan lock and an atomic scanning flag
+- `Mutex<online::OnlineQueues>` for artwork and metadata background queues
+- `Mutex<watcher::Watchers>` for active folder watchers and debounced paths
+- pending OS-opened files and a renderer-ready flag
+- `Mutex<updater::UpdaterState>` for update status, pending update and package
+
+Commands take the store lock only for short read/write sections; network and
+filesystem parsing happen outside the lock. Scan and online work run on
+background threads or `spawn_blocking` tasks.
+
+## Backend modules
+
+- **`store.rs`** persists the same user-visible `~/Lagu` folder used by earlier
+  Lagu releases. It writes JSON atomically (temp file, sync, rename, `.bak`
+  fallback), merges `metadata.json` overrides over base tracks, preserves
+  unported root keys, and reads settings defaults from `lagu-core`.
+- **`library.rs`** walks library folders with the same supported/unsupported
+  extension lists, reads tags, duration, embedded pictures and embedded lyrics
+  through `lofty`, caches embedded and folder artwork, fills gaps through the
+  shared filename-inference and folder-art helpers, and writes `library.json`.
+  Rescans reuse unchanged tracks; changed files are re-read. Loose files opened
+  from the OS are registered into the index and added to the asset scope.
+- **`watcher.rs`** uses `notify` to watch every library folder recursively.
+  Events are debounced, filtered to supported media extensions and applied to
+  `library.json` as add/update/remove operations, followed by `library:refresh`
+  and online lookup queueing for new files. Removed folders drop their watcher.
+- **`online.rs`** uses `ureq` as the HTTP transport and calls `lagu-core` for
+  cover planning/picking, iTunes/Deezer discovery scoring, LRCLIB lyric
+  selection and defaults. It downloads and caches covers/artist images,
+  applies discovered metadata as ordinary `metadata.json` overrides, caches
+  lyrics in `~/Lagu/lyrics`, and runs gentle background queues after scans and
+  new files. Manual commands cover single/missing artwork, artist images, cover
+  lookup, metadata discovery and online lyrics.
+- **`updater.rs`** wraps `tauri-plugin-updater`. Packaged launches check the
+  configured `latest.json` endpoint with the committed public key, auto-download
+  a newer signed artifact, emit `update:changed` progress and install on request
+  from the update screen. `LAGU_UPDATE_URL` overrides the feed and enables
+  checks in development. `bundle.createUpdaterArtifacts` produces signed update
+  artifacts at build time.
+- **`lib.rs`** wires plugins for dialogs, opening paths, single instance and
+  the updater, starts watchers and startup scans, handles OS open-with files
+  (argv, second instance, macOS opened URLs), manages window zoom/fullscreen,
+  and exposes the Tauri command surface.
+
+Lyrics resolution order is imported `.lrc`, sidecar `.lrc`, embedded tags, then
+cached online lyrics. Hiding a track removes it from the base index and adds it
+to the hidden list; restore clears the hidden list and rescans. Trashing moves
+files to the OS trash and removes successfully trashed tracks from the index.
+
+## Renderer
+
+- **Playback engine** (`player/engine.ts`) wraps two `HTMLAudioElement`s plus a
+  Web Audio graph. Each element feeds a gain node into a mix bus, then master
+  and an `AnalyserNode` for the visualizer. The mix can route through an HRTF
+  `PannerNode` for 8D audio. Two elements allow a sample-accurate crossfade near
+  the end of a track. Playback time is exposed through `usePlaybackTime`; queue
+  logic lives in `player/queue.ts`.
+- **Library state** (`state/useLibrary.ts`) fetches `library:state` and
+  subscribes to scan, watchdog and online progress events. Online and watcher
+  changes emit `library:refresh`; scan batches are coalesced before sorting.
+- **Theming** (`theme/palette.ts` and components) extracts a restrained palette
+  from the current artwork using the Rust core, writes CSS custom properties and
+  data attributes on the document root, and adapts accents to light or dark
+  chrome.
+- **Events** use stable names: `library:progress`, `library:batch`,
+  `library:done`, `library:refresh`, `artwork:progress`,
+  `metadata:discovery-progress`, `window:fullscreen-changed`, `update:changed`
+  and `library:open-files`.
 
 ## Rust/WASM core
 
-The pure data logic lives in `rust/lagu-core` and is compiled to
-`wasm32-unknown-unknown` (currently a ~315 KB module):
+`rust/lagu-core` is a zero-dependency crate compiled to
+`wasm32-unknown-unknown` (about 315 KB) for the renderer and linked natively by
+the Tauri backend:
 
 - **Album module** - album keys, folder/CD-disc grouping, guest-artist merging,
   album/artist/folder construction and album sorting.
-- **Queue module** - current/next/previous indices, shuffle (xorshift seeded from
-  JS), unshuffle and item reordering.
-- **Palette module** - colour-space math, accessible accent palette building, the
-  48x48 artwork pixel-histogram palette extractor and visualizer gradient
-  sampling.
-- **Metadata discovery module** (`discovery.rs`, with a small `json_parse.rs`
-  reader) - builds search queries from a track's tags and duration, parses raw
-  iTunes/Deezer payloads, scores candidates with artist/title/album/duration
-  gates, clusters the same recording across providers, applies the title-only
-  popularity rule, and assembles a fill-only metadata patch (plus case fixes).
-  The module performs no network or UI work, so it can be reused unchanged by a
-  future Tauri command or native Rust service; `src/main/discovery.ts` is only
-  the HTTP transport adapter.
-- **Lyrics module** (`lyrics.rs`) - parses LRC and Enhanced LRC (word timings,
-  metadata tags, multi-stamp lines, mixed/plain fallback), normalises embedded
-  lyrics tags, and picks the best LRCLIB exact/search result using artist,
-  title, duration, synced and Enhanced-LRC scoring.
-- **Cover art module** (`coverart.rs`) - plans the iTunes/Deezer cover query
-  (including placeholder handling), tokenises with stopword/feature stripping,
-  scores cover candidates with confidence gates, and picks artist images.
-- **Metadata helpers** (`metadata.rs`) - filename pattern inference
-  (`01 - Artist - Title`, `Artist - Title`, `01. Title`) and folder-art
-  preference selection (`cover.*`, `folder-*`, stem match, first image).
-- **Queue state module** (`queue.rs`) - `queue_apply` handles play-context
-  shuffle, play/pause insertion, add, remove index adjustment, move and
-  shuffle on/off restoration. `usePlayer` only stores the returned state.
-- **Catalog builder** - produces the human-readable album/artist catalog JSON
-  written to `~/Lagu/catalog/`.
-- **Vinyl record module** (`vinyl.rs`) - returns the original Lagu
-  `cover3d` record spec: exact repeating radial groove gradient, 4 second
-  spin, 1200px perspective, -16 degree tilt, 3:2 stage, two-third sleeve and
-  same-height groove disc with a 42% artwork centre label. `VinylDisc.tsx`
-  applies the returned values as CSS variables; the square sleeve sits over the
-  record, the disc spins on album-tile hover and spins continuously on the album
-  detail page.
-- **Protocol helpers** (`protocol.rs`) - maps media/image file extensions to
-  MIME types and parses HTTP Range headers (start-end, suffix, open-ended,
-  clamping and 416 responses) for the `lagu://` handler in the main process.
+- **Queue module** - play-context shuffle, play/pause insertion, add, remove,
+  move and shuffle on/off restoration.
+- **Palette module** - colour-space math, accessible accent palettes, artwork
+  histogram extraction and visualizer gradient sampling.
+- **Metadata discovery** (`discovery.rs` with `json_parse.rs`) - search query
+  planning, iTunes/Deezer payload parsing, candidate scoring with artist, title,
+  album and duration gates, cross-provider clustering, title-only popularity and
+  fill-only patch assembly. The Tauri backend passes raw HTTP responses in and
+  applies the returned patch.
+- **Lyrics** (`lyrics.rs`) - LRC and Enhanced LRC parsing, embedded lyric tag
+  normalization and LRCLIB exact/search candidate scoring.
+- **Cover art** (`coverart.rs`) - iTunes/Deezer cover and artist-image query
+  plans, tokenization, confidence gates and best-candidate selection.
+- **Metadata helpers** (`metadata.rs`) - filename inference and conventional
+  folder-art preference order.
+- **Catalog builder** - human-readable album/artist catalog JSON for
+  `~/Lagu/catalog/`.
+- **Vinyl record** (`vinyl.rs`) - the original `cover3d` record spec used by
+  `VinylDisc.tsx`: groove gradient, 4 second spin, 1200px perspective, -16
+  degree tilt, 3:2 stage, two-thirds sleeve and same-height disc with a 42%
+  artwork label.
+- **Settings defaults** (`settings.rs`) - shared default settings JSON read by
+  both the Tauri store and the renderer.
+- **Protocol helpers** (`protocol.rs`) - MIME table and HTTP Range parsing
+  shared by tests and helpers; Tauri's asset protocol handles actual media
+  serving.
 
-A tiny hand-written JSON/percent-encoded boundary avoids pulling in serde or
-proc-macros. The renderer wrappers in `lib/album.ts`, `player/queue.ts` and
-`theme/palette.ts` keep a small typed API over the core, and `src/main/core.ts`
-exposes the same Rust parsing, matching, queue, protocol and catalog functions
-to the main process. `theme/palette.ts` exposes `visualizerColors()` so the canvas
-visualizer precomputes its bar colours from the artwork palette in Rust
-instead of rebuilding colour strings on every animation frame.
+The renderer inlines the compiled `.wasm` as a base64 data URL through a small
+Vite plugin and instantiates it with top-level await. `npm run build:wasm`
+rebuilds the module into `src/renderer/src/wasm/`.
 
-`wasm/laguCore.ts` inlines the `.wasm` as a base64 data URL (through a small
-Vite plugin) and instantiates it with top-level await, so dependent modules only
-evaluate when the core is ready and the app works from `file://` as well as
-HTTP. The main process inlines the same module through `src/main/core.ts` and
-instantiates it synchronously for discovery, lyrics, cover art, filename
-helpers, catalog generation, vinyl spec and protocol helpers. `npm run build:wasm` rebuilds the
-module for both sides.
+## Persistence & dependencies
 
-## Playback engine
+Persistent data lives in `~/Lagu`: `settings.json`, `library.json`,
+`metadata.json`, `lyrics/`, `artwork/` and `catalog/`. Writes are atomic and keep
+a `.bak` fallback. See [Data & Storage](data-and-storage.md).
 
-`player/engine.ts` wraps two `HTMLAudioElement`s plus a Web Audio graph:
+Deliberately small dependency set:
 
-- Each element feeds a gain node into a mix bus, then to master/destination and
-  an `AnalyserNode` (visualizer). The mix can route through an HRTF `PannerNode`
-  for 8D audio, driven by audio-rate oscillators so rotation is smooth.
-- Two elements allow a sample-accurate crossfade near the end of a track.
-- The engine is a module singleton because `createMediaElementSource` may only
-  be called once per element.
-- Playback time is exposed through `usePlaybackTime` (`useSyncExternalStore`);
-  while playing it polls the audio element each animation frame for a smooth
-  timeline and lyric highlighting.
+- **Tauri 2**, **Rust**, **Vite 7**, **TypeScript 7**, **React 19**
+- Rust crates: `lofty` (tags/artwork/embedded lyrics), `ureq` (HTTP),
+  `notify` (filesystem watcher), `trash` (OS trash), `tauri-plugin-dialog`,
+  `tauri-plugin-opener`, `tauri-plugin-single-instance`, `tauri-plugin-updater`
+- Renderer: `@tauri-apps/api`, `@fontsource-variable/inter`, `material-symbols`
+  icon subset
+- Packaging: Tauri CLI with NSIS/AppImage/deb/rpm/dmg bundle targets
 
-Queue logic is kept separate from the audio engine.
-
-## Library indexing
-
-`library.ts` keeps two maps: **base tracks** (raw scanned tags plus derived
-assets) and **effective tracks** (base merged with user overrides). The UI only
-sees effective tracks, so reverting an edit is exact because the base is
-untouched.
-
-Scans stream results in batches with bounded concurrency, and support an
-incremental mode that skips files whose mtime and size are unchanged. A
-recursive filesystem watcher debounces changes and updates individual files.
-The renderer buffers incoming batches before re-sorting.
-
-## Theming
-
-`theme/palette.ts` (Rust core for the math, DOM for the canvas) extracts a
-restrained palette from the current artwork: a coarse colour histogram, scored
-candidates, up to seven distinct hues ordered by hue, and a contrast-safe accent
-set adapted to light or dark chrome. `applyTheme` writes CSS custom properties
-and data attributes on the document root; the new shell and legacy views both
-consume those tokens, so themes and artwork colours swap instantly.
-
-## Persistence & IPC
-
-`store.ts` writes plain JSON into `~/Lagu` (see
-[Data & Storage](data-and-storage.md)) with atomic writes and backups. All IPC
-channels are declared in `src/shared/ipc.ts`; the preload mirrors them one-to-one
-so main, preload and renderer cannot drift.
-
-## Dependencies
-
-Deliberately small:
-
-- **Electron 44**, **electron-vite 5**, **Vite 7**, **TypeScript 7**, **React 19**
-- **music-metadata** for tags and embedded artwork
-- **electron-updater** for update checks
-- **material-symbols** (icon subset) and **@fontsource-variable/inter** (bundled
-  Inter font), both local so the app works offline
-- **electron-builder** for packaging
-- **Rust** (optional at runtime) for the WASM core
-
-Online features (lyrics via LRCLIB, cover/artist and metadata lookup via
-iTunes/Deezer, update checks) are the only network usage; the player itself is
-local-first and has no downloader, stream URL or Discord integration.
+Online features (LRCLIB lyrics, iTunes/Deezer cover/artist/metadata lookup and
+update checks) are the only network usage; playback itself is local-first with
+no downloader or remote stream URL support.

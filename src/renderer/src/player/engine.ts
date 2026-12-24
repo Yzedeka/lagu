@@ -38,7 +38,7 @@ class PlayerEngine {
     const b = new Audio()
     for (const el of [a, b]) {
       el.preload = 'auto'
-      // CORS mode is required for Web Audio to receive samples from lagu://.
+      // CORS mode is required for Web Audio to receive samples from the asset protocol.
       el.crossOrigin = 'anonymous'
     }
     this.fileEls = [a, b]

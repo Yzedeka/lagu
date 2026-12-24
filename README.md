@@ -34,7 +34,7 @@ Lagu is a desktop player for your own music library. Add folders from your disk 
 - **Themes and layout**: Black, Dark, Grey and Light themes, artwork or fixed accent colour, adjustable corner radius, density, font, zoom and performance mode.
 - **Metadata discovery**: a Rust module fills missing artist, album, year, genre and track details from iTunes/Deezer, using song length to reject wrong versions and picking the most popular song when a file only has a title. Fill-only by default, saved as overrides.
 - **Keybinds**: every app action can be rebound in Settings -> Keybinds.
-- **Rust/WASM core**: album grouping, queue state transitions, artwork palette extraction, the vinyl record cover3d spec, online metadata matching, LRC/Enhanced LRC parsing, LRCLIB and cover-art scoring, filename/folder-art inference, catalog building and media protocol MIME/Range helpers run in a zero-dependency Rust core compiled to WebAssembly and shared by the renderer and main process.
+- **Rust core**: album grouping, queue state transitions, artwork palette extraction, the vinyl record cover3d spec, online metadata matching, LRC/Enhanced LRC parsing, LRCLIB and cover-art scoring, filename/folder-art inference, catalog building and media protocol helpers run in a zero-dependency Rust crate compiled to WebAssembly for the renderer and linked natively by the Tauri backend.
 
 ## Keyboard shortcuts
 
@@ -74,45 +74,44 @@ Fixed controls:
 
 ## Tech stack
 
-- **Desktop shell**: Electron with electron-vite and electron-builder remains the default. A Tauri 2 shell is being ported incrementally in `src-tauri/`; settings, queue persistence, library folder management, scanning and filesystem watching (tags, embedded/folder artwork), online artwork/metadata/lyrics lookup, metadata edits, hidden tracks, cover pickers, pins, playlists, artist bios, cached artwork and media serving, local and embedded lyrics, playback, single-instance OS open-with, trash, zoom, data folder opener, window fullscreen, signed auto-updates and native packaging are already wired through a renderer API adapter and the shared store/core.
+- **Desktop shell**: Tauri 2 with a Rust backend in `src-tauri/` and a React renderer. Settings, queue persistence, library folder management, scanning and filesystem watching (tags, embedded/folder artwork), online artwork/metadata/lyrics lookup, metadata edits, hidden tracks, cover pickers, pins, playlists, artist bios, cached artwork and media serving, local and embedded lyrics, playback, single-instance OS open-with, trash, zoom, data folder opener, window fullscreen, signed auto-updates and native packaging are all implemented in Tauri.
 - **UI**: React 19 and TypeScript, with Material Symbols icons and the Inter typeface.
-- **Rust core**: zero-dependency crate in `rust/lagu-core`, compiled to `wasm32-unknown-unknown` and inlined into both the renderer and the main process. Discovery, lyrics, cover-art matching, queue state, filename inference, catalog building, vinyl spec and protocol helpers keep their logic in Rust; the Node side only performs file/network I/O and renders the UI.
-- **Audio**: HTMLAudioElement playback through a Web Audio graph for crossfade, 8D audio and the visualizer. Local files are served through the `lagu://` protocol with HTTP range support, with MIME and Range parsing in the Rust core.
-- **Metadata**: `music-metadata` for tags, folder artwork and embedded covers.
+- **Rust core**: zero-dependency crate in `rust/lagu-core`, compiled to `wasm32-unknown-unknown` for the renderer and linked natively by the Tauri backend. Discovery, lyrics, cover-art matching, queue state, filename inference, catalog building, vinyl spec and protocol helpers keep their logic in Rust.
+- **Audio**: HTMLAudioElement playback through a Web Audio graph for crossfade, 8D audio and the visualizer. Local files stream through Tauri's range-capable asset protocol.
+- **Metadata**: `lofty` in the Rust backend reads tags, embedded artwork, embedded lyrics and duration; folder covers are discovered through the shared Rust helpers.
 - **Website**: Vite and React in a separate repository, [JetArndt/lagusite](https://github.com/JetArndt/lagusite).
 
 ## Getting started
 
-Requirements: Node.js 22+ and npm. Rust is only needed if you want to rebuild the WebAssembly core; a prebuilt `lagu_core.wasm` is included.
+Requirements: Node.js 22+, npm and Rust 1.90+ with the Tauri platform prerequisites (MSVC Build Tools and Windows SDK on Windows plus WebView2, or WebKitGTK and related packages on Linux).
 
 ```bash
 npm install
-npm run dev          # start the app from source
-npm run build        # bundle main, preload and renderer into out/
-npm run typecheck    # TypeScript checks for node and web
+npm run dev          # start the Tauri app from source
+npm run build        # build the renderer bundle into out/tauri-renderer
+npm run typecheck    # TypeScript checks
 npm test             # WASM smoke tests
-npm start            # preview the built bundle
 npm run build:wasm   # rebuild the Rust/WASM core (requires wasm32-unknown-unknown)
-npm run build:tauri  # build only the renderer bundle for the Tauri shell
-npm run tauri dev    # run the Tauri shell from source (needs MSVC Build Tools + WebView2)
-npm run dist:tauri   # build Tauri bundles and signed updater artifacts for this platform
+npm run dist         # build native bundles and signed updater artifacts for this platform
+npm run dist:win     # Windows NSIS installer plus .sig
+npm run dist:linux   # Linux AppImage, deb and rpm
+npm run dist:mac     # macOS app and dmg
 ```
 
-Electron packaging commands (`npm run dist:win`, `dist:mac`, `dist:linux`, `dist:flatpak`, `dist:all`) write artifacts to `build/`; Tauri commands such as `dist:tauri:win`, `dist:tauri:linux` and `dist:tauri:mac` write native Tauri bundles. See [Building & Packaging](docs/building-and-packaging.md) for details.
+Tauri packaging needs the updater signing key in `TAURI_SIGNING_PRIVATE_KEY` (path or key contents). See [Building & Packaging](docs/building-and-packaging.md) for prerequisites, bundle outputs and the update manifest format.
 
 ## Project structure
 
 ```
 src/
-  main/          Electron main process: windows, IPC, library scan, metadata, discovery, artwork, lyrics, store, protocol
-  preload/       contextBridge that exposes the typed window.lagu API
-  renderer/src/  React UI, player engine, hooks, theme and WASM bridge
-  shared/        shared types, IPC channels and keybind definitions
-rust/lagu-core/  zero-dependency Rust crate compiled to WebAssembly
-src-tauri/       Tauri 2 shell with native backend parity and packaging (Electron remains default until final cutover)
+  renderer/src/  React UI, player engine, hooks, theme, Tauri API adapter and WASM bridge
+  shared/        shared types, typed API contract, media helpers and keybind definitions
+rust/lagu-core/  zero-dependency Rust crate compiled to WebAssembly and linked by the backend
+src-tauri/src/   Tauri 2 Rust backend: store, library scan, watcher, online lookups, updater and commands
+src-tauri/       Tauri config, capabilities, bundle metadata and updater signing public key
 docs/            Markdown documentation (the website repository renders a copy of these)
 Branding/        gradient app icon, colour note mark, wordmark, frame and mesh-gradient assets
-scripts/         WASM, Flatpak, Arch and APK helper scripts
+scripts/         WASM, icon subset and smoke-test scripts
 ```
 
 ## Data and privacy
@@ -140,7 +139,7 @@ The marketing site and docs reader live in a separate repository: [JetArndt/lagu
 | [Keyboard Shortcuts](docs/shortcuts.md) | Every shortcut in one table |
 | [Data & Storage](docs/data-and-storage.md) | The `~/Lagu` folder and its files |
 | [Architecture](docs/architecture.md) | How the app and Rust/WASM core fit together |
-| [Building & Packaging](docs/building-and-packaging.md) | Desktop builds and Flatpak |
+| [Building & Packaging](docs/building-and-packaging.md) | Tauri builds, installers and updates |
 | [Limitations](docs/limitations.md) | Formats, platform notes and scope |
 
 ## Links

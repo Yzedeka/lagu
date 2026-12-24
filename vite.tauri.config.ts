@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-/** Inline the shared Rust/WASM core the same way the Electron renderer does. */
+/** Inline the shared Rust/WASM core as a base64 data URL. */
 function wasmInlinePlugin(): Plugin {
   return {
     name: 'lagu-wasm-inline',

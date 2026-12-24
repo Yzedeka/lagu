@@ -76,11 +76,11 @@ override) is exact. Audio files are never written to.
 ## Online metadata discovery
 
 Missing tags can be filled automatically from online music databases. The
-matching logic is a Rust module (`rust/lagu-core/src/discovery.rs`) shared by
-the renderer and the main process through WebAssembly; the main process only
-performs the HTTP requests and hands raw responses back to Rust. Discovery is
-independent of the UI and has no Electron-specific types, so the same module
-can back a future Tauri backend.
+matching logic is a Rust module (`rust/lagu-core/src/discovery.rs`) linked
+natively by the Tauri backend; `src-tauri/src/online.rs` only performs the HTTP
+requests and hands raw responses back to Rust. The same logic is compiled to
+WebAssembly for the renderer's smaller helpers, and discovery is independent of
+the UI.
 
 What it does:
 
