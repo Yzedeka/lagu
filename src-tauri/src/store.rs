@@ -403,6 +403,16 @@ impl Store {
         self.lyrics(track_id)
     }
 
+    pub fn write_online_lyrics(&self, track_id: &str, content: &str) -> Result<(), String> {
+        fs::create_dir_all(self.lyrics_dir())
+            .map_err(|err| format!("Could not create lyrics directory: {err}"))?;
+        let path = self
+            .lyrics_dir()
+            .join(format!("online-{}.lrc", self.lyrics_hash(track_id)));
+        fs::write(&path, content)
+            .map_err(|err| format!("Could not write {}: {err}", path.display()))
+    }
+
     /// Store a user-imported .lrc for a known track and return the resolved lyrics.
     pub fn import_lyrics(&self, track_id: &str, content: &str) -> Option<Value> {
         if !self.base_tracks().contains_key(track_id) {
@@ -588,6 +598,105 @@ impl Store {
             self.write_overrides(&overrides)?;
         }
         Ok(self.effective_tracks(track_ids, &bases, &overrides))
+    }
+
+    /// Effective track with metadata overrides applied, without loading the
+    /// whole library state.
+    pub fn effective_track(&self, track_id: &str) -> Option<Value> {
+        let bases = self.base_tracks();
+        let base = bases.get(track_id)?;
+        Some(apply_track_override(
+            base.as_object()?,
+            self.overrides_map().get(track_id),
+        ))
+    }
+
+    /// Apply an online-fetched cover override to the given tracks.
+    pub fn save_online_covers(
+        &self,
+        track_ids: &[String],
+        file_name: &str,
+        mime: &str,
+    ) -> Result<bool, String> {
+        let bases = self.base_tracks();
+        let mut overrides = self.overrides_map();
+        let mut changed = false;
+        for id in track_ids {
+            if !bases.contains_key(id) {
+                continue;
+            }
+            let mut current = overrides
+                .get(id)
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            current.insert(
+                "coverFile".to_string(),
+                Value::String(file_name.to_string()),
+            );
+            current.insert("coverMime".to_string(), Value::String(mime.to_string()));
+            current.insert(
+                "coverSource".to_string(),
+                Value::String("online".to_string()),
+            );
+            overrides.insert(id.clone(), Value::Object(current));
+            changed = true;
+        }
+        if changed {
+            self.write_overrides(&overrides)?;
+        }
+        Ok(changed)
+    }
+
+    /// Remove only auto-fetched online covers, leaving user-picked ones intact.
+    pub fn clear_online_covers(&self, track_ids: &[String]) -> Result<bool, String> {
+        let mut overrides = self.overrides_map();
+        let mut changed = false;
+        for id in track_ids {
+            let Some(current) = overrides.get(id).and_then(Value::as_object) else {
+                continue;
+            };
+            if current.get("coverSource").and_then(Value::as_str) != Some("online") {
+                continue;
+            }
+            let mut rest = current.clone();
+            rest.remove("coverFile");
+            rest.remove("coverMime");
+            rest.remove("coverSource");
+            if rest.is_empty() {
+                overrides.remove(id);
+            } else {
+                overrides.insert(id.clone(), Value::Object(rest));
+            }
+            changed = true;
+        }
+        if changed {
+            self.write_overrides(&overrides)?;
+        }
+        Ok(changed)
+    }
+
+    /// Record online artwork on the base library track and persist library.json.
+    pub fn set_base_track_artwork(
+        &self,
+        track_id: &str,
+        file_name: &str,
+        mime: &str,
+    ) -> Result<bool, String> {
+        let mut bases = self.base_tracks();
+        let Some(base) = bases.get_mut(track_id).and_then(Value::as_object_mut) else {
+            return Ok(false);
+        };
+        base.insert(
+            "artworkFile".to_string(),
+            Value::String(file_name.to_string()),
+        );
+        base.insert("artworkMime".to_string(), Value::String(mime.to_string()));
+        base.insert("hasArtwork".to_string(), Value::Bool(true));
+        let mut tracks: Vec<Value> = bases.into_values().collect();
+        crate::library::sort_tracks(&mut tracks);
+        self.save_index_tracks(&tracks)?;
+        Ok(true)
     }
 
     pub fn clear_metadata(&self, track_ids: &[String]) -> Result<Value, String> {
@@ -1136,6 +1245,50 @@ mod tests {
         );
         assert_eq!(store.artist_image_path(""), None);
         assert_eq!(store.artist_image_path("Other"), None);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn online_artwork_covers_and_lyrics_helpers_round_trip() {
+        let (store, dir) = temp_store();
+        let locator = dir.join("song.mp3").to_string_lossy().into_owned();
+        write_index(&store, &locator);
+        let ids = vec![locator.clone()];
+
+        assert_eq!(store.effective_track(&locator).unwrap()["title"], "Base");
+        store
+            .set_base_track_artwork(&locator, "online-base.jpg", "image/jpeg")
+            .unwrap();
+        let base = store.effective_track(&locator).unwrap();
+        assert_eq!(base["hasArtwork"], true);
+        assert_eq!(base["artworkFile"], "online-base.jpg");
+
+        store
+            .save_online_covers(&ids, "online-cover.png", "image/png")
+            .unwrap();
+        let covered = store.effective_track(&locator).unwrap();
+        assert_eq!(covered["artworkFile"], "online-cover.png");
+        assert_eq!(covered["artworkMime"], "image/png");
+        store.clear_online_covers(&ids).unwrap();
+        let cleared = store.effective_track(&locator).unwrap();
+        assert_eq!(cleared["artworkFile"], "online-base.jpg");
+
+        let user_cover = store
+            .save_track_cover(&ids, "C:/picked.jpg", b"user-cover", "jpg")
+            .unwrap();
+        let user_file = user_cover[0]["artworkFile"].as_str().unwrap().to_string();
+        store.clear_online_covers(&ids).unwrap();
+        assert_eq!(
+            store.effective_track(&locator).unwrap()["artworkFile"],
+            user_file.as_str()
+        );
+
+        store
+            .write_online_lyrics(&locator, "[00:01.00]Online line\n")
+            .unwrap();
+        let lyrics = store.lyrics(&locator);
+        assert_eq!(lyrics["source"], "online");
+        assert_eq!(lyrics["synced"], true);
         let _ = fs::remove_dir_all(dir);
     }
 

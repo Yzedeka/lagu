@@ -85,13 +85,22 @@ shared/         types, IPC channel names, keybinds, media helpers
   picking, add, remove and rescan are wired to the renderer. Tauri rescans reuse
   unchanged tracks so cached artwork and online-enriched metadata stay intact
   until the online lookup pipelines are ported.
+- **Online lookups are ported:** `src-tauri/src/online.rs` uses `ureq` as
+  the HTTP transport and calls the shared Rust core for cover planning and
+  picking, iTunes/Deezer metadata discovery (including Deezer detail
+  enrichment), LRCLIB lyric scoring and defaults. It caches downloaded covers
+  and artist images in `~/Lagu/artwork`, applies online metadata as normal
+  `metadata.json` overrides, clears auto-fetched covers when a manual cover
+  lookup fails, caches LRCLIB lyrics in `~/Lagu/lyrics`, and runs background
+  artwork/metadata queues after scans when the corresponding settings are on.
+  Progress events, refresh events and explicit fetch/missing/cover/lyrics
+  commands are wired through the renderer adapter.
 - **Still stubbed or Electron-only:** filesystem watching, loose-file open
-  (OS open-with), trash, online cover/metadata/artist-image and lyrics lookup,
-  metadata discovery, embedded lyrics extraction, updater and packaging. The
-  Tauri adapter returns empty results for these so the renderer can still boot
-  and work with existing library metadata.
-- **Next slices:** online artwork/lyrics and metadata discovery, filesystem
-  watching, loose-file/trash handling, then updater and packaging.
+  (OS open-with), trash, embedded lyrics extraction, updater and packaging.
+  The Tauri adapter returns empty results for these so the renderer can still
+  boot and work with existing library metadata.
+- **Next slices:** filesystem watching and OS open-with/loose files, trash,
+  embedded lyrics extraction, then updater and packaging.
 
 ## Rust/WASM core
 

@@ -89,7 +89,9 @@ const tauriApi: LaguApi = {
     lyrics: (trackId) => invoke('track_lyrics', { trackId }),
     importLyrics: (trackId) => invoke<Lyrics | null>('lyrics_import', { trackId }),
     clearLyrics: (trackId) => invoke('track_clear_lyrics', { trackId }),
-    autoFetchLyrics: async () => undefined
+    autoFetchLyrics: async (trackId, force) => {
+      await invoke('track_auto_fetch_lyrics', { trackId, force: Boolean(force) })
+    }
   },
   settings: {
     get: () => invoke<AppSettings>('settings_get'),
@@ -103,10 +105,10 @@ const tauriApi: LaguApi = {
     }
   },
   artwork: {
-    fetch: async () => null,
-    fetchMissing: async () => 0,
+    fetch: (trackId) => invoke<Track | null>('artwork_fetch', { trackId }),
+    fetchMissing: () => invoke<number>('artwork_fetch_missing'),
     artistImage: async (name) => {
-      const path = await invoke<string | null>('artist_image_url', { name })
+      const path = await invoke<string | null>('artwork_artist_image', { name })
       return path ? convertFileSrc(path, 'asset') : null
     },
     clearCache: () => invoke('cache_clear_artwork')
@@ -153,14 +155,19 @@ const tauriApi: LaguApi = {
       emitLocal('refresh')
       return tracks
     },
-    fetchCover: async () => ({ ok: false, tracks: [] }),
+    fetchCover: (trackIds) =>
+      invoke<{ ok: boolean; tracks: Track[] }>('metadata_fetch_cover', { trackIds }),
     setLyricsOffset: async (trackIds, ms) => {
       const tracks = await invoke<Track[]>('metadata_set_lyrics_offset', { trackIds, ms })
       emitLocal('refresh')
       return tracks
     },
-    discover: async (): Promise<MetadataDiscoveryResult[]> => [],
-    discoverMissing: async () => 0
+    discover: (trackIds, overwrite) =>
+      invoke<MetadataDiscoveryResult[]>('metadata_discover', {
+        trackIds,
+        overwrite: Boolean(overwrite)
+      }),
+    discoverMissing: () => invoke<number>('metadata_discover_missing')
   },
   window: {
     zoom: (delta) => invoke('window_zoom', { delta }),
@@ -172,9 +179,18 @@ const tauriApi: LaguApi = {
     onProgress: (cb) => subscribe<ScanProgress>('library:progress', cb),
     onBatch: (cb) => subscribe<LibraryBatch>('library:batch', cb),
     onDone: (cb) => subscribe<LibraryDone>('library:done', cb),
-    onRefresh: (cb) => subscribeLocal<null>('refresh', cb),
-    onArtworkProgress: () => () => undefined,
-    onMetadataProgress: () => () => undefined,
+    onRefresh: (cb) => {
+      const offLocal = subscribeLocal<null>('refresh', cb)
+      const offBackend = subscribe<null>('library:refresh', cb)
+      return () => {
+        offLocal()
+        offBackend()
+      }
+    },
+    onArtworkProgress: (cb) =>
+      subscribe<{ done: number; total: number }>('artwork:progress', cb),
+    onMetadataProgress: (cb) =>
+      subscribe<{ done: number; total: number }>('metadata:discovery-progress', cb),
     onOpenFiles: () => () => undefined
   }
 }

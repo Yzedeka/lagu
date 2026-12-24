@@ -1,4 +1,5 @@
 mod library;
+mod online;
 mod store;
 
 use serde_json::{json, Value};
@@ -15,6 +16,7 @@ pub(crate) struct AppState {
     pub(crate) store: Mutex<Store>,
     pub(crate) scan_lock: Mutex<()>,
     pub(crate) scanning: AtomicBool,
+    pub(crate) online: Mutex<online::OnlineQueues>,
 }
 
 fn now_millis() -> u128 {
@@ -271,6 +273,77 @@ fn track_lyrics(state: State<'_, AppState>, track_id: String) -> Result<Value, S
 }
 
 #[tauri::command]
+async fn track_auto_fetch_lyrics(
+    app: tauri::AppHandle,
+    track_id: String,
+    force: bool,
+) -> Result<(), String> {
+    let handle = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        online::auto_fetch_lyrics(&handle, &track_id, force)
+    })
+    .await
+    .map_err(|err| err.to_string())?;
+    result
+}
+
+#[tauri::command]
+async fn artwork_fetch(app: tauri::AppHandle, track_id: String) -> Result<Option<Value>, String> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        Ok::<Option<Value>, String>(online::fetch_artwork(&handle, &track_id))
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+fn artwork_fetch_missing(app: tauri::AppHandle) -> usize {
+    online::artwork_fetch_missing(&app)
+}
+
+#[tauri::command]
+async fn artwork_artist_image(
+    app: tauri::AppHandle,
+    name: String,
+) -> Result<Option<String>, String> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || online::artist_image(&handle, &name))
+        .await
+        .map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+async fn metadata_fetch_cover(
+    app: tauri::AppHandle,
+    track_ids: Vec<String>,
+) -> Result<Value, String> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || online::fetch_cover_for(&handle, &track_ids))
+        .await
+        .map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+async fn metadata_discover(
+    app: tauri::AppHandle,
+    track_ids: Vec<String>,
+    overwrite: bool,
+) -> Result<Vec<Value>, String> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        online::discover_metadata(&handle, &track_ids, overwrite)
+    })
+    .await
+    .map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+fn metadata_discover_missing(app: tauri::AppHandle) -> usize {
+    online::metadata_discover_missing(&app)
+}
+
+#[tauri::command]
 fn track_clear_lyrics(state: State<'_, AppState>, track_id: String) -> Result<Value, String> {
     let store = state
         .store
@@ -319,15 +392,6 @@ fn cache_clear_artwork(state: State<'_, AppState>) -> Result<usize, String> {
         .lock()
         .map_err(|_| "Settings store lock failed".to_string())?;
     Ok(store.clear_artwork_cache())
-}
-
-#[tauri::command]
-fn artist_image_url(state: State<'_, AppState>, name: String) -> Result<Option<String>, String> {
-    let store = state
-        .store
-        .lock()
-        .map_err(|_| "Settings store lock failed".to_string())?;
-    Ok(store.artist_image_path(&name))
 }
 
 #[tauri::command]
@@ -568,6 +632,7 @@ pub fn run() {
                 store: Mutex::new(store),
                 scan_lock: Mutex::new(()),
                 scanning: AtomicBool::new(false),
+                online: Mutex::new(online::OnlineQueues::new()),
             });
             let should_scan = {
                 let state = app.state::<AppState>();
@@ -610,14 +675,20 @@ pub fn run() {
             window_reset_zoom,
             track_artwork_url,
             track_lyrics,
+            track_auto_fetch_lyrics,
             lyrics_import,
             track_clear_lyrics,
             cache_clear_lyrics,
             cache_clear_artwork,
-            artist_image_url,
+            artwork_fetch,
+            artwork_fetch_missing,
+            artwork_artist_image,
             metadata_update,
             metadata_clear,
             metadata_set_lyrics_offset,
+            metadata_fetch_cover,
+            metadata_discover,
+            metadata_discover_missing,
             app_data_folder,
             app_open_data_folder,
             window_toggle_fullscreen

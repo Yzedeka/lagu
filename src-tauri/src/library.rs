@@ -273,6 +273,7 @@ fn run_scan(app: AppHandle, folder_id: Option<String>, incremental: bool) {
             "errors": errors
         }),
     );
+    crate::online::enqueue_after_scan(&app);
 }
 
 fn emit_progress(

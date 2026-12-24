@@ -37,9 +37,11 @@ parsing plus embedded/folder artwork caching, library state from the shared
 `library.json` and `metadata.json` overrides, metadata edits, hidden tracks,
 track and playlist cover pickers, pins, playlists, artist bios, cached artwork
 and artist image serving through Tauri's asset protocol (including
-range-capable library media), local lyrics import and resolution (imported,
-sidecar and online cache), data folder opener, window zoom and fullscreen wired
-through Rust commands and the shared `lagu-core` helpers:
+range-capable library media), online artwork and artist-image lookup, online
+metadata discovery, online lyrics lookup through LRCLIB, local lyrics import
+and resolution (imported, sidecar and online cache), data folder opener, window
+zoom and fullscreen wired through Rust commands and the shared `lagu-core`
+helpers:
 
 ```bash
 npm run build:tauri  # build the renderer bundle for Tauri into out/tauri-renderer
@@ -47,12 +49,13 @@ npm run tauri dev    # run the Tauri shell on port 5174 (requires Tauri prerequi
 ```
 
 The Tauri window can add, remove and rescan library folders, scan tags and
-folder artwork into the shared library index, edit track metadata and lyrics
+folder artwork into the shared library index, look up covers, artist images,
+metadata and lyrics online when enabled, edit track metadata and lyrics
 offsets, hide and restore tracks, pick covers, import local lyrics, clear
 artwork/lyrics caches, show cached artwork, play library media through the
 asset protocol, and manage pins, playlists, artist bios, zoom and fullscreen;
-filesystem watching, loose-file open, trash, online lookups, updater and
-packaging are still Electron-only or stubbed.
+filesystem watching, loose-file open, trash, embedded lyrics extraction,
+updater and packaging are still Electron-only or stubbed.
 
 ## Rebuilding the Rust core (optional)
 

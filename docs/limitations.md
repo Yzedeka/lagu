@@ -23,12 +23,13 @@ unsupported instead of being silently dropped. They are not converted or played.
   picking, adding, removal and rescanning, tag and folder-art scanning into
   `library.json`, library state reading, metadata edits, hidden tracks, cover
   pickers, pins, playlists, artist bios, cached artwork and artist image
-  serving, local lyrics import and resolution, library playback through Tauri's
-  asset protocol, artwork/lyrics cache clearing, zoom, data folder opener and
-  window fullscreen are ported; filesystem watching, loose-file open, trash,
-  embedded lyrics extraction, online lookups, updater and packaging are still
-  stubbed or Electron-only. Tauri rescans reuse unchanged tracks while the
-  online lookup pipelines are still being ported.
+  serving, online artwork/artist-image lookup, online metadata discovery,
+  online lyrics lookup, local lyrics import and resolution, library playback
+  through Tauri's asset protocol, artwork/lyrics cache clearing, zoom, data
+  folder opener and window fullscreen are ported; filesystem watching,
+  loose-file open, trash, embedded lyrics extraction, updater and packaging are
+  still stubbed or Electron-only. Tauri rescans reuse unchanged tracks and its
+  online lookup queues run after scans when the corresponding settings are on.
 - Building the Tauri shell needs the platform toolchain (MSVC Build Tools and
   Windows SDK on Windows, plus WebView2 at runtime).
 

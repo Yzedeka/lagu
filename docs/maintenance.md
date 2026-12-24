@@ -131,21 +131,27 @@ implementations were left behind, and no new dependencies were added.
   picking, folder add/remove/rescan, library scanning and `library.json`
   writing, tag reading with `lofty` plus embedded/folder artwork caching,
   filename/cover helpers through the shared Rust core, scan progress/batch/done
-  events, playback of library media through the range-capable asset protocol,
-  data folder opener, zoom with startup restore and fullscreen; a standalone
-  `vite.tauri.config.ts` renderer build on port 5174. Verified the Tauri dev
-  window against the real library: startup incremental scan preserved the
-  existing tracks and artwork while adding a newly placed file, a temporary
-  folder scanned into `library.json` and was removed cleanly, artwork rendered
-  and playback advanced through the asset protocol after MSVC Build Tools 2022
-  were installed.
+  events, online artwork and artist-image lookup via iTunes/Deezer, online
+  metadata discovery with fill-only/default and overwrite rules, online lyrics
+  lookup via LRCLIB, background artwork/metadata queues with progress and
+  refresh events, playback of library media through the range-capable asset
+  protocol, data folder opener, zoom with startup restore and fullscreen; a
+  standalone `vite.tauri.config.ts` renderer build on port 5174. Verified the
+  Tauri dev window against the real library: startup incremental scan preserved
+  the existing tracks and artwork while discovering a newly placed untagged
+  file, automatic online metadata discovery and artwork lookup filled its tags
+  and cover, manual cover fetch, artist image lookup and online lyrics were
+  exercised, a temporary folder scanned into `library.json` and was removed
+  cleanly, artwork rendered and playback advanced through the asset protocol
+  after MSVC Build Tools 2022 were installed.
 - Verified with `npm run typecheck`, `npm test`, `npm run build`,
   `npm run build:tauri`, `cargo test --manifest-path rust/lagu-core/Cargo.toml`
   (29 Rust core tests), `cargo test --manifest-path src-tauri/Cargo.toml --lib`
-  (store, override, lyrics, cover-cache and scanner fallback tests), `rustfmt
-  --check` and a live `npm run tauri dev` session with startup scan, folder
-  add/remove and playback verified against the real library (MSVC Build Tools
-  2022 + Windows SDK installed; WebView2 present).
+  (store, override, lyrics, cover-cache, scanner fallback and online helper
+  tests), `rustfmt --check` and a live `npm run tauri dev` session with
+  startup scan, automatic online metadata/artwork, covers, artist image, online
+  lyrics, folder add/remove and playback verified against the real library
+  (MSVC Build Tools 2022 + Windows SDK installed; WebView2 present).
 
 ## Dependencies
 
