@@ -1,5 +1,6 @@
 use serde_json::{json, Map, Value};
-use std::collections::HashSet;
+use sha1::{Digest, Sha1};
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -31,6 +32,21 @@ impl Store {
 
     pub fn data_folder(&self) -> String {
         self.dir.to_string_lossy().into_owned()
+    }
+
+    /// Library folder paths from the shared state root.
+    pub fn library_folders(&self) -> Vec<String> {
+        self.load_root()
+            .get("folders")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|item| item.get("path").and_then(Value::as_str))
+                    .map(ToOwned::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     fn state_path(&self) -> PathBuf {
@@ -96,38 +112,7 @@ impl Store {
                     if hidden.contains(id) {
                         continue;
                     }
-                    let mut track = base_map.clone();
-                    if let Some(Value::Object(override_map)) = overrides.get(id) {
-                        for key in [
-                            "title",
-                            "artist",
-                            "album",
-                            "albumArtist",
-                            "year",
-                            "trackNo",
-                            "genre",
-                            "lyricsOffset",
-                        ] {
-                            if let Some(value) = override_map.get(key) {
-                                track.insert(key.to_string(), value.clone());
-                            }
-                        }
-                        if let Some(cover) = override_map
-                            .get("coverFile")
-                            .and_then(Value::as_str)
-                            .filter(|value| !value.is_empty())
-                        {
-                            track.insert(
-                                "artworkFile".to_string(),
-                                Value::String(cover.to_string()),
-                            );
-                            if let Some(mime) = override_map.get("coverMime") {
-                                track.insert("artworkMime".to_string(), mime.clone());
-                            }
-                            track.insert("hasArtwork".to_string(), Value::Bool(true));
-                        }
-                    }
-                    tracks.push(Value::Object(track));
+                    tracks.push(apply_track_override(base_map, overrides.get(id)));
                 }
             }
         }
@@ -142,11 +127,311 @@ impl Store {
         })
     }
 
-    pub fn pinned(&self) -> Value {
-        self.load_root()
-            .get("pinned")
-            .cloned()
-            .unwrap_or_else(|| json!([]))
+    fn write_overrides(&self, overrides: &Map<String, Value>) -> Result<(), String> {
+        let text = serde_json::to_string_pretty(&Value::Object(overrides.clone()))
+            .map_err(|err| err.to_string())?;
+        write_atomic(&self.overrides_path(), &text)
+    }
+
+    fn lyrics_dir(&self) -> PathBuf {
+        self.dir.join("lyrics")
+    }
+
+    fn lyrics_hash(&self, track_id: &str) -> String {
+        let digest = Sha1::digest(track_id.as_bytes());
+        digest.iter().map(|byte| format!("{byte:02x}")).collect()
+    }
+
+    fn imported_lyrics_path(&self, track_id: &str) -> PathBuf {
+        self.lyrics_dir()
+            .join(format!("{}.lrc", self.lyrics_hash(track_id)))
+    }
+
+    fn parse_lyrics_file(&self, content: &str, source: &str, imported: bool) -> Option<Value> {
+        let mut value: Value =
+            serde_json::from_str(&lagu_core::lyrics::parse_lrc_json(content)).ok()?;
+        let has_lines = value
+            .get("lines")
+            .and_then(Value::as_array)
+            .map(|lines| !lines.is_empty())
+            .unwrap_or(false);
+        let has_plain = value
+            .get("plain")
+            .and_then(Value::as_str)
+            .map(|plain| !plain.trim().is_empty())
+            .unwrap_or(false);
+        if !has_lines && !has_plain {
+            return None;
+        }
+        if let Some(obj) = value.as_object_mut() {
+            obj.insert("source".to_string(), Value::String(source.to_string()));
+            if imported {
+                obj.insert("imported".to_string(), Value::Bool(true));
+            }
+        }
+        Some(value)
+    }
+
+    /// Resolve local lyrics from the same caches Electron uses:
+    /// imported .lrc, sidecar .lrc next to the media file, then online cache.
+    pub fn lyrics(&self, track_id: &str) -> Value {
+        let empty = json!({ "synced": false, "source": "none", "lines": [] });
+        let imported_path = self.imported_lyrics_path(track_id);
+        if let Ok(content) = fs::read_to_string(&imported_path) {
+            if let Some(parsed) = self.parse_lyrics_file(&content, "lrc-file", true) {
+                return parsed;
+            }
+        }
+
+        let bases = self.base_tracks();
+        let Some(locator) = bases
+            .get(track_id)
+            .and_then(|track| track.get("locator"))
+            .and_then(Value::as_str)
+        else {
+            return empty;
+        };
+        let media_path = Path::new(locator);
+        if let (Some(parent), Some(stem)) = (
+            media_path.parent(),
+            media_path.file_stem().and_then(|value| value.to_str()),
+        ) {
+            for name in [format!("{stem}.lrc"), format!("{stem}.LRC")] {
+                let sidecar = parent.join(name);
+                if let Ok(content) = fs::read_to_string(&sidecar) {
+                    if let Some(parsed) = self.parse_lyrics_file(&content, "lrc-file", false) {
+                        return parsed;
+                    }
+                }
+            }
+        }
+
+        let online_path = self
+            .lyrics_dir()
+            .join(format!("online-{}.lrc", self.lyrics_hash(track_id)));
+        if let Ok(content) = fs::read_to_string(online_path) {
+            if let Some(parsed) = self.parse_lyrics_file(&content, "online", false) {
+                return parsed;
+            }
+        }
+        empty
+    }
+
+    pub fn clear_lyrics(&self, track_id: &str) -> Value {
+        let _ = fs::remove_file(self.imported_lyrics_path(track_id));
+        self.lyrics(track_id)
+    }
+
+    pub fn clear_lyrics_cache(&self) -> usize {
+        let mut removed = 0usize;
+        if let Ok(entries) = fs::read_dir(self.lyrics_dir()) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_file() && fs::remove_file(&path).is_ok() {
+                    removed += 1;
+                }
+            }
+        }
+        removed
+    }
+
+    fn base_tracks(&self) -> HashMap<String, Value> {
+        let mut out = HashMap::new();
+        if let Some(index) = read_json_safe(&self.index_path()) {
+            if let Some(items) = index.get("tracks").and_then(Value::as_array) {
+                for item in items {
+                    let Some(id) = item.get("id").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    out.insert(id.to_string(), item.clone());
+                }
+            }
+        }
+        out
+    }
+
+    fn effective_tracks(
+        &self,
+        track_ids: &[String],
+        bases: &HashMap<String, Value>,
+        overrides: &Map<String, Value>,
+    ) -> Value {
+        let mut tracks = Vec::new();
+        for id in track_ids {
+            if let Some(base) = bases.get(id).and_then(Value::as_object) {
+                tracks.push(apply_track_override(base, overrides.get(id)));
+            }
+        }
+        Value::Array(tracks)
+    }
+
+    /// Apply metadata edits to metadata.json overrides, matching Electron's
+    /// fill/clear rules and returning the effective tracks for the ids.
+    pub fn update_metadata(&self, track_ids: &[String], patch: &Value) -> Result<Value, String> {
+        let patch_map = patch
+            .as_object()
+            .ok_or_else(|| "Metadata patch must be a JSON object".to_string())?;
+        let bases = self.base_tracks();
+        let mut overrides = self.overrides_map();
+        let mut changed = false;
+
+        for id in track_ids {
+            let Some(base) = bases.get(id).and_then(Value::as_object) else {
+                continue;
+            };
+            let previous = overrides.get(id).cloned();
+            let previous_map = previous.as_ref().and_then(Value::as_object);
+            let mut current = previous_map.cloned().unwrap_or_default();
+
+            set_text_field(&mut current, patch_map, "title");
+            set_text_field(&mut current, patch_map, "artist");
+            set_text_field(&mut current, patch_map, "album");
+            set_text_field(&mut current, patch_map, "albumArtist");
+
+            if patch_map.contains_key("artist") && !patch_map.contains_key("albumArtist") {
+                let prev_artist = previous_map
+                    .and_then(|map| map.get("artist"))
+                    .and_then(Value::as_str)
+                    .map(ToOwned::to_owned)
+                    .unwrap_or_else(|| {
+                        base.get("artist")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string()
+                    });
+                let prev_album_artist = previous_map
+                    .and_then(|map| map.get("albumArtist"))
+                    .and_then(Value::as_str)
+                    .map(ToOwned::to_owned)
+                    .unwrap_or_else(|| {
+                        base.get("albumArtist")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string()
+                    });
+                if prev_album_artist.is_empty() || prev_album_artist == prev_artist {
+                    if let Some(value) = patch_map.get("artist").and_then(Value::as_str) {
+                        let trimmed = value.trim();
+                        if trimmed.is_empty() {
+                            current.remove("albumArtist");
+                        } else {
+                            current.insert(
+                                "albumArtist".to_string(),
+                                Value::String(trimmed.to_string()),
+                            );
+                        }
+                    }
+                }
+            }
+
+            for key in ["year", "trackNo"] {
+                if let Some(value) = patch_map.get(key) {
+                    if value.is_null() {
+                        current.remove(key);
+                    } else if value.is_number() {
+                        current.insert(key.to_string(), value.clone());
+                    }
+                }
+            }
+            if let Some(value) = patch_map.get("genre") {
+                if let Some(items) = value.as_array() {
+                    if items.is_empty() {
+                        current.remove("genre");
+                    } else {
+                        current.insert("genre".to_string(), value.clone());
+                    }
+                }
+            }
+
+            if current.is_empty() {
+                overrides.remove(id);
+            } else {
+                overrides.insert(id.clone(), Value::Object(current));
+            }
+            changed = true;
+        }
+
+        if changed {
+            self.write_overrides(&overrides)?;
+        }
+        Ok(self.effective_tracks(track_ids, &bases, &overrides))
+    }
+
+    pub fn clear_metadata(&self, track_ids: &[String]) -> Result<Value, String> {
+        let bases = self.base_tracks();
+        let mut overrides = self.overrides_map();
+        let mut changed = false;
+        for id in track_ids {
+            if bases.contains_key(id) && overrides.remove(id).is_some() {
+                changed = true;
+            }
+        }
+        if changed {
+            self.write_overrides(&overrides)?;
+        }
+        Ok(self.effective_tracks(track_ids, &bases, &overrides))
+    }
+
+    pub fn set_lyrics_offset(
+        &self,
+        track_ids: &[String],
+        ms: Option<i64>,
+    ) -> Result<Value, String> {
+        let bases = self.base_tracks();
+        let mut overrides = self.overrides_map();
+        let mut changed = false;
+        for id in track_ids {
+            if !bases.contains_key(id) {
+                continue;
+            }
+            let mut current = overrides
+                .get(id)
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            match ms {
+                Some(value) => {
+                    current.insert("lyricsOffset".to_string(), json!(value));
+                }
+                None => {
+                    current.remove("lyricsOffset");
+                }
+            }
+            if current.is_empty() {
+                overrides.remove(id);
+            } else {
+                overrides.insert(id.clone(), Value::Object(current));
+            }
+            changed = true;
+        }
+        if changed {
+            self.write_overrides(&overrides)?;
+        }
+        Ok(self.effective_tracks(track_ids, &bases, &overrides))
+    }
+
+    /// Absolute path of a track's cached artwork file, if it exists.
+    pub fn track_artwork_path(&self, track_id: &str) -> Option<String> {
+        let overrides = self.overrides_map();
+        let override_cover = overrides
+            .get(track_id)
+            .and_then(|value| value.get("coverFile"))
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty());
+        if let Some(file) = override_cover {
+            let path = self.dir.join("artwork").join(file);
+            if path.is_file() {
+                return Some(path.to_string_lossy().into_owned());
+            }
+        }
+        let bases = self.base_tracks();
+        let file = bases
+            .get(track_id)
+            .and_then(|value| value.get("artworkFile"))
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty())?;
+        let path = self.dir.join("artwork").join(file);
+        path.is_file().then(|| path.to_string_lossy().into_owned())
     }
 
     pub fn set_pinned(&self, pinned: &Value) -> Result<Value, String> {
@@ -384,6 +669,49 @@ impl Store {
     }
 }
 
+fn set_text_field(current: &mut Map<String, Value>, patch: &Map<String, Value>, key: &str) {
+    if let Some(value) = patch.get(key).and_then(Value::as_str) {
+        let trimmed = value.trim();
+        if trimmed.is_empty() {
+            current.remove(key);
+        } else {
+            current.insert(key.to_string(), Value::String(trimmed.to_string()));
+        }
+    }
+}
+
+fn apply_track_override(base: &Map<String, Value>, override_value: Option<&Value>) -> Value {
+    let mut track = base.clone();
+    if let Some(Value::Object(override_map)) = override_value {
+        for key in [
+            "title",
+            "artist",
+            "album",
+            "albumArtist",
+            "year",
+            "trackNo",
+            "genre",
+            "lyricsOffset",
+        ] {
+            if let Some(value) = override_map.get(key) {
+                track.insert(key.to_string(), value.clone());
+            }
+        }
+        if let Some(cover) = override_map
+            .get("coverFile")
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty())
+        {
+            track.insert("artworkFile".to_string(), Value::String(cover.to_string()));
+            if let Some(mime) = override_map.get("coverMime") {
+                track.insert("artworkMime".to_string(), mime.clone());
+            }
+            track.insert("hasArtwork".to_string(), Value::Bool(true));
+        }
+    }
+    Value::Object(track)
+}
+
 fn same_kind(a: &Value, b: &Value) -> bool {
     std::mem::discriminant(a) == std::mem::discriminant(b)
 }
@@ -427,4 +755,97 @@ fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
         let _ = fs::rename(path, &bak);
     }
     fs::rename(&tmp, path).map_err(|err| format!("Could not replace {}: {err}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static NEXT_TEST_DIR: AtomicUsize = AtomicUsize::new(0);
+
+    fn temp_store() -> (Store, PathBuf) {
+        let id = NEXT_TEST_DIR.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("lagu-store-test-{}-{id}", now_millis()));
+        fs::create_dir_all(dir.join("artwork")).unwrap();
+        fs::create_dir_all(dir.join("lyrics")).unwrap();
+        (Store { dir: dir.clone() }, dir)
+    }
+
+    fn write_index(store: &Store, locator: &str) {
+        let index = json!({
+            "tracks": [
+                { "id": locator, "locator": locator, "title": "Base", "artist": "Artist", "album": "Album", "albumArtist": "Artist" },
+                { "id": "hidden-track", "locator": "C:/hidden.mp3", "title": "Hidden", "artist": "B", "album": "X" }
+            ]
+        });
+        fs::write(store.index_path(), serde_json::to_string(&index).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn library_state_merges_overrides_and_filters_hidden() {
+        let (store, dir) = temp_store();
+        write_index(&store, "C:/track.mp3");
+        fs::write(
+            store.overrides_path(),
+            serde_json::to_string(&json!({
+                "C:/track.mp3": { "title": "Edited", "year": 2001, "coverFile": "cover.jpg", "coverMime": "image/jpeg" }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            store.state_path(),
+            serde_json::to_string(&json!({ "hidden": ["hidden-track"] })).unwrap(),
+        )
+        .unwrap();
+
+        let state = store.library_state();
+        let tracks = state["tracks"].as_array().unwrap();
+        assert_eq!(tracks.len(), 1);
+        assert_eq!(tracks[0]["title"], "Edited");
+        assert_eq!(tracks[0]["year"], 2001);
+        assert_eq!(tracks[0]["hasArtwork"], true);
+        assert_eq!(state["hiddenCount"], 1);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn metadata_and_lyrics_round_trip() {
+        let (store, dir) = temp_store();
+        let locator = dir.join("song.mp3").to_string_lossy().into_owned();
+        write_index(&store, &locator);
+        let ids = vec![locator.clone()];
+
+        let updated = store
+            .update_metadata(
+                &ids,
+                &json!({ "title": " New ", "year": 1999, "trackNo": null, "genre": ["Rock"] }),
+            )
+            .unwrap();
+        assert_eq!(updated[0]["title"], "New");
+        assert_eq!(updated[0]["year"], 1999);
+        assert_eq!(updated[0]["genre"][0], "Rock");
+
+        let artist = store
+            .update_metadata(&ids, &json!({ "artist": "Renamed" }))
+            .unwrap();
+        assert_eq!(artist[0]["artist"], "Renamed");
+        assert_eq!(artist[0]["albumArtist"], "Renamed");
+
+        let cleared = store.clear_metadata(&ids).unwrap();
+        assert_eq!(cleared[0]["title"], "Base");
+        let offset = store.set_lyrics_offset(&ids, Some(250)).unwrap();
+        assert_eq!(offset[0]["lyricsOffset"], 250);
+
+        let imported = store.imported_lyrics_path(&locator);
+        fs::write(&imported, "[00:01.00]Hello\n").unwrap();
+        let lyrics = store.lyrics(&locator);
+        assert_eq!(lyrics["synced"], true);
+        assert_eq!(lyrics["source"], "lrc-file");
+        assert_eq!(lyrics["imported"], true);
+        let cleared_lyrics = store.clear_lyrics(&locator);
+        assert_eq!(cleared_lyrics["source"], "none");
+        let _ = fs::remove_dir_all(dir);
+    }
 }

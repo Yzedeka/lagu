@@ -84,9 +84,9 @@ mod tests {
     #[test]
     fn defaults_match_current_ui_settings() {
         let value = default_settings_json();
-        assert!(value.contains("\"visualizerStyle\":\"mirror\""));
-        assert!(value.contains("\"progressThickness\":\"normal\""));
-        assert!(value.contains("\"vinylAlbums\":true"));
-        assert!(value.contains("\"keybindings\":{"));
+        assert!(value.contains("\"visualizerStyle\": \"mirror\""));
+        assert!(value.contains("\"progressThickness\": \"normal\""));
+        assert!(value.contains("\"vinylAlbums\": true"));
+        assert!(value.contains("\"keybindings\": {"));
     }
 }

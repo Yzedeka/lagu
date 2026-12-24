@@ -66,19 +66,22 @@ shared/         types, IPC channel names, keybinds, media helpers
   `rust/lagu-core/src/settings.rs`; Tauri commands and store in `src-tauri/` for
   settings get/set/reset, queue get/save, library state reading (effective
   tracks from `library.json` + `metadata.json` overrides, hidden filtering,
-  folders, pins, artwork base), pins set, playlists get/set, artist bios
-  get/set/all, data folder and window fullscreen. The Tauri store writes the
-  same `~/Lagu/settings.json` root as Electron, preserving unported keys and
-  using atomic writes plus `.bak` fallback.
-- **Still stubbed or Electron-only:** library scanning and watch, metadata tags
-  and artwork serving, metadata edits/covers, playback and `lagu://` protocol
-  streaming, lyrics, metadata discovery, artwork lookup, playlist cover files,
-  artist profile images, updater and packaging. The Tauri adapter returns empty
-  results for these so the renderer can still boot and show the existing
-  library metadata.
-- **Next slices:** metadata edit persistence, `lagu://` protocol + playback,
-  artwork serving, then library scanning/metadata tags, network lookups,
-  updater and packaging.
+  folders, pins, artwork base), metadata update/clear and lyrics-offset writes,
+  pins set, playlists get/set, artist bios get/set/all, cached artwork paths
+  served through Tauri's asset protocol, library media playback through the
+  same range-capable asset protocol, local lyrics resolution (imported,
+  sidecar, online cache) and lyrics cache clear, data folder and window
+  fullscreen. The Tauri store writes the same `~/Lagu/settings.json` root as
+  Electron, preserving unported keys and using atomic writes plus `.bak`
+  fallback.
+- **Still stubbed or Electron-only:** library scanning and watch, metadata tag
+  reading and embedded lyrics/artwork extraction, cover file picking/download,
+  metadata discovery, online artwork and lyrics lookup, playlist cover files,
+  artist profile images, folder picker/dialogs, updater and packaging. The
+  Tauri adapter returns empty results for these so the renderer can still boot
+  and work with existing library metadata.
+- **Next slices:** library scanning and tag parsing, online lookups, dialogs
+  and window zoom, updater and packaging.
 
 ## Rust/WASM core
 

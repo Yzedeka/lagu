@@ -321,7 +321,11 @@ fn strip_qualifiers(raw: &str) -> String {
             }
         }
         match cut {
-            Some(len) if len > 0 => text = text[..len].trim().to_string(),
+            Some(len) if len > 0 => {
+                let trimmed = text[..len].trim_end();
+                let trimmed = trimmed.strip_suffix(" -").unwrap_or(trimmed).trim_end();
+                text = trimmed.to_string();
+            }
             _ => break,
         }
     }
@@ -385,8 +389,8 @@ fn album_penalty(album: &str) -> i32 {
             | "greatest" | "hits" | "best" | "essential" | "essentials" | "anthology"
             | "collection" | "compilation" | "singles" | "live" | "single" | "ep"
             | "soundtrack" | "unplugged" | "anthems" | "anthem" | "classics" | "ultimate"
-            | "definitive" | "playlist" | "decades" | "favorites" | "favourites"
-            | "mixtape" | "sampler" | "sides" => 2,
+            | "definitive" | "playlist" | "decades" | "favorites" | "favourites" | "mixtape"
+            | "sampler" | "sides" => 2,
             "super" | "reissue" | "digitally" | "gold" | "platinum" => 1,
             _ => 0,
         };
@@ -678,11 +682,7 @@ fn make_candidate(
 ) -> Candidate {
     let title = clean_text(title);
     let base = strip_qualifiers(&title);
-    let base_title = if base.is_empty() {
-        title.clone()
-    } else {
-        base
-    };
+    let base_title = if base.is_empty() { title.clone() } else { base };
     Candidate {
         provider,
         id,
@@ -749,25 +749,17 @@ fn extract_itunes(raw: &str) -> Vec<Candidate> {
             .or_else(|| item.i64_of("collectionId").map(|value| value.to_string()))
             .unwrap_or_default();
         let year = item.str_of("releaseDate").and_then(parse_year_text);
-        let genre = item.str_of("primaryGenreName").map(|value| value.to_string());
+        let genre = item
+            .str_of("primaryGenreName")
+            .map(|value| value.to_string());
         let track_no = item.i64_of("trackNumber");
         let disc_no = item.i64_of("discNumber");
         let duration = item.f64_of("trackTimeMillis").map(|ms| ms / 1000.0);
         // iTunes exposes no popularity figure; relevance order is a mild proxy.
         let popularity = 0.45 / (1.0 + index as f64 * 0.18);
         out.push(make_candidate(
-            "itunes",
-            id,
-            &title,
-            &artist,
-            album,
-            year,
-            genre,
-            track_no,
-            disc_no,
-            duration,
-            popularity,
-            index,
+            "itunes", id, &title, &artist, album, year, genre, track_no, disc_no, duration,
+            popularity, index,
         ));
     }
     out
@@ -814,18 +806,8 @@ fn extract_deezer(raw: &str) -> Vec<Candidate> {
             0.35 / (1.0 + index as f64 * 0.18)
         };
         out.push(make_candidate(
-            "deezer",
-            id,
-            &title,
-            &artist,
-            album,
-            year,
-            None,
-            track_no,
-            disc_no,
-            duration,
-            popularity,
-            index,
+            "deezer", id, &title, &artist, album, year, None, track_no, disc_no, duration,
+            popularity, index,
         ));
     }
     out
@@ -889,11 +871,7 @@ fn apply_deezer_detail(candidates: &mut Vec<Candidate>, raw: &str) {
         }
         if !title.is_empty() {
             let base = strip_qualifiers(&title);
-            existing.base_title = if base.is_empty() {
-                title.clone()
-            } else {
-                base
-            };
+            existing.base_title = if base.is_empty() { title.clone() } else { base };
             existing.title = title;
         }
         if genre.is_some() {
@@ -930,12 +908,10 @@ fn apply_deezer_detail(candidates: &mut Vec<Candidate>, raw: &str) {
 // ---------------------------------------------------------------------------
 
 fn drop_featuring(mut values: Vec<String>) -> Vec<String> {
-    if let Some(pos) = values.iter().position(|token| {
-        matches!(
-            token.as_str(),
-            "feat" | "ft" | "featuring" | "with"
-        )
-    }) {
+    if let Some(pos) = values
+        .iter()
+        .position(|token| matches!(token.as_str(), "feat" | "ft" | "featuring" | "with"))
+    {
         if pos > 0 {
             values.truncate(pos);
         }
@@ -1050,7 +1026,10 @@ fn duration_quality(
 
 /// Music videos often include an intro or outro, so duration is a soft signal
 /// instead of a hard gate.
-fn video_duration_quality(track_duration: Option<f64>, candidate_duration: Option<f64>) -> Option<f64> {
+fn video_duration_quality(
+    track_duration: Option<f64>,
+    candidate_duration: Option<f64>,
+) -> Option<f64> {
     let (Some(track), Some(candidate)) = (track_duration, candidate_duration) else {
         return None;
     };
@@ -1330,12 +1309,8 @@ fn summarize_cluster(cluster: &[usize], candidates: &[Candidate], track: &TrackI
         }
     }
 
-    let has_itunes = cluster
-        .iter()
-        .any(|&i| candidates[i].provider == "itunes");
-    let has_deezer = cluster
-        .iter()
-        .any(|&i| candidates[i].provider == "deezer");
+    let has_itunes = cluster.iter().any(|&i| candidates[i].provider == "itunes");
+    let has_deezer = cluster.iter().any(|&i| candidates[i].provider == "deezer");
     let provider = if has_itunes && has_deezer {
         "merged"
     } else if has_deezer {
@@ -1359,9 +1334,7 @@ fn summarize_cluster(cluster: &[usize], candidates: &[Candidate], track: &TrackI
         .or_else(|| {
             cluster
                 .iter()
-                .filter(|&&i| {
-                    candidates[i].provider == "deezer" && !candidates[i].id.is_empty()
-                })
+                .filter(|&&i| candidates[i].provider == "deezer" && !candidates[i].id.is_empty())
                 .max_by(|&&a, &&b| {
                     candidates[a]
                         .popularity
@@ -1387,8 +1360,13 @@ fn summarize_cluster(cluster: &[usize], candidates: &[Candidate], track: &TrackI
         .map(|&i| candidates[i].popularity)
         .fold(0.0_f64, f64::max);
 
-    let album_penalty_value = group_penalty
-        .unwrap_or_else(|| if album.is_empty() { 0 } else { album_penalty(&album) });
+    let album_penalty_value = group_penalty.unwrap_or_else(|| {
+        if album.is_empty() {
+            0
+        } else {
+            album_penalty(&album)
+        }
+    });
 
     Matched {
         base_title,
@@ -1839,10 +1817,7 @@ pub fn evaluate_json(input: &str) -> String {
     let filled = patch.filled_fields();
     let detail = detail_request(&track, &matched, &patch, has_detail);
     let detail_json = match detail {
-        Some(id) => format!(
-            "{{\"provider\":\"deezer\",\"id\":{}}}",
-            json_string(&id)
-        ),
+        Some(id) => format!("{{\"provider\":\"deezer\",\"id\":{}}}", json_string(&id)),
         None => "null".to_string(),
     };
 

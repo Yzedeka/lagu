@@ -123,6 +123,80 @@ fn artist_bios_all(state: State<'_, AppState>) -> Result<Value, String> {
 }
 
 #[tauri::command]
+fn track_lyrics(state: State<'_, AppState>, track_id: String) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    Ok(store.lyrics(&track_id))
+}
+
+#[tauri::command]
+fn track_clear_lyrics(state: State<'_, AppState>, track_id: String) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    Ok(store.clear_lyrics(&track_id))
+}
+
+#[tauri::command]
+fn cache_clear_lyrics(state: State<'_, AppState>) -> Result<usize, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    Ok(store.clear_lyrics_cache())
+}
+
+#[tauri::command]
+fn track_artwork_url(
+    state: State<'_, AppState>,
+    track_id: String,
+) -> Result<Option<String>, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    Ok(store.track_artwork_path(&track_id))
+}
+
+#[tauri::command]
+fn metadata_update(
+    state: State<'_, AppState>,
+    track_ids: Vec<String>,
+    patch: Value,
+) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    store.update_metadata(&track_ids, &patch)
+}
+
+#[tauri::command]
+fn metadata_clear(state: State<'_, AppState>, track_ids: Vec<String>) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    store.clear_metadata(&track_ids)
+}
+
+#[tauri::command]
+fn metadata_set_lyrics_offset(
+    state: State<'_, AppState>,
+    track_ids: Vec<String>,
+    ms: Option<i64>,
+) -> Result<Value, String> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| "Settings store lock failed".to_string())?;
+    store.set_lyrics_offset(&track_ids, ms)
+}
+
+#[tauri::command]
 fn app_data_folder(state: State<'_, AppState>) -> Result<String, String> {
     let store = state
         .store
@@ -154,6 +228,10 @@ pub fn run() {
         .setup(|app| {
             let store =
                 Store::new().map_err(|err| std::io::Error::new(std::io::ErrorKind::Other, err))?;
+            // The asset protocol also streams library media (with range seeking).
+            for folder in store.library_folders() {
+                let _ = app.asset_protocol_scope().allow_directory(folder, true);
+            }
             app.manage(AppState {
                 store: Mutex::new(store),
             });
@@ -172,6 +250,13 @@ pub fn run() {
             artist_bio_get,
             artist_bio_set,
             artist_bios_all,
+            track_artwork_url,
+            track_lyrics,
+            track_clear_lyrics,
+            cache_clear_lyrics,
+            metadata_update,
+            metadata_clear,
+            metadata_set_lyrics_offset,
             app_data_folder,
             app_open_data_folder,
             window_toggle_fullscreen

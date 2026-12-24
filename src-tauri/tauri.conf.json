@@ -5,7 +5,7 @@
   "identifier": "com.lagu.musicplayer",
   "build": {
     "beforeDevCommand": "npm run dev:tauri",
-    "devUrl": "http://localhost:5173",
+    "devUrl": "http://localhost:5174",
     "beforeBuildCommand": "npm run build:tauri",
     "frontendDist": "../out/tauri-renderer"
   },
@@ -23,7 +23,11 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$HOME/Lagu/artwork/**"]
+      }
     }
   },
   "bundle": {

@@ -1,12 +1,11 @@
 import type { LaguApi } from '@shared/ipc'
 import type {
   AppSettings,
-  Lyrics,
   MetadataDiscoveryResult,
   QueueState,
   UpdateStatus
 } from '@shared/types'
-import { invoke } from '@tauri-apps/api/core'
+import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
 /** Subscribe to a Tauri event with the same synchronous unsubscribe shape as preload. */
@@ -28,7 +27,6 @@ function subscribe<T>(event: string, cb: (payload: T) => void): () => void {
   }
 }
 
-const emptyLyrics = (): Lyrics => ({ synced: false, source: 'none', lines: [] })
 
 /**
  * Incremental Tauri adapter. Settings, queue persistence, data folder and
@@ -46,13 +44,16 @@ const tauriApi: LaguApi = {
     trash: async () => 0,
     restoreHidden: async () => undefined,
     openFile: async () => [],
-    clearLyricsCache: async () => 0
+    clearLyricsCache: () => invoke('cache_clear_lyrics')
   },
   track: {
-    artworkUrl: async () => null,
-    lyrics: async () => emptyLyrics(),
+    artworkUrl: async (trackId) => {
+      const path = await invoke<string | null>('track_artwork_url', { trackId })
+      return path ? convertFileSrc(path, 'asset') : null
+    },
+    lyrics: (trackId) => invoke('track_lyrics', { trackId }),
     importLyrics: async () => null,
-    clearLyrics: async () => emptyLyrics(),
+    clearLyrics: (trackId) => invoke('track_clear_lyrics', { trackId }),
     autoFetchLyrics: async () => undefined
   },
   settings: {
@@ -96,11 +97,12 @@ const tauriApi: LaguApi = {
     onStatus: () => () => undefined
   },
   metadata: {
-    update: async () => [],
+    update: (trackIds, patch) => invoke('metadata_update', { trackIds, patch }),
     setCover: async () => null,
-    clear: async () => [],
+    clear: (trackIds) => invoke('metadata_clear', { trackIds }),
     fetchCover: async () => ({ ok: false, tracks: [] }),
-    setLyricsOffset: async () => [],
+    setLyricsOffset: (trackIds, ms) =>
+      invoke('metadata_set_lyrics_offset', { trackIds, ms }),
     discover: async (): Promise<MetadataDiscoveryResult[]> => [],
     discoverMissing: async () => 0
   },

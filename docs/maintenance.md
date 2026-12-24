@@ -122,14 +122,21 @@ implementations were left behind, and no new dependencies were added.
 - Ported slices so far: shared default settings in
   `rust/lagu-core/src/settings.rs`; Tauri commands and store in
   `src-tauri/src/` for settings get/set/reset, queue load/save, read-only
-  library state from the existing `library.json`/`metadata.json`, pins,
-  playlists, artist bios, data folder and fullscreen; a standalone
-  `vite.tauri.config.ts` renderer build.
-- Verified with `npm run typecheck`, `npm test`, `npm run build` and
-  `npm run build:tauri`, plus Tauri CLI config/environment inspection, Cargo
-  dependency fetch, `cargo metadata` and `rustfmt --check`. A full Tauri Rust
-  compile needs MSVC Build Tools/SDK linker files, which are not installed in
-  this environment (WebView2 is present).
+  library state from the existing `library.json`/`metadata.json`, metadata
+  edits/clears and lyrics offsets, pins, playlists, artist bios, cached artwork
+  serving via the asset protocol, local lyrics resolution (imported, sidecar,
+  online cache) and lyrics cache clearing, playback of library media through
+  the range-capable asset protocol, data folder and fullscreen; a standalone
+  `vite.tauri.config.ts` renderer build on port 5174. Verified the Tauri dev
+  window against the real library: 9 tracks loaded, artwork rendered and
+  playback advanced through the asset protocol after MSVC Build Tools 2022
+  were installed.
+- Verified with `npm run typecheck`, `npm test`, `npm run build`,
+  `npm run build:tauri`, `cargo test --manifest-path rust/lagu-core/Cargo.toml`
+  (29 Rust core tests), `cargo test --manifest-path src-tauri/Cargo.toml --lib`
+  (store/override/lyrics tests), `rustfmt --check` and a live
+  `npm run tauri dev` session with playback verified against the real library
+  (MSVC Build Tools 2022 + Windows SDK installed; WebView2 present).
 
 ## Dependencies
 

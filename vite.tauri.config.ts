@@ -27,7 +27,7 @@ export default defineConfig({
       '@renderer': resolve('src/renderer/src')
     }
   },
-  server: { port: 5173, strictPort: true },
+  server: { port: 5174, strictPort: true },
   build: {
     outDir: resolve('out/tauri-renderer'),
     emptyOutDir: true

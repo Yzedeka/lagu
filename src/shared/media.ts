@@ -8,8 +8,16 @@ export function mediaUrlFor(absolutePath: string): string {
   return `${MEDIA_SCHEME}://local/${encodeURIComponent(absolutePath)}`
 }
 
+interface TauriInternals {
+  convertFileSrc?: (filePath: string, protocol?: string) => string
+}
+
 /** Resolve the URL an <audio> element should load for a track. */
 export function playableUrl(track: Track): string {
+  const tauri = (globalThis as { __TAURI_INTERNALS__?: TauriInternals }).__TAURI_INTERNALS__
+  if (typeof tauri?.convertFileSrc === 'function') {
+    return tauri.convertFileSrc(track.locator, 'asset')
+  }
   return mediaUrlFor(track.locator)
 }
 
