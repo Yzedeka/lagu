@@ -154,6 +154,29 @@ Rust/WASM core in `rust/lagu-core/Cargo.toml` remains zero-dependency.
   staged `release/latest.json`, and the installer, signature and manifest were
   published under the website repository's `public/downloads/` together with a
   working Windows download page.
+- Automated update pipeline verified end to end (2026-12-24): pushing app commit
+  `1d6c2d5` to `main` triggered the `Release` workflow, which committed the
+  `v1.0.1` version bump (`868ca42 [skip ci]`), built and signed the NSIS
+  installer on `windows-latest`, published `Lagu Music Player_1.0.1_x64-setup.exe`,
+  its `.sig` and `latest.json` to `JetArndt/lagusite` (`24b35b6`), and updated
+  the site's download constants. The raw manifest URL served version `1.0.1`
+  immediately after the run.
+- Live client auto-update verified with a release build reporting version
+  `1.0.0` and the new raw endpoint: it fetched the published `1.0.1` manifest,
+  downloaded the real installer, showed `Update ready` with the 20-second
+  automatic restart countdown, then installed and restarted by itself. The
+  installed `%LOCALAPPDATA%\Lagu Music Player\lagu.exe` reported version
+  `1.0.1`; the restarted app reported updater status `none`.
+- Periodic updater check verified in dev with a local signed manifest and
+  `LAGU_UPDATE_INTERVAL_SECS=3`: while the feed matched the running version it
+  rechecked every three seconds with no blocking screen, and switching the feed
+  to `9.9.9` produced `ready`, the countdown and an automatic install attempt
+  (the intentionally invalid test binary surfaced `invalid updater binary
+  format` on the update screen).
+- Legacy 1.0.0 installers created before commit `1d6c2d5` only know the
+  `lagu.yzedeka.com` endpoint, which currently does not resolve, so those
+  clients need one manual install of 1.0.1. Every build from 1.0.1 onward uses
+  the live raw GitHub manifest first and auto-installs new releases.
 
 ## Memory test (Windows installed release)
 
