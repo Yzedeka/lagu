@@ -132,18 +132,20 @@ Rust/WASM core in `rust/lagu-core/Cargo.toml` remains zero-dependency.
   published under the website repository's `public/downloads/` together with a
   working Windows download page.
 
-## Memory test (Windows release build)
+## Memory test (Windows installed release)
 
-Measured the release `lagu.exe` process tree (`lagu.exe` plus its WebView2
-browser/renderer/GPU/utility child processes) after loading the 10-track test
-library:
+Measured the installed release app (`%LOCALAPPDATA%\Lagu Music Player\lagu.exe`)
+launched normally by the user, without remote debugging, dev tooling or
+additional WebView2 flags. The process tree is `lagu.exe` plus 7 WebView2
+browser/renderer/GPU/utility child processes.
 
-| State | Processes | Total working set | Total private bytes | `lagu.exe` alone (working set / private) |
-| --- | ---: | ---: | ---: | ---: |
-| Idle, after settling | 8 | 610.3 MB | 363.2 MB | 33.8 MB / 8.9 MB |
-| Playing a track | 8 | 621.4 MB | 380.8 MB | 33.8 MB / 8.9 MB |
+| Metric | Total | `lagu.exe` backend | WebView2 children |
+| --- | ---: | ---: | ---: |
+| Task Manager Memory (private working set) | 273.2 MB | 5.0 MB | 268.2 MB |
+| Private bytes (commit) | 453.1 MB | 7.9 MB | 445.2 MB |
+| Working set, shared pages summed per process | 705.5 MB | 35.9 MB | 669.6 MB |
 
-Working set totals sum shared WebView2 pages across processes, so private bytes
-is the more useful figure. Playback added about 17.6 MB of private memory over
-idle, and the Rust backend process stayed at about 34 MB working set / 9 MB
-private.
+Task Manager's Memory column is the private working set, so the user-facing
+figure is about **273 MB** in normal use. The 705.5 MB working set total counts
+shared WebView2 pages once per process and is not representative of actual RAM
+use. The Rust backend process itself stays around 5 to 8 MB.
