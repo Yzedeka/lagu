@@ -54,6 +54,7 @@ tool for people who keep their music on disk.
 | [Architecture](architecture.md) | How the app and Rust/WASM core fit together |
 | [Maintenance Notes](maintenance.md) | Rust migrations, cleanup and verification notes |
 | [Building & Packaging](building-and-packaging.md) | Tauri builds, installers and updates |
+| [Platform Support Plan](platform-support-plan.md) | macOS, Linux deb and AUR plan |
 | [Limitations](limitations.md) | Formats, platform notes and scope |
 
 ## Design philosophy

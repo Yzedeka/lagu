@@ -79,8 +79,11 @@ folder names.
 - The app is unsigned by default; macOS may require allowing it in Security
   settings, and Windows may show a SmartScreen prompt. Updater artifacts are
   signed with the Tauri updater key, which is separate from OS code signing.
-- Packaging targets are Linux (AppImage, deb, rpm), Windows (NSIS x64) and
-  macOS (app/dmg). Android, iOS and Flatpak are not supported.
+- Windows (NSIS x64) is the currently shipped installer. Linux (AppImage, deb,
+  rpm) and macOS (app/dmg) are configured targets waiting on platform builds;
+  AUR packaging is planned. See the
+  [platform support plan](platform-support-plan.md). Android, iOS and Flatpak
+  are not supported.
 
 ## Performance
 

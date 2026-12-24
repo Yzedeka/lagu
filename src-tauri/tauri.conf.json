@@ -110,7 +110,9 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "compression": "lzma"
+        "compression": "lzma",
+        "installerIcon": "../build/icon.ico",
+        "uninstallerIcon": "../build/icon.ico"
       }
     }
   },

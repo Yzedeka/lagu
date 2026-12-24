@@ -58,9 +58,15 @@ base64 data URL so the renderer has no extra WASM fetch.
 
 - **Windows** - NSIS installer (x64, current-user install mode). A local
   release build produced `Lagu Music Player_1.0.0_x64-setup.exe` and its
-  updater signature `Lagu Music Player_1.0.0_x64-setup.exe.sig`.
-- **Linux** - AppImage, `.deb` and `.rpm`.
-- **macOS** - `.app` and `.dmg` bundles (unsigned locally).
+  updater signature `Lagu Music Player_1.0.0_x64-setup.exe.sig`. The installer
+  and uninstaller icons are set explicitly to `build/icon.ico` (the Lagu app
+  logo) in the NSIS config.
+- **Linux** - AppImage, `.deb` and `.rpm` targets are configured; see the
+  [platform support plan](platform-support-plan.md) for verification and AUR
+  packaging.
+- **macOS** - `.app` and `.dmg` targets are configured; signing, notarization
+  and CI steps are covered in the
+  [platform support plan](platform-support-plan.md).
 - **File associations** - MP3, M4A/M4B, AAC, FLAC, OGG/Opus, WAV and WMA are
   registered in `src-tauri/tauri.conf.json`.
 - **Updater artifacts** - `bundle.createUpdaterArtifacts` is enabled, so release

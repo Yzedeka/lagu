@@ -40,6 +40,7 @@ export function TopBar({
           className={`topbar__icon ${selection === 'settings' ? 'is-active' : ''}`}
           title="Settings (Ctrl+,)"
           aria-label="Settings"
+          data-tour="settings"
           onClick={onSettings}
         >
           <SettingsIcon size={27} />
@@ -49,6 +50,7 @@ export function TopBar({
           className={`topbar__icon ${BROWSE.includes(selection) ? 'is-active' : ''}`}
           title="Library"
           aria-label="Library"
+          data-tour="library"
           onClick={onLibrary}
         >
           <FolderIcon size={27} />
@@ -60,6 +62,7 @@ export function TopBar({
         className="topbar__brand"
         title="Now Playing"
         aria-label="Now Playing"
+        data-tour="now-playing"
         onClick={onNowPlaying}
       >
         <img src={simpleLaguIcon} alt="Lagu" draggable={false} />

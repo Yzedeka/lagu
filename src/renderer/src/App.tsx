@@ -32,6 +32,7 @@ import { AddToPlaylistDialog } from '@renderer/components/AddToPlaylistDialog'
 import { SettingsView } from '@renderer/components/SettingsView'
 import { ShortcutsOverlay } from '@renderer/components/ShortcutsOverlay'
 import { UpdateScreen } from '@renderer/components/UpdateScreen'
+import { QuickTour } from '@renderer/components/QuickTour'
 import {
   EditIcon,
   FullscreenExitIcon,
@@ -40,6 +41,8 @@ import {
   SearchIcon
 } from '@renderer/icons'
 import { api } from '@renderer/lib/laguApi'
+
+const QUICK_TOUR_KEY = 'lagu.quick-tour-v1'
 
 export function App() {
   const library = useLibrary()
@@ -61,6 +64,7 @@ export function App() {
   const [lyricsDialog, setLyricsDialog] = useState(false)
   const [lyricsFetching, setLyricsFetching] = useState(false)
   const [videoOpen, setVideoOpen] = useState(false)
+  const [tourOpen, setTourOpen] = useState(false)
   const [browseFocus, setBrowseFocus] = useState<{
     kind: 'album' | 'artist' | 'playlist'
     ref: string
@@ -75,6 +79,7 @@ export function App() {
   const fullscreenBtnRef = useRef<HTMLButtonElement | null>(null)
   const [artworkPalette, setArtworkPalette] = useState<Palette | null>(null)
   const initialisedView = useRef(false)
+  const tourChecked = useRef(false)
 
   const lyricsOpen = settings.showLyrics && Boolean(player.currentTrack)
   const hasMusicVideo = isMusicVideoTrack(player.currentTrack)
@@ -206,12 +211,36 @@ export function App() {
     if (library.folders.length === 0 && library.tracks.length === 0) setSelection('folders')
   }, [loaded, library.folders.length, library.tracks.length])
 
+  // Quick tour on the first launch after install. It is stored locally in the
+  // app webview so it appears once even if ~/Lagu already has music.
+  useEffect(() => {
+    if (!loaded || !library.loaded || tourChecked.current) return
+    tourChecked.current = true
+    let seen = false
+    try {
+      seen = localStorage.getItem(QUICK_TOUR_KEY) === '1'
+    } catch {
+      /* storage unavailable */
+    }
+    if (!seen) setTourOpen(true)
+  }, [loaded, library.loaded])
+
+  const closeTour = useCallback(() => {
+    try {
+      localStorage.setItem(QUICK_TOUR_KEY, '1')
+    } catch {
+      /* storage unavailable */
+    }
+    setTourOpen(false)
+  }, [])
+
   // --- keyboard shortcuts --------------------------------------------------
   const playerRef = useRef(player)
   playerRef.current = player
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
+      if (tourOpen) return
       const target = e.target as HTMLElement | null
       if (
         target &&
@@ -349,6 +378,7 @@ export function App() {
     toggleFullscreen,
     isFullscreen,
     shortcutsOpen,
+    tourOpen,
     setQueueVisible
   ])
 
@@ -374,14 +404,26 @@ export function App() {
     [player.currentTrack?.id]
   )
 
-  const importLyricsFor = useCallback(() => {
+  const importLyricsFor = useCallback(async () => {
     const id = player.currentTrack?.id
-    if (id) void api.track.importLyrics(id).then(() => setLyricsRevision((v) => v + 1))
+    if (!id) return
+    try {
+      await api.track.importLyrics(id)
+      setLyricsRevision((v) => v + 1)
+    } catch {
+      /* cancelled or unreadable file */
+    }
   }, [player.currentTrack?.id])
 
-  const clearLyricsFor = useCallback(() => {
+  const clearLyricsFor = useCallback(async () => {
     const id = player.currentTrack?.id
-    if (id) void api.track.clearLyrics(id).then(() => setLyricsRevision((v) => v + 1))
+    if (!id) return
+    try {
+      await api.track.clearLyrics(id)
+      setLyricsRevision((v) => v + 1)
+    } catch {
+      /* nothing to clear */
+    }
   }, [player.currentTrack?.id])
 
   const findLyricsOnline = useCallback(() => {
@@ -412,7 +454,7 @@ export function App() {
         <button
           type="button"
           className="lyrics-tool"
-          onClick={importLyricsFor}
+          onClick={() => void importLyricsFor()}
           disabled={!player.currentTrack}
         >
           <LyricsImportIcon size={15} /> Upload .lrc
@@ -520,10 +562,14 @@ export function App() {
       discover: (ids) => void api.metadata.discover(ids),
       remove: (ids) => void library.removeTracks(ids),
       trash: (ids) => void library.trashTracks(ids),
-      importLyrics: (trackId) =>
-        void api.track.importLyrics(trackId).then(() => setLyricsRevision((v) => v + 1)),
-      clearLyrics: (trackId) =>
-        void api.track.clearLyrics(trackId).then(() => setLyricsRevision((v) => v + 1)),
+      importLyrics: async (trackId) => {
+        await api.track.importLyrics(trackId)
+        setLyricsRevision((v) => v + 1)
+      },
+      clearLyrics: async (trackId) => {
+        await api.track.clearLyrics(trackId)
+        setLyricsRevision((v) => v + 1)
+      },
       setLyricsOffset: (trackId, ms) => void api.metadata.setLyricsOffset([trackId], ms),
       pin: (item) => {
         const id = `${item.kind}:${item.ref}`
@@ -831,6 +877,7 @@ export function App() {
       )}
 
       <UpdateScreen />
+      {tourOpen && <QuickTour onClose={closeTour} />}
 
       {lyricsDialog && player.currentTrack && (
         <LyricsDialog

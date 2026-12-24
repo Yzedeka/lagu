@@ -89,6 +89,24 @@ renderer and linked natively by the Tauri backend:
 - **Cutover:** package defaults switched to Tauri, Electron source and
   dependencies removed, docs and tooling rewritten.
 
+## Bug fixes in the cutover builds
+
+- Lyrics auto-scroll pauses while the pointer is over the lyric column and
+  cancels any in-flight smooth scroll, so clicking a line no longer lands on a
+  different line sliding under the cursor. Manual wheel/touch scrolling pauses
+  auto-scroll for four seconds.
+- Importing or clearing lyrics in the Lyrics dialog now awaits the native dialog
+  and refreshes its status instead of relying on a fixed timeout.
+- Clicking the already-current track in search or a pinned list now resumes a
+  paused track, restarts an ended track, or reloads it if it is not loaded yet.
+- Replaying a context that starts on the current track reloads it and starts
+  playback even when paused.
+- The installer and uninstaller executable icon was explicitly set to
+  `build/icon.ico`; the built NSIS setup icon was extracted and matched the app
+  icon at 32px.
+- Added the first-run quick tour (five steps: welcome, add music, player bar,
+  search, settings) stored in local webview storage.
+
 ## Dependencies
 
 Root `package.json` dependencies are all used:

@@ -11,6 +11,7 @@ interface LibraryModel {
   tracks: Track[]
   byId: Map<string, Track>
   folders: LibraryFolder[]
+  loaded: boolean
   scanning: boolean
   progress: ScanProgress | null
   unsupported: UnsupportedFile[]
@@ -34,6 +35,7 @@ interface LibraryModel {
 export function useLibrary(): LibraryModel {
   const [tracks, setTracks] = useState<Track[]>([])
   const [folders, setFolders] = useState<LibraryFolder[]>([])
+  const [loaded, setLoaded] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [progress, setProgress] = useState<ScanProgress | null>(null)
   const [unsupported, setUnsupported] = useState<UnsupportedFile[]>([])
@@ -84,6 +86,9 @@ export function useLibrary(): LibraryModel {
       setScanning(state.scanning)
       setHiddenCount(state.hiddenCount)
       setPinnedState(state.pinned ?? [])
+      setLoaded(true)
+    }).catch(() => {
+      if (!cancelled) setLoaded(true)
     })
 
     const offProgress = api.events.onProgress((p) => {
@@ -203,6 +208,7 @@ export function useLibrary(): LibraryModel {
     tracks,
     byId,
     folders,
+    loaded,
     scanning,
     progress,
     unsupported,

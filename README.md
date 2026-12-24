@@ -34,6 +34,7 @@ Lagu is a desktop player for your own music library. Add folders from your disk 
 - **Themes and layout**: Black, Dark, Grey and Light themes, artwork or fixed accent colour, adjustable corner radius, density, font, zoom and performance mode.
 - **Metadata discovery**: a Rust module fills missing artist, album, year, genre and track details from iTunes/Deezer, using song length to reject wrong versions and picking the most popular song when a file only has a title. Fill-only by default, saved as overrides.
 - **Keybinds**: every app action can be rebound in Settings -> Keybinds.
+- **Quick tour**: a five-step guided tour appears on the first launch after install and highlights adding music, the player bar, search and settings.
 - **Rust core**: album grouping, queue state transitions, artwork palette extraction, the vinyl record cover3d spec, online metadata matching, LRC/Enhanced LRC parsing, LRCLIB and cover-art scoring, filename/folder-art inference, catalog building and media protocol helpers run in a zero-dependency Rust crate compiled to WebAssembly for the renderer and linked natively by the Tauri backend.
 
 ## Keyboard shortcuts
@@ -140,6 +141,7 @@ The marketing site and docs reader live in a separate repository: [JetArndt/lagu
 | [Data & Storage](docs/data-and-storage.md) | The `~/Lagu` folder and its files |
 | [Architecture](docs/architecture.md) | How the app and Rust/WASM core fit together |
 | [Building & Packaging](docs/building-and-packaging.md) | Tauri builds, installers and updates |
+| [Platform Support Plan](docs/platform-support-plan.md) | macOS, Linux deb and AUR plan |
 | [Limitations](docs/limitations.md) | Formats, platform notes and scope |
 
 ## Links

@@ -73,7 +73,7 @@ export function BottomBar({
   const effectiveDuration = track?.duration && track.duration > 0 ? track.duration : duration || 0
 
   return (
-    <footer className="player-bar">
+    <footer className="player-bar" data-tour="player-bar">
       <div className="player-bar__now">
         <div className="player-bar__artwrap">
           <AlbumArt trackId={track?.id} className="player-bar__art" iconSize={20} />
@@ -187,6 +187,7 @@ export function BottomBar({
             className={`player-bar__icon ${queueOpen ? 'is-active' : ''}`}
             title="Queue (Q)"
             aria-label="Queue"
+            data-tour="queue"
             onClick={onToggleQueue}
           >
             <QueueIcon size={22} />
@@ -196,6 +197,7 @@ export function BottomBar({
             className={`player-bar__lyrics ${lyricsOpen ? 'is-active' : ''}`}
             title={lyricsOpen ? 'Hide lyrics (L)' : 'Show lyrics (L)'}
             aria-label={lyricsOpen ? 'Hide lyrics' : 'Show lyrics'}
+            data-tour="lyrics"
             onClick={onToggleLyrics}
             disabled={!track}
           >

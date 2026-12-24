@@ -202,17 +202,45 @@ export function usePlayer(
         settingsRef.current.shuffle
       )
     )
+    // Force a fresh load even when the chosen start track is already current
+    // (for example replaying an album while paused on its first song).
+    setAdvanceGen((g) => g + 1)
   }, [])
 
   const playTrack = useCallback((track: Track) => {
     autoplayRef.current = true
+    if (currentId(queueRef.current) === track.id) {
+      if (engine.currentTrackId === track.id) {
+        if (engine.paused) {
+          const total = engine.duration || track.duration || 0
+          if (total > 0 && engine.currentTime >= total - 0.05) engine.seek(0)
+          setError(null)
+          void engine.play().catch((err: unknown) => {
+            setError(err instanceof Error ? err.message : 'Unable to play this track.')
+            setPlaying(false)
+          })
+        }
+        return
+      }
+      setAdvanceGen((g) => g + 1)
+      return
+    }
     setQueue((prev) => playTrackQueue(prev, track.id))
   }, [])
 
   const toggle = useCallback(() => {
     if (!currentId(queueRef.current)) return
-    if (engine.paused) void engine.play().catch(() => undefined)
-    else engine.pause()
+    if (engine.paused) {
+      const total = engine.duration
+      if (total > 0 && engine.currentTime >= total - 0.05) engine.seek(0)
+      setError(null)
+      void engine.play().catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : 'Unable to play this track.')
+        setPlaying(false)
+      })
+    } else {
+      engine.pause()
+    }
   }, [])
 
   const next = useCallback(() => advance(1), [advance])

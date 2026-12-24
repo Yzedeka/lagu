@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Lyrics } from '@shared/types'
 import { usePlaybackTime } from '@renderer/state/usePlaybackTime'
 import { EditIcon } from '@renderer/icons'
@@ -33,6 +33,25 @@ export function LyricsView({
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const lineRefs = useRef<(HTMLButtonElement | null)[]>([])
   const lastLyricsRef = useRef<Lyrics | null>(null)
+  const [hovering, setHovering] = useState(false)
+  const userScrollUntilRef = useRef(0)
+
+  // Stop an in-flight smooth auto-scroll immediately. Smooth scrolling moves
+  // lines under a resting cursor, which made clicks land on whichever line
+  // happened to slide beneath the pointer.
+  const stopAutoScrollAnimation = useCallback(() => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    scroller.scrollTo({ top: scroller.scrollTop, behavior: 'instant' as ScrollBehavior })
+  }, [])
+
+  const pauseAutoScroll = useCallback(
+    (ms: number) => {
+      userScrollUntilRef.current = Date.now() + ms
+      stopAutoScrollAnimation()
+    },
+    [stopAutoScrollAnimation]
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -77,7 +96,8 @@ export function LyricsView({
   }, [lyrics, activeIndex, matchMs])
 
   useEffect(() => {
-    if (activeIndex < 0 || !autoScroll) return
+    if (activeIndex < 0 || !autoScroll || hovering) return
+    if (Date.now() < userScrollUntilRef.current) return
     const el = lineRefs.current[activeIndex]
     const scroller = scrollerRef.current
     if (!el || !scroller) return
@@ -85,7 +105,7 @@ export function LyricsView({
     lastLyricsRef.current = lyrics
     const top = el.offsetTop - scroller.clientHeight / 2 + el.clientHeight / 2
     scroller.scrollTo({ top: Math.max(0, top), behavior: instant ? 'auto' : 'smooth' })
-  }, [activeIndex, lyrics, autoScroll])
+  }, [activeIndex, lyrics, autoScroll, hovering])
 
   const hasLyrics = Boolean(lyrics && (lyrics.synced || lyrics.plain))
   const fab = actions ? (
@@ -127,7 +147,24 @@ export function LyricsView({
 
   return (
     <div className="lyrics-box">
-      <div className="lyrics-lines" ref={scrollerRef}>
+      <div
+        className="lyrics-lines"
+        ref={scrollerRef}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'mouse') return
+          setHovering(true)
+          stopAutoScrollAnimation()
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'mouse') return
+          setHovering(false)
+        }}
+        onPointerDownCapture={(event) => {
+          if (event.pointerType === 'mouse') stopAutoScrollAnimation()
+        }}
+        onWheel={() => pauseAutoScroll(4000)}
+        onTouchStart={() => pauseAutoScroll(4000)}
+      >
         {lyrics.lines.map((line, i) => (
           <button
             key={`${line.time}-${i}`}
@@ -137,10 +174,12 @@ export function LyricsView({
             }}
             className={`lyric-line ${i === activeIndex ? 'lyric-line--active' : i < activeIndex ? 'lyric-line--past' : ''}`}
             title="Jump to this line"
+            aria-current={i === activeIndex ? 'true' : undefined}
             onClick={() => {
-              if (line.time != null && onSeek) {
-                onSeek(Math.max(0, (line.time + offset) / 1000))
-              }
+              if (line.time == null || !onSeek) return
+              userScrollUntilRef.current = 0
+              stopAutoScrollAnimation()
+              onSeek(Math.max(0, (line.time + offset) / 1000))
             }}
           >
             {i === activeIndex && line.words ? (

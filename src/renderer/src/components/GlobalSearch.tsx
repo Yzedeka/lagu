@@ -99,7 +99,11 @@ export function GlobalSearch({
   }
 
   return (
-    <div ref={rootRef} className={`global-search ${open ? 'is-open' : ''}`}>
+    <div
+      ref={rootRef}
+      className={`global-search ${open ? 'is-open' : ''}`}
+      data-tour="search"
+    >
       <div
         className="global-search__pill"
         role="search"

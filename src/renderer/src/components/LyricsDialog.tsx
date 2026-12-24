@@ -12,8 +12,8 @@ interface LyricsDialogProps {
   trackOffset: number | null
   /** Global default offset in ms. */
   defaultOffset: number
-  onImport: () => void
-  onClear: () => void
+  onImport: () => Promise<void>
+  onClear: () => Promise<void>
   onSetOffset: (ms: number | null) => void
   onClose: () => void
 }
@@ -145,8 +145,7 @@ export function LyricsDialog({
                 type="button"
                 className="lyrics-action-card"
                 onClick={() => {
-                  onImport()
-                  setTimeout(reload, 300)
+                  void onImport().then(reload)
                 }}
               >
                 <span className="lyrics-action-card__icon">
@@ -162,8 +161,7 @@ export function LyricsDialog({
                   type="button"
                   className="lyrics-action-card lyrics-action-card--danger"
                   onClick={() => {
-                    onClear()
-                    setTimeout(reload, 300)
+                    void onClear().then(reload)
                   }}
                 >
                   <span className="lyrics-action-card__icon">

@@ -1,5 +1,13 @@
 # Features
 
+## Quick tour
+
+- A short five-step tour opens on the first launch after install. It highlights
+  **Add folder** (or **Library** when the library already has music), the
+  **player bar**, **Search** and **Settings**.
+- Use **Next** / **Back**, arrow keys, or **Skip** / **Escape** to dismiss it.
+- It is remembered locally and does not return after finishing or skipping.
+
 ## Top bar
 
 - **Settings** (gear) opens the Settings view.

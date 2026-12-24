@@ -63,8 +63,8 @@ export interface MetadataActions {
   discover: (trackIds: string[]) => void
   remove: (trackIds: string[]) => void
   trash: (trackIds: string[]) => void
-  importLyrics: (trackId: string) => void
-  clearLyrics: (trackId: string) => void
+  importLyrics: (trackId: string) => Promise<void>
+  clearLyrics: (trackId: string) => Promise<void>
   setLyricsOffset: (trackId: string, ms: number | null) => void
   pin: (item: Omit<PinnedItem, 'id'>) => void
   addToPlaylist: (trackIds: string[]) => void
@@ -703,7 +703,12 @@ export function Browse({
         {folders.length === 0 && (
           <div className="empty-state">
             No folders in your library.
-            <button type="button" className="ghost-btn" onClick={onAddFolder}>
+            <button
+              type="button"
+              className="ghost-btn"
+              onClick={onAddFolder}
+              data-tour="add-folder"
+            >
               <PlusIcon size={14} /> Add folder
             </button>
           </div>
@@ -782,7 +787,12 @@ export function Browse({
           )
         })}
         {folders.length > 0 && (
-          <button type="button" className="ghost-btn folder-add" onClick={onAddFolder}>
+          <button
+            type="button"
+            className="ghost-btn folder-add"
+            onClick={onAddFolder}
+            data-tour="add-folder"
+          >
             <PlusIcon size={14} /> Add folder
           </button>
         )}

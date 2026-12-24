@@ -62,6 +62,11 @@ the current track straight to the moment that line is sung (its timestamp plus
 the active timing offset). The clicked line becomes the active highlighted
 line, and the lyric column scrolls to keep it centred.
 
+Auto-scroll pauses while the pointer is over the lyric column, and any in-flight
+smooth scroll stops immediately, so lines stay still and clicks always land on
+the line you aimed at. Scrolling manually with the wheel or touch also pauses
+auto-scroll for four seconds before it resumes following playback.
+
 ## Timing and text
 
 - **Auto-scroll** - Settings -> Lyrics -> Auto-scroll lyrics keeps the active
