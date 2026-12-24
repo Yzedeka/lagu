@@ -65,7 +65,9 @@ line, and the lyric column scrolls to keep it centred.
 Auto-scroll pauses while the pointer is over the lyric column, and any in-flight
 smooth scroll stops immediately, so lines stay still and clicks always land on
 the line you aimed at. Scrolling manually with the wheel or touch also pauses
-auto-scroll for four seconds before it resumes following playback.
+auto-scroll for four seconds before it resumes following playback. Clicking a
+line while a crossfade is fading out the previous track settles that fade first,
+so only the track you jumped in continues playing.
 
 ## Timing and text
 

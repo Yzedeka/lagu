@@ -293,6 +293,10 @@ class PlayerEngine {
 
   seek(seconds: number): void {
     if (!Number.isFinite(seconds)) return
+    // A manual seek repositions the current track. If an outgoing track is
+    // still fading underneath, settle the crossfade now so the two positions
+    // do not overlap after the jump.
+    if (this.crossfading) this.finishCrossfade()
     try {
       this.active().currentTime = Math.max(0, seconds)
       this.emit('time')

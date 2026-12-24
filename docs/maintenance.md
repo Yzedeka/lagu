@@ -94,7 +94,12 @@ renderer and linked natively by the Tauri backend:
 - Lyrics auto-scroll pauses while the pointer is over the lyric column and
   cancels any in-flight smooth scroll, so clicking a line no longer lands on a
   different line sliding under the cursor. Manual wheel/touch scrolling pauses
-  auto-scroll for four seconds.
+  auto-scroll for four seconds. Verified in the Tauri dev window with real
+  mouse input dispatched during an active smooth scroll: the column froze at
+  the hover point while playback advanced, and clicking a visible line jumped
+  to that line's timestamp (2:35) with the matching line highlighted.
+- Manual seeks, including lyric line clicks, settle an in-flight crossfade so
+  the outgoing track does not keep fading underneath the new position.
 - Importing or clearing lyrics in the Lyrics dialog now awaits the native dialog
   and refreshes its status instead of relying on a fixed timeout.
 - Clicking the already-current track in search or a pinned list now resumes a
