@@ -135,9 +135,11 @@ const tauriApi: LaguApi = {
     openDataFolder: () => invoke<string>('app_open_data_folder')
   },
   update: {
-    get: async (): Promise<UpdateStatus> => ({ phase: 'idle' }),
-    install: async () => undefined,
-    onStatus: () => () => undefined
+    get: () => invoke<UpdateStatus>('update_status'),
+    install: async () => {
+      await invoke('update_install')
+    },
+    onStatus: (cb) => subscribe<UpdateStatus>('update:changed', cb)
   },
   metadata: {
     update: async (trackIds, patch) => {

@@ -74,7 +74,7 @@ Fixed controls:
 
 ## Tech stack
 
-- **Desktop shell**: Electron with electron-vite and electron-builder remains the default. A Tauri 2 shell is being ported incrementally in `src-tauri/`; settings, queue persistence, library folder management, scanning and filesystem watching (tags, embedded/folder artwork), online artwork/metadata/lyrics lookup, metadata edits, hidden tracks, cover pickers, pins, playlists, artist bios, cached artwork and media serving, local and embedded lyrics, playback, single-instance OS open-with, trash, zoom, data folder opener and window fullscreen are already wired through a renderer API adapter and the shared store/core.
+- **Desktop shell**: Electron with electron-vite and electron-builder remains the default. A Tauri 2 shell is being ported incrementally in `src-tauri/`; settings, queue persistence, library folder management, scanning and filesystem watching (tags, embedded/folder artwork), online artwork/metadata/lyrics lookup, metadata edits, hidden tracks, cover pickers, pins, playlists, artist bios, cached artwork and media serving, local and embedded lyrics, playback, single-instance OS open-with, trash, zoom, data folder opener, window fullscreen, signed auto-updates and native packaging are already wired through a renderer API adapter and the shared store/core.
 - **UI**: React 19 and TypeScript, with Material Symbols icons and the Inter typeface.
 - **Rust core**: zero-dependency crate in `rust/lagu-core`, compiled to `wasm32-unknown-unknown` and inlined into both the renderer and the main process. Discovery, lyrics, cover-art matching, queue state, filename inference, catalog building, vinyl spec and protocol helpers keep their logic in Rust; the Node side only performs file/network I/O and renders the UI.
 - **Audio**: HTMLAudioElement playback through a Web Audio graph for crossfade, 8D audio and the visualizer. Local files are served through the `lagu://` protocol with HTTP range support, with MIME and Range parsing in the Rust core.
@@ -94,10 +94,11 @@ npm test             # WASM smoke tests
 npm start            # preview the built bundle
 npm run build:wasm   # rebuild the Rust/WASM core (requires wasm32-unknown-unknown)
 npm run build:tauri  # build only the renderer bundle for the Tauri shell
-npm run tauri dev    # run the in-progress Tauri shell (needs MSVC Build Tools + WebView2)
+npm run tauri dev    # run the Tauri shell from source (needs MSVC Build Tools + WebView2)
+npm run dist:tauri   # build Tauri bundles and signed updater artifacts for this platform
 ```
 
-Packaging commands (`npm run dist:win`, `dist:mac`, `dist:linux`, `dist:flatpak`, `dist:all`) write artifacts to `build/`. See [Building & Packaging](docs/building-and-packaging.md) for details.
+Electron packaging commands (`npm run dist:win`, `dist:mac`, `dist:linux`, `dist:flatpak`, `dist:all`) write artifacts to `build/`; Tauri commands such as `dist:tauri:win`, `dist:tauri:linux` and `dist:tauri:mac` write native Tauri bundles. See [Building & Packaging](docs/building-and-packaging.md) for details.
 
 ## Project structure
 
@@ -108,7 +109,7 @@ src/
   renderer/src/  React UI, player engine, hooks, theme and WASM bridge
   shared/        shared types, IPC channels and keybind definitions
 rust/lagu-core/  zero-dependency Rust crate compiled to WebAssembly
-src-tauri/       Tauri 2 shell being ported incrementally (Electron remains default)
+src-tauri/       Tauri 2 shell with native backend parity and packaging (Electron remains default until final cutover)
 docs/            Markdown documentation (the website repository renders a copy of these)
 Branding/        gradient app icon, colour note mark, wordmark, frame and mesh-gradient assets
 scripts/         WASM, Flatpak, Arch and APK helper scripts

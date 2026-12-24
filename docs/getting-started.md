@@ -41,12 +41,14 @@ artwork and artist image serving through Tauri's asset protocol (including
 range-capable library media), online artwork and artist-image lookup, online
 metadata discovery, online lyrics lookup through LRCLIB, local lyrics import
 and resolution (imported, sidecar, embedded and online cache), data folder
-opener, window zoom and fullscreen wired through Rust commands and the shared
+opener, window zoom and fullscreen, signed updater checks/downloads and
+packaging/bundle configuration wired through Rust commands and the shared
 `lagu-core` helpers:
 
-```bash
+````bash
 npm run build:tauri  # build the renderer bundle for Tauri into out/tauri-renderer
 npm run tauri dev    # run the Tauri shell on port 5174 (requires Tauri prerequisites)
+npm run dist:tauri   # build the Tauri release bundles and updater artifacts
 ```
 
 The Tauri window can add, remove and rescan library folders, watch them for
@@ -55,9 +57,10 @@ index, open files from the OS with single-instance forwarding, look up covers,
 artist images, metadata and lyrics online when enabled, edit track metadata and
 lyrics offsets, hide and restore tracks, move files to the OS trash, pick
 covers, import local lyrics, clear artwork/lyrics caches, show cached artwork,
-play library media through the asset protocol, and manage pins, playlists,
-artist bios, zoom and fullscreen; updater and packaging are still
-Electron-only or stubbed.
+play library media through the asset protocol, manage pins, playlists, artist
+bios, zoom and fullscreen, and check/download signed updates. Electron remains
+the default shell until the final cutover; both packaging paths are available
+in the meantime.
 
 ## Rebuilding the Rust core (optional)
 

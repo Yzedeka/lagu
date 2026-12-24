@@ -105,10 +105,17 @@ shared/         types, IPC channel names, keybinds, media helpers
   `trash` crate, removing successful files from the index and hiding them.
   Embedded lyrics tags are parsed through the shared Rust LRC parser between
   sidecar files and the online cache.
-- **Still stubbed or Electron-only:** updater checks/install and packaging.
-  The Tauri adapter returns idle update status so the renderer still boots.
-- **Next slices:** Tauri updater and packaging/installers, then the final
-  Electron-to-Tauri cutover check.
+- **Updater and packaging are ported:** `src-tauri/src/updater.rs` wraps
+  `tauri-plugin-updater`, using the public key and `/downloads/latest.json`
+  endpoint in `src-tauri/tauri.conf.json`. Packaged builds check on launch,
+  auto-download with progress events, expose status through the shared update
+  screen and install/restart on request. `LAGU_UPDATE_URL` overrides the feed
+  and enables checks in development. `bundle.createUpdaterArtifacts` emits
+  signed updater packages, file associations and bundle metadata live in
+  `tauri.conf.json`, and `dist:tauri*` scripts plus the CI `tauri` job cover
+  native packaging.
+- **Remaining:** final Electron-to-Tauri cutover after packaged release and
+  update verification. Electron stays the default shell until then.
 
 ## Rust/WASM core
 

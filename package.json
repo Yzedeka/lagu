@@ -29,7 +29,11 @@
     "dist:mac": "electron-vite build && electron-builder --mac",
     "dist:all": "electron-vite build && electron-builder -mwl",
     "build:apk": "node scripts/build-apk.mjs",
-    "dist:flatpak": "bash scripts/build-flatpak.sh"
+    "dist:flatpak": "bash scripts/build-flatpak.sh",
+    "dist:tauri": "tauri build",
+    "dist:tauri:win": "tauri build --bundles nsis",
+    "dist:tauri:linux": "tauri build --bundles appimage,deb,rpm",
+    "dist:tauri:mac": "tauri build --bundles app,dmg"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

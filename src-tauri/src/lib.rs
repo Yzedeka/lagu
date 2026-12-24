@@ -1,6 +1,7 @@
 mod library;
 mod online;
 mod store;
+mod updater;
 mod watcher;
 
 use serde_json::{json, Value};
@@ -21,6 +22,7 @@ pub(crate) struct AppState {
     pub(crate) watchers: Mutex<watcher::Watchers>,
     pub(crate) pending_open_files: Mutex<Vec<String>>,
     pub(crate) open_files_ready: AtomicBool,
+    pub(crate) updater: Mutex<updater::UpdaterState>,
 }
 
 fn now_millis() -> u128 {
@@ -77,6 +79,16 @@ fn submit_open_files(app: &tauri::AppHandle, paths: Vec<String>) {
             }
         }
     }
+}
+
+#[tauri::command]
+fn update_status(app: tauri::AppHandle) -> Value {
+    updater::current_status(&app)
+}
+
+#[tauri::command]
+async fn update_install(app: tauri::AppHandle) -> Result<(), String> {
+    updater::install(&app).await
 }
 
 #[tauri::command]
@@ -752,6 +764,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let store =
                 Store::new().map_err(|err| std::io::Error::new(std::io::ErrorKind::Other, err))?;
@@ -784,6 +797,7 @@ pub fn run() {
                 watchers: Mutex::new(watcher::Watchers::new()),
                 pending_open_files: Mutex::new(Vec::new()),
                 open_files_ready: AtomicBool::new(false),
+                updater: Mutex::new(updater::UpdaterState::new()),
             });
             let initial_args: Vec<String> = std::env::args().collect();
             let cwd = std::env::current_dir().ok();
@@ -803,6 +817,7 @@ pub fn run() {
                 library::start_scan(app.handle().clone(), None, true);
             }
             watcher::watch_all(app.handle());
+            updater::init(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -819,6 +834,8 @@ pub fn run() {
             library_trash,
             library_open_file,
             app_take_open_files,
+            update_status,
+            update_install,
             pins_set,
             playlists_get,
             playlists_set,

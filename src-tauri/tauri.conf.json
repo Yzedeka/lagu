@@ -33,6 +33,70 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["../build/icon.png", "../build/icon.ico"]
+    "icon": ["../build/icon.png", "../build/icon.ico"],
+    "publisher": "Lagu",
+    "homepage": "https://lagu.yzedeka.com",
+    "copyright": "Copyright (c) 2026 Lagu",
+    "category": "Music",
+    "shortDescription": "Minimalist local music player",
+    "longDescription": "Lagu is a minimalist desktop music player for your local library, with artwork-driven theming, queue management, crossfade, synchronized lyrics and music videos.",
+    "license": "PolyForm-Noncommercial-1.0.0",
+    "createUpdaterArtifacts": true,
+    "fileAssociations": [
+      {
+        "ext": ["mp3"],
+        "name": "MP3 audio",
+        "description": "MP3 audio",
+        "mimeType": "audio/mpeg"
+      },
+      {
+        "ext": ["m4a", "m4b"],
+        "name": "M4A audio",
+        "description": "M4A audio",
+        "mimeType": "audio/mp4"
+      },
+      {
+        "ext": ["aac"],
+        "name": "AAC audio",
+        "description": "AAC audio",
+        "mimeType": "audio/aac"
+      },
+      {
+        "ext": ["flac"],
+        "name": "FLAC audio",
+        "description": "FLAC audio",
+        "mimeType": "audio/flac"
+      },
+      {
+        "ext": ["ogg", "opus"],
+        "name": "Ogg audio",
+        "description": "Ogg audio",
+        "mimeType": "audio/ogg"
+      },
+      {
+        "ext": ["wav"],
+        "name": "WAV audio",
+        "description": "WAV audio",
+        "mimeType": "audio/wav"
+      },
+      {
+        "ext": ["wma"],
+        "name": "WMA audio",
+        "description": "WMA audio",
+        "mimeType": "audio/x-ms-wma"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "compression": "lzma"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdFRDBBNzdEQkVGQ0IwOTMKUldTVHNQeStmYWZRZm9MaExISnI1cE9SemNLallnQmFRMlU5U0x0ZHZjTndlYkF1RkNSa2hiQ0cK",
+      "endpoints": ["https://lagu.yzedeka.com/downloads/latest.json"]
+    }
   }
 }

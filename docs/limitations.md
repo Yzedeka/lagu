@@ -27,10 +27,11 @@ unsupported instead of being silently dropped. They are not converted or played.
   registration, trash, online artwork/artist-image lookup, online metadata
   discovery, online lyrics lookup, local/embedded lyrics resolution, library
   playback through Tauri's asset protocol, artwork/lyrics cache clearing, zoom,
-  data folder opener and window fullscreen are ported; updater and packaging
-  are still stubbed or Electron-only. Tauri rescans reuse unchanged tracks,
-  watcher changes update the index live, and online lookup queues run after
-  scans and new files when the corresponding settings are on.
+  data folder opener, window fullscreen, signed updater checks/downloads and
+  native packaging are ported. Electron remains the default shell until the
+  final cutover. Tauri rescans reuse unchanged tracks, watcher changes update
+  the index live, and online lookup queues run after scans and new files when
+  the corresponding settings are on.
 - Building the Tauri shell needs the platform toolchain (MSVC Build Tools and
   Windows SDK on Windows, plus WebView2 at runtime).
 
@@ -84,8 +85,9 @@ folder names.
   the Now Playing screen in fullscreen. Other views keep their bar visible.
 - The app is unsigned by default; macOS may require allowing it in Security
   settings, and Windows may show a SmartScreen prompt.
-- Packaging targets are Linux (AppImage, deb, rpm, tar.gz, Flatpak), Windows
-  (NSIS x64) and macOS (zip x64/arm64, unsigned). Android is only a placeholder.
+- Packaging targets are Linux (Electron: AppImage, deb, rpm, tar.gz, Flatpak;
+  Tauri: AppImage, deb, rpm), Windows (NSIS x64) and macOS (Electron: zip
+  x64/arm64; Tauri: app/dmg), unsigned by default. Android is only a placeholder.
 
 ## Performance
 
