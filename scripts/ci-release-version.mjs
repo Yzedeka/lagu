@@ -70,9 +70,8 @@ let bump
 if (requestedText) {
   const requested = parseVersion(requestedText)
   if (!requested) fail(`REQUESTED_VERSION must be x.y.z, got: ${requestedText}`)
-  if (published && compareVersions(requested, published) <= 0) {
-    fail(`requested version ${requestedText} must be newer than published ${publishedText}`)
-  }
+  // Manual dispatch may intentionally publish a baseline release even when the
+  // previously published manifest is a higher patch number.
   next = requestedText
   bump = sourceText !== requestedText
 } else if (!published) {

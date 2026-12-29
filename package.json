@@ -1,8 +1,8 @@
 {
   "name": "lagu-music-player",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "description": "Lagu Music Player - a minimalist local desktop music player",
-  "homepage": "https://lagu.yzedeka.com",
+  "homepage": "https://lagu.zeax.org",
   "author": {
     "name": "Lagu",
     "email": "lagu@localhost"
@@ -22,7 +22,9 @@
     "dist:linux": "tauri build --bundles appimage,deb,rpm",
     "dist:mac": "tauri build --bundles app,dmg",
     "release:manifest": "node scripts/tauri-update-manifest.mjs",
-    "version:set": "node scripts/set-version.mjs"
+    "version:set": "node scripts/set-version.mjs",
+    "dist:deb": "tauri build --bundles deb",
+    "dist:flatpak": "bash scripts/build-flatpak.sh"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0"

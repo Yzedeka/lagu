@@ -9,6 +9,7 @@ on:
       - 'rust/**'
       - 'build/icon.png'
       - 'build/icon.ico'
+      - 'packaging/**'
       - 'scripts/**'
       - 'package.json'
       - 'package-lock.json'
@@ -31,8 +32,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    runs-on: windows-latest
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      notes: ${{ steps.release.outputs.notes }}
+      bump: ${{ steps.release.outputs.bump }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -63,7 +68,27 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json package-lock.json src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json
           git commit -m "chore: release v${VERSION} [skip ci]"
+          git diff --quiet --cached || git commit --amend --no-edit
           git push origin HEAD:main
+
+  windows:
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Apply release version
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: node scripts/set-version.mjs "$VERSION"
 
       - name: Install dependencies
         run: npm ci
@@ -87,37 +112,226 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: npm run dist:win
 
-      - name: Stage release manifest
+      - name: Stage Windows packages
         shell: bash
         env:
-          VERSION: ${{ steps.release.outputs.version }}
-          NOTES: ${{ steps.release.outputs.notes }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
+          set -euo pipefail
+          mkdir -p staging
           exe="src-tauri/target/release/bundle/nsis/Lagu Music Player_${VERSION}_x64-setup.exe"
           if [ ! -f "$exe" ]; then
             echo "Missing built installer: $exe"
-            ls -la "src-tauri/target/release/bundle/nsis" || true
+            ls -la src-tauri/target/release/bundle/nsis || true
             exit 1
           fi
+          cp "$exe" "$exe.sig" staging/
+          cp "src-tauri/target/release/lagu.exe" "staging/Lagu Music Player_${VERSION}_x64-portable.exe"
+          ls -la staging
+
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-packages
+          path: staging
+          if-no-files-found: error
+
+  linux:
+    needs: prepare
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Apply release version
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: node scripts/set-version.mjs "$VERSION"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Tauri Linux prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev build-essential
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Build signed Linux deb
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: npx tauri build --bundles deb
+
+      - name: Stage Linux packages
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p staging
+          deb="$(find src-tauri/target/release/bundle/deb -maxdepth 1 -name '*.deb' | head -n 1)"
+          if [ -z "$deb" ]; then
+            echo "Missing built deb"
+            ls -la src-tauri/target/release/bundle || true
+            exit 1
+          fi
+          if [ ! -f "$deb.sig" ]; then
+            npx tauri signer sign --app-version "$VERSION" "$deb"
+          fi
+          cp "$deb" "$deb.sig" staging/
+          cp src-tauri/target/release/lagu staging/lagu
+          ls -la staging
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: staging
+          if-no-files-found: error
+
+  flatpak:
+    needs: [prepare, linux]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply release version
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: node scripts/set-version.mjs "$VERSION"
+
+      - name: Download Linux packages
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: artifacts/linux
+
+      - name: Install Flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+
+      - name: Build Flatpak bundle
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p staging
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.gnome.Platform//51 org.gnome.Sdk//51
+          mkdir -p src-tauri/target/release
+          cp artifacts/linux/lagu src-tauri/target/release/lagu
+          bash scripts/build-flatpak.sh "$VERSION"
+          cp "dist-packages/Lagu Music Player_${VERSION}_x86_64.flatpak" staging/
+          ls -la staging
+
+      - name: Upload Flatpak package
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-package
+          path: staging
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, windows, linux, flatpak]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download Windows packages
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-packages
+          path: artifacts/windows
+
+      - name: Download Linux packages
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: artifacts/linux
+
+      - name: Download Flatpak package
+        uses: actions/download-artifact@v4
+        with:
+          name: flatpak-package
+          path: artifacts/flatpak
+
+      - name: Stage release manifest and packages
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          NOTES: ${{ needs.prepare.outputs.notes }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          setup="artifacts/windows/Lagu Music Player_${VERSION}_x64-setup.exe"
+          deb="$(find artifacts/linux -maxdepth 1 -name '*.deb' | head -n 1)"
+          portable="artifacts/windows/Lagu Music Player_${VERSION}_x64-portable.exe"
+          flatpak="artifacts/flatpak/Lagu Music Player_${VERSION}_x86_64.flatpak"
+          for f in "$setup" "$deb" "$deb.sig" "$portable" "$flatpak"; do
+            if [ ! -f "$f" ]; then
+              echo "Missing release artifact: $f"
+              find artifacts -type f -maxdepth 3 || true
+              exit 1
+            fi
+          done
           node scripts/tauri-update-manifest.mjs \
             --version "$VERSION" \
             --notes "$NOTES" \
             --url-base "https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads" \
-            --windows-x86_64 "$exe"
+            --windows-x86_64 "$setup" \
+            --linux-x86_64 "$deb"
+          cp "$portable" "$flatpak" release/
+          ls -la release
+
+      - name: Upload release packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: lagu-release-packages
+          path: release
+          if-no-files-found: error
 
       - name: Publish to website repository
+        if: needs.prepare.outputs.bump != 'skip-publish'
         shell: bash
         env:
           SITE_PUSH_TOKEN: ${{ secrets.SITE_PUSH_TOKEN }}
-          VERSION: ${{ steps.release.outputs.version }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
+          set -euo pipefail
           if [ -z "$SITE_PUSH_TOKEN" ]; then
             echo "SITE_PUSH_TOKEN secret is missing"
             exit 1
           fi
           git clone --depth 1 "https://x-access-token:${SITE_PUSH_TOKEN}@github.com/JetArndt/lagusite.git" site-repo
           mkdir -p site-repo/public/downloads
-          cp release/*.exe release/*.exe.sig release/latest.json site-repo/public/downloads/
+          rm -f site-repo/public/downloads/*
+          cp release/* site-repo/public/downloads/
           node scripts/update-site-release.mjs site-repo "$VERSION"
           cd site-repo
           git config user.name "github-actions[bot]"
@@ -126,6 +340,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Website repository already up to date"
           else
-            git commit -m "Publish Lagu v${VERSION} update [skip ci]"
+            git commit -m "Publish Lagu v${VERSION} packages [skip ci]"
             git push origin HEAD:main
           fi

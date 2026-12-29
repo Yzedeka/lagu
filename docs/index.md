@@ -25,9 +25,9 @@ tool for people who keep their music on disk.
   artist or playlist directly.
 - **Playback** - play/pause, previous/next, seek, volume, shuffle, repeat,
   crossfade, 8D audio and an editable queue.
-- **Playlists** - build collections, set a custom cover from the playlist page
-  (or let Lagu build a 2x2 mosaic from the first four tracks), and optionally
-  show a playlists sidebar on the left.
+- **Playlists and pins** - build collections, set a custom cover from the
+  playlist page (or let Lagu build a 2x2 mosaic from the first four tracks), and
+  pin songs, albums and artists to the left sidebar for quick access.
 - **Lyrics** - synchronized LRC and word-by-word Enhanced LRC, with sidecar and
   embedded lyrics, `.lrc` upload, optional online lookup and timing offsets.
 - **Themes** - four themes (Black, Dark, Grey, Light), artwork or fixed accent

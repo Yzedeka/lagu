@@ -82,10 +82,11 @@
 - **Folders** - add, rescan and remove library folders. The chevron on each
   folder row opens a dropdown listing the songs inside that folder. Removing a
   folder never deletes files.
-- Optional **playlists sidebar** on the left (off by default, toggle in
-  Settings -> Panels or press `V`). Hidden when you have no playlists.
-- **Pins** - right-click an album, artist, track or playlist and choose Pin; pins
-  appear as quick chips at the top of the library.
+- Optional **pins and playlists sidebar** on the left (off by default, toggle in
+  Settings -> Panels or press `V`).
+- **Pins** - right-click a song, album, artist or playlist and choose Pin; pinned
+  items appear in the sidebar alongside your playlists. Drag pinned rows to
+  reorder them; the order is saved with the rest of the library state.
 
 ## Queue
 

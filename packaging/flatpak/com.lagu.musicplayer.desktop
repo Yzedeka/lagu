@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Lagu Music Player
+Comment=Minimalist local music player
+Exec=lagu %U
+Icon=com.lagu.musicplayer
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Player;
+MimeType=audio/mpeg;audio/mp4;audio/aac;audio/flac;audio/ogg;audio/opus;audio/wav;audio/x-wav;audio/x-ms-wma;
+StartupWMClass=lagu

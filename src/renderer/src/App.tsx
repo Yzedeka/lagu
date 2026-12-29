@@ -539,6 +539,27 @@ export function App() {
     [library, player, openAlbumView, openPlaylistView, openArtistView]
   )
 
+  const reorderPins = useCallback(
+    (from: number, to: number) => {
+      const current = library.pinned
+      if (from === to || from < 0 || to < 0 || from >= current.length || to >= current.length) {
+        return
+      }
+      const next = [...current]
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      void library.setPinned(next)
+    },
+    [library]
+  )
+
+  const unpin = useCallback(
+    (id: string) => {
+      void library.setPinned(library.pinned.filter((pin) => pin.id !== id))
+    },
+    [library]
+  )
+
   const selectSection = useCallback((sel: SidebarSelection) => {
     setSelection(sel)
     if (
@@ -640,7 +661,7 @@ export function App() {
     '--progress-track-height': progressTrackHeight
   } as CSSProperties
   const browse = isBrowseSection(selection)
-  const showPlaylistSidebar = settings.showPlaylistsSidebar && playlists.playlists.length > 0
+  const showPlaylistSidebar = settings.showPlaylistsSidebar
   const activePlaylistId =
     selection === 'playlists' && browseFocus?.kind === 'playlist' ? browseFocus.ref : null
 
@@ -662,10 +683,14 @@ export function App() {
       <div className="workspace">
         {showPlaylistSidebar && (
           <PlaylistSidebar
+            pins={library.pinned}
             playlists={playlists.playlists}
             byId={library.byId}
             activeId={activePlaylistId}
             onOpen={openPlaylistView}
+            onActivatePin={activatePin}
+            onReorderPins={reorderPins}
+            onUnpin={unpin}
           />
         )}
         <main className="main">
@@ -717,8 +742,6 @@ export function App() {
               resetKey={browseReset}
               section={selection}
               onSectionChange={selectSection}
-              pinned={library.pinned}
-              onActivatePin={activatePin}
               tracks={library.tracks}
               byId={library.byId}
               playlists={playlists.playlists}

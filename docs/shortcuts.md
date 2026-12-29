@@ -19,7 +19,7 @@ binding, press the key you want (`Esc` cancels), or use **Reset keybinds**.
 | `L` | Toggle lyrics |
 | `Q` | Toggle queue |
 | `B` | Toggle library view (Now Playing <-> Library) |
-| `V` | Toggle playlists sidebar |
+| `V` | Toggle pins and playlists sidebar |
 | `F` | Fullscreen |
 | `0` | Go to Now Playing |
 | `1` | Go to Library (Songs) |

@@ -569,13 +569,13 @@ export function SettingsView({
     row(
       'panels',
       'show-playlists-sidebar',
-      'Show playlists on the left',
+      'Show pins and playlists on the left',
       <Switch
         on={settings.showPlaylistsSidebar}
         onChange={(showPlaylistsSidebar) => update({ showPlaylistsSidebar })}
       />,
-      'Show a playlists sidebar on the left when you have playlists (V). Hidden while empty.',
-      'playlist sidebar left panel'
+      'Show pinned tracks, albums and artists alongside playlists on the left (V).',
+      'pins playlist sidebar left panel'
     ),
     row(
       'panels',

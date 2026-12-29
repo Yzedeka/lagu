@@ -2001,7 +2001,7 @@ dependencies = [
 
 [[package]]
 name = "lagu"
-version = "1.0.1"
+version = "1.0.0"
 dependencies = [
  "lagu-core",
  "lofty",

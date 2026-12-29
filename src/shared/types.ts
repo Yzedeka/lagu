@@ -216,7 +216,7 @@ export interface AppSettings {
   progressStyle: ProgressStyle
   /** Height of the bottom-bar progress track. */
   progressThickness: ProgressThickness
-  /** Show the playlists sidebar on the left when playlists exist. */
+  /** Show the pins and playlists sidebar on the left. */
   showPlaylistsSidebar: boolean
   /** Queue row density. */
   queueMode: QueueMode

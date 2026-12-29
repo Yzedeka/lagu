@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Lagu Music Player",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "identifier": "com.lagu.musicplayer",
   "build": {
     "beforeDevCommand": "npm run dev:web",
@@ -40,7 +40,7 @@
       "../build/icon.ico"
     ],
     "publisher": "Lagu",
-    "homepage": "https://lagu.yzedeka.com",
+    "homepage": "https://lagu.zeax.org",
     "copyright": "Copyright (c) 2026 Lagu",
     "category": "Music",
     "shortDescription": "Minimalist local music player",
@@ -121,7 +121,7 @@
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdFRDBBNzdEQkVGQ0IwOTMKUldTVHNQeStmYWZRZm9MaExISnI1cE9SemNLallnQmFRMlU5U0x0ZHZjTndlYkF1RkNSa2hiQ0cK",
       "endpoints": [
         "https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads/latest.json",
-        "https://lagu.yzedeka.com/downloads/latest.json"
+        "https://lagu.zeax.org/downloads/latest.json"
       ]
     }
   }

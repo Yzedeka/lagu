@@ -63,6 +63,15 @@ pub(crate) fn init(app: &AppHandle) {
     if cfg!(debug_assertions) && override_url.is_none() {
         return;
     }
+    // Flatpak builds are updated through the package manager, not the app.
+    if std::env::var("LAGU_NO_UPDATER").ok().as_deref() == Some("1") {
+        return;
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if exe.starts_with("/app") {
+            return;
+        }
+    }
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
         loop {

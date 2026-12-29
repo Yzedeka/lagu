@@ -1,0 +1,32 @@
+app-id: com.lagu.musicplayer
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: lagu
+
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --socket=pulseaudio
+  - --share=network
+  - --filesystem=host
+  - --talk-name=org.freedesktop.portal.Desktop
+  - --talk-name=org.freedesktop.Notifications
+  - --env=LAGU_NO_UPDATER=1
+
+modules:
+  - name: lagu
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 lagu /app/bin/lagu
+      - install -Dm644 com.lagu.musicplayer.desktop /app/share/applications/com.lagu.musicplayer.desktop
+      - install -Dm644 com.lagu.musicplayer.png /app/share/icons/hicolor/512x512/apps/com.lagu.musicplayer.png
+    sources:
+      - type: file
+        path: lagu
+      - type: file
+        path: com.lagu.musicplayer.desktop
+      - type: file
+        path: com.lagu.musicplayer.png

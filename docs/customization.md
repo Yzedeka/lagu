@@ -56,7 +56,7 @@ Tabs are ordered logically: **Appearance**, **Customization**, **Playback**,
 | Setting | What it does |
 | --- | --- |
 | **Show queue** | Opens/closes the Queue slide-over panel (`Q`) |
-| **Show playlists on the left** | Shows a playlists sidebar when you have playlists; off by default (`V`) |
+| **Show pins and playlists on the left** | Shows pinned songs, albums and artists plus playlists in the left sidebar; off by default (`V`) |
 | **Queue style** | Normal or Compact rows |
 | **Queue width** | 210-560 px slider |
 

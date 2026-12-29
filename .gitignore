@@ -27,3 +27,7 @@ release/
 # Demo / packaged Android artifacts
 *.apk
 *.aab
+flatpak-repo/
+dist-packages/
+packaging/flatpak/build-dir/
+packaging/flatpak/lagu

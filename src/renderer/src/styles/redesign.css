@@ -3376,3 +3376,127 @@
     justify-content: flex-end;
   }
 }
+
+/* Pinned items and playlists sidebar ---------------------------------- */
+.playlist-sidebar__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-width: none;
+}
+
+.playlist-sidebar__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.playlist-sidebar__section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.playlist-sidebar__heading {
+  padding: 0 10px 4px;
+  color: var(--shell-faint);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.playlist-sidebar__section .playlist-sidebar__list {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.playlist-sidebar__pin {
+  height: 48px;
+  gap: 10px;
+  padding-right: 6px;
+  cursor: grab;
+}
+
+.playlist-sidebar__pin:active {
+  cursor: grabbing;
+}
+
+.playlist-sidebar__pin.is-dragging {
+  opacity: 0.4;
+}
+
+.playlist-sidebar__pin.is-over {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.playlist-sidebar__pin-art {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--radius) + 2px);
+  border: 1px solid var(--shell-border);
+  background: var(--shell-elevated);
+  color: var(--shell-dim);
+}
+
+.playlist-sidebar__pin-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.playlist-sidebar__pin-label,
+.playlist-sidebar__pin-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playlist-sidebar__pin-label {
+  font-size: 13.5px;
+  font-weight: 550;
+}
+
+.playlist-sidebar__pin-sub {
+  color: var(--shell-dim);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.playlist-sidebar__unpin {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--shell-dim);
+  opacity: 0;
+  transition: opacity 0.15s var(--ease), color 0.15s var(--ease),
+    background-color 0.15s var(--ease);
+}
+
+.playlist-sidebar__pin:hover .playlist-sidebar__unpin,
+.playlist-sidebar__pin:focus-within .playlist-sidebar__unpin {
+  opacity: 1;
+}
+
+.playlist-sidebar__unpin:hover {
+  color: var(--shell-text);
+  background: var(--shell-hover);
+}
+
+.playlist-sidebar__empty {
+  padding: 8px 10px;
+  color: var(--shell-dim);
+  font-size: 12.5px;
+  line-height: 1.5;
+}

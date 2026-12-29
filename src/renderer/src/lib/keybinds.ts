@@ -19,7 +19,7 @@ export const KEYBIND_ACTIONS: KeybindAction[] = [
   { id: 'lyrics', label: 'Toggle lyrics', group: 'Interface' },
   { id: 'queue', label: 'Toggle queue', group: 'Interface' },
   { id: 'toggleSidebar', label: 'Toggle library view', group: 'Interface' },
-  { id: 'togglePlaylists', label: 'Toggle playlists sidebar', group: 'Interface' },
+  { id: 'togglePlaylists', label: 'Toggle pins and playlists sidebar', group: 'Interface' },
   { id: 'fullscreen', label: 'Fullscreen', group: 'Interface' },
   { id: 'shortcuts', label: 'Shortcuts help', group: 'Interface' },
   { id: 'goNowPlaying', label: 'Go to Now Playing', group: 'Navigation' },

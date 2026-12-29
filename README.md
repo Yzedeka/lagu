@@ -29,7 +29,7 @@ Lagu is a desktop player for your own music library. Add folders from your disk 
 - **Live search**: the search button grows into a search field with live results for songs, albums, artists and playlists.
 - **Playback**: play/pause, previous/next, seek, volume, shuffle, repeat, crossfade, 8D audio and an editable queue.
 - **Music videos**: MP4, MOV and M4V files are scanned and receive metadata like songs. A video button appears next to Queue when the current track is a video; the video plays in place of the cover on Now Playing, lyrics can be shown underneath it at the same time, and fullscreen fills the screen with the video.
-- **Playlists**: custom covers or a 2x2 mosaic from the first four tracks, plus an optional playlists sidebar.
+- **Playlists and pins**: custom covers or a 2x2 mosaic from the first four tracks, plus an optional left sidebar (V) for playlists and pinned songs, albums and artists with drag-to-reorder.
 - **Lyrics**: synced LRC and word-by-word Enhanced LRC, sidecar and embedded lyrics, `.lrc` import, per-track offsets and optional LRCLIB lookup.
 - **Themes and layout**: Black, Dark, Grey and Light themes, artwork or fixed accent colour, adjustable corner radius, density, font, zoom and performance mode.
 - **Metadata discovery**: a Rust module fills missing artist, album, year, genre and track details from iTunes/Deezer, using song length to reject wrong versions and picking the most popular song when a file only has a title. Fill-only by default, saved as overrides.
@@ -52,7 +52,7 @@ Press `?` inside the app to see your current bindings. Rebinding is available in
 | Show / hide lyrics | `L` |
 | Show / hide queue | `Q` |
 | Toggle library view | `B` |
-| Toggle playlists sidebar | `V` |
+| Toggle pins and playlists sidebar | `V` |
 | Fullscreen | `F` |
 | Go to Now Playing | `0` |
 | Library (Songs) | `1` |
