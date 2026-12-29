@@ -7,7 +7,7 @@
     "name": "Lagu",
     "email": "lagu@localhost"
   },
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "LicenseRef-ZSAL-1.0",
   "scripts": {
     "dev": "tauri dev",
     "dev:web": "vite --config vite.tauri.config.ts",

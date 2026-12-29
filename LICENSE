@@ -1,0 +1,132 @@
+ZEAX SOURCE-AVAILABLE LICENSE v1 (ZSAL v1)
+
+Copyright (c) 2026 Jet Arndt. All rights reserved.
+
+Licensor: Jet Arndt
+Company: Zeax, ORG.
+Website: https://zeax.org
+
+1. PURPOSE AND SCOPE
+
+This license governs the source code, documentation, assets, and related files
+(the "Work") made available by Jet Arndt ("Licensor"), operating as Zeax, ORG.
+("Company"), including Lagu Music Player and any other projects the Licensor
+publishes under this license.
+
+2. PERMISSIONS
+
+Subject to this license, the Licensor grants you a limited, non-exclusive,
+non-transferable, revocable, royalty-free license to read the source code,
+study and learn from it, modify it for personal use, and submit modifications
+to the Licensor (Jet Arndt / Zeax, ORG.).
+
+The following table summarizes the permissions and prohibitions under this
+license:
+
++------------------------------------------+------------------+
+| Action                                   | Permission       |
++------------------------------------------+------------------+
+| Read source code                         | Allowed          |
+| Study and learn from it                  | Allowed          |
+| Modify for personal use                  | Allowed          |
+| Submit modifications to you              | Allowed          |
+| Distribute modified versions             | Prohibited       |
+| Publish independent forks                | Prohibited       |
+| Sell modified versions                   | Prohibited       |
+| Rebrand and release Lagu                 | Prohibited       |
++------------------------------------------+------------------+
+
+In the table above, "you" in "Submit modifications to you" refers to the Licensor, Jet Arndt / Zeax, ORG.
+
+3. PROHIBITED CONDUCT
+
+You may not, and may not permit anyone else to:
+
+(a) distribute, publish, sublicense, rent, lease, sell, or otherwise transfer
+the Work or any modified version, except for submitting modifications privately
+to the Licensor as permitted above;
+(b) publish independent forks or derivative works;
+(c) sell modified versions;
+(d) rebrand, rename, or release Lagu or any modified version under another name
+or branding;
+(e) remove or alter copyright, license, or attribution notices; or
+(f) use the Work or any modified version to compete with or imitate Lagu in a
+released product.
+
+4. NO AI OR LLM USE
+
+The Licensor does not permit any large language model ("LLM"), artificial
+intelligence system, machine learning model, AI agent, crawler, scraper, or
+automated code-generation or code-analysis tool to access, scrape, crawl,
+ingest, copy, store, index, train on, fine-tune, evaluate, benchmark, reproduce,
+summarize, or otherwise use the Work or any modified version, in whole or in
+part, for any purpose. You may not include the Work or any modified version in
+any training dataset, model weights, embeddings, retrieval system, or
+AI-generated output. This restriction applies whether the use is commercial,
+non-commercial, personal, or academic. Any use of the Work by an LLM or AI
+system without the Licensor's prior written permission is prohibited and is not
+licensed under this license.
+
+5. MODIFICATIONS AND SUBMISSIONS
+
+Modifications made for personal use remain subject to this license. If you
+submit modifications, suggestions, or other feedback to the Licensor, you grant
+the Licensor a perpetual, worldwide, irrevocable, royalty-free, sublicensable,
+and transferable license to use, reproduce, modify, adapt, publish, distribute,
+and otherwise exploit those submissions in connection with Lagu and other
+Zeax, ORG. projects, with attribution where required by law.
+
+6. OWNERSHIP AND RESERVATION OF RIGHTS
+
+The Licensor and Company retain all right, title, and interest in and to the
+Work, including all copyrights, trademarks, and other intellectual property
+rights. No rights are granted by implication, estoppel, or otherwise except
+those expressly stated in this license. All rights not expressly granted are
+reserved.
+
+7. TRADEMARKS AND BRANDING
+
+This license grants no right to use the names, logos, icons, or trademarks
+"Lagu", "Zeax", "Zeax, ORG.", "100Calc", or any associated branding in a way
+that suggests endorsement, affiliation, or ownership, except for factual,
+non-endorsing references to the original Work.
+
+8. TERMINATION
+
+This license and all permissions granted under it terminate automatically
+without notice if you breach any term of this license. The Licensor may also
+revoke permissions at any time. Upon termination, you must stop using the Work
+and destroy or delete all copies in your possession or control. Sections 4
+through 12 survive termination.
+
+9. NO WARRANTY
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. THE LICENSOR MAKES NO WARRANTY
+THAT THE WORK IS ERROR-FREE OR THAT ITS USE WILL BE UNINTERRUPTED OR SECURE.
+
+10. LIMITATION OF LIABILITY
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, IN NO EVENT SHALL THE LICENSOR OR
+COMPANY BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR
+PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS, DATA, GOODWILL, OR OTHER INTANGIBLE
+LOSSES, ARISING OUT OF OR RELATED TO YOUR USE OF OR INABILITY TO USE THE WORK,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+11. INDEMNIFICATION
+
+You agree to indemnify, defend, and hold harmless the Licensor and Company from
+and against any claims, damages, liabilities, costs, and expenses (including
+reasonable legal fees) arising out of your breach of this license or your use
+of the Work.
+
+12. GENERAL
+
+This license is the entire agreement between you and the Licensor regarding the
+Work and supersedes any prior agreements. If any provision is held
+unenforceable, the remaining provisions remain in full force. A waiver of any
+breach is not a waiver of any other breach. This license is governed by the laws
+applicable in the Licensor's jurisdiction, without regard to conflict of law
+principles. For permission requests or questions, contact Jet Arndt / Zeax,
+ORG. through Zeax.org.

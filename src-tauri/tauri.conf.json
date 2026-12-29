@@ -45,7 +45,7 @@
     "category": "Music",
     "shortDescription": "Minimalist local music player",
     "longDescription": "Lagu is a minimalist desktop music player for your local library, with artwork-driven theming, queue management, crossfade, synchronized lyrics and music videos.",
-    "license": "PolyForm-Noncommercial-1.0.0",
+    "license": "LicenseRef-ZSAL-1.0",
     "createUpdaterArtifacts": true,
     "fileAssociations": [
       {

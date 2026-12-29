@@ -152,4 +152,4 @@ The marketing site and docs reader live in a separate repository: [JetArndt/lagu
 - Repository: https://github.com/JetArndt/lagu
 - Website: https://lagu.yzedeka.com
 - Sponsor: https://github.com/sponsors/JetArndt
-- License: PolyForm Noncommercial 1.0.0
+- License: [Zeax Source-Available License v1 (ZSAL v1)](LICENSE)

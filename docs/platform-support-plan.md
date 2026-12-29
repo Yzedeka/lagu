@@ -113,8 +113,8 @@ Fields to define:
 - `pkgname=lagu`
 - `pkgver` matching `package.json` / `Cargo.toml` / `tauri.conf.json`
 - `pkgrel=1`
-- `pkgdesc`, `arch=('x86_64' 'aarch64')`, `url`, `license` (PolyForm
-  Noncommercial 1.0.0)
+- `pkgdesc`, `arch=('x86_64' 'aarch64')`, `url`, `license` (Zeax
+  Source-Available License v1 / ZSAL v1)
 - `makedepends=('nodejs' 'npm' 'rust' 'cargo' 'git')`
 - `depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'librsvg'
   'gst-plugins-base' 'gst-plugins-good')`

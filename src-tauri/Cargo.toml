@@ -4,6 +4,7 @@ version = "1.0.0"
 description = "Lagu Music Player Tauri shell (in-progress migration from Electron)"
 authors = ["Lagu"]
 edition = "2021"
+license = "LicenseRef-ZSAL-1.0"
 
 [lib]
 name = "lagu_lib"
