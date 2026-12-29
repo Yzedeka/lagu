@@ -303,7 +303,7 @@ jobs:
           node scripts/tauri-update-manifest.mjs \
             --version "$VERSION" \
             --notes "$NOTES" \
-            --url-base "https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads" \
+            --url-base "https://raw.githubusercontent.com/Yzedeka/lagusite/main/public/downloads" \
             --windows-x86_64 "$setup" \
             --linux-x86_64 "$deb"
           cp "$portable" "$flatpak" release/
@@ -328,7 +328,7 @@ jobs:
             echo "SITE_PUSH_TOKEN secret is missing"
             exit 1
           fi
-          git clone --depth 1 "https://x-access-token:${SITE_PUSH_TOKEN}@github.com/JetArndt/lagusite.git" site-repo
+          git clone --depth 1 "https://x-access-token:${SITE_PUSH_TOKEN}@github.com/Yzedeka/lagusite.git" site-repo
           mkdir -p site-repo/public/downloads
           rm -f site-repo/public/downloads/*
           cp release/* site-repo/public/downloads/

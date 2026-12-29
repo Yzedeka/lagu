@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
 
 const DEFAULT_MANIFEST_URL =
-  'https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads/latest.json'
+  'https://raw.githubusercontent.com/Yzedeka/lagusite/main/public/downloads/latest.json'
 
 function parseVersion(value) {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(value ?? '').trim())

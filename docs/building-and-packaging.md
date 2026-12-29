@@ -105,14 +105,14 @@ The Tauri updater plugin reads its endpoints and signature public key from
   "updater": {
     "pubkey": "...",
     "endpoints": [
-      "https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads/latest.json",
+      "https://raw.githubusercontent.com/Yzedeka/lagusite/main/public/downloads/latest.json",
       "https://lagu.yzedeka.com/downloads/latest.json"
     ]
   }
 }
 ```
 
-The public `JetArndt/lagusite` repository is the update feed. Tauri tries the
+The public `Yzedeka/lagusite` repository is the update feed. Tauri tries the
 endpoints in order and uses the first valid manifest, so the GitHub raw URL is
 primary and `lagu.yzedeka.com` remains a fallback for when its DNS is
 configured. The raw file is updated as soon as the site repository push lands;
@@ -136,7 +136,7 @@ The feed is a Tauri static manifest next to the release artifacts:
   "platforms": {
     "windows-x86_64": {
       "signature": "<contents of the Windows .exe.sig file>",
-      "url": "https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads/Lagu%20Music%20Player_1.0.1_x64-setup.exe"
+      "url": "https://raw.githubusercontent.com/Yzedeka/lagusite/main/public/downloads/Lagu%20Music%20Player_1.0.1_x64-setup.exe"
     }
   }
 }
@@ -171,7 +171,7 @@ manually with an optional version. It uses separate `windows`, `linux` and
 3. Runs `scripts/tauri-update-manifest.mjs` with the raw GitHub URL base to
    stage the Windows installer, signed Linux `.deb`, both signatures and
    `latest.json` in `release/`, alongside the portable exe and Flatpak bundle.
-4. Clones `JetArndt/lagusite`, replaces its `public/downloads/` contents with
+4. Clones `Yzedeka/lagusite`, replaces its `public/downloads/` contents with
    the release packages, updates the site's `src/releases.ts` constants with
    `scripts/update-site-release.mjs`, commits and pushes. Raw GitHub serves the
    new manifest and packages immediately.
@@ -181,7 +181,7 @@ The workflow needs two repository secrets:
 | Secret | Value |
 | --- | --- |
 | `TAURI_SIGNING_PRIVATE_KEY` | Contents of the updater private key (`~/.tauri/lagu-updater.key`) |
-| `SITE_PUSH_TOKEN` | GitHub token that can push to `JetArndt/lagusite` |
+| `SITE_PUSH_TOKEN` | GitHub token that can push to `Yzedeka/lagusite` |
 
 If the signing key has a password, add `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
 and pass it to the build step. The private key must never be committed.

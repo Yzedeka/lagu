@@ -63,5 +63,5 @@ time so it works from the Tauri asset protocol without extra fetches.
 ## Website and docs
 
 The marketing site and docs reader live in a separate repository:
-[JetArndt/lagusite](https://github.com/JetArndt/lagusite). It is a Vite + React
+[Yzedeka/lagusite](https://github.com/Yzedeka/lagusite). It is a Vite + React
 site and keeps its own copy of these Markdown files under `docs/`.

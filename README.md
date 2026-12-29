@@ -12,7 +12,7 @@
   <strong>r1.0 in development</strong> · Windows · macOS · Linux
 </p>
 
-![Lagu Now Playing screen](https://raw.githubusercontent.com/JetArndt/lagusite/main/public/screenshots/now-playing.png)
+![Lagu Now Playing screen](https://raw.githubusercontent.com/Yzedeka/lagusite/main/public/screenshots/now-playing.png)
 
 Lagu is a desktop player for your own music library. Add folders from your disk and Lagu turns them into a clean, fast player with a focused Now Playing screen, artwork-driven colours, a real queue, playlists and synced lyrics. No streaming, no accounts, no cloud.
 
@@ -80,7 +80,7 @@ Fixed controls:
 - **Rust core**: zero-dependency crate in `rust/lagu-core`, compiled to `wasm32-unknown-unknown` for the renderer and linked natively by the Tauri backend. Discovery, lyrics, cover-art matching, queue state, filename inference, catalog building, vinyl spec and protocol helpers keep their logic in Rust.
 - **Audio**: HTMLAudioElement playback through a Web Audio graph for crossfade, 8D audio and the visualizer. Local files stream through Tauri's range-capable asset protocol.
 - **Metadata**: `lofty` in the Rust backend reads tags, embedded artwork, embedded lyrics and duration; folder covers are discovered through the shared Rust helpers.
-- **Website**: Vite and React in a separate repository, [JetArndt/lagusite](https://github.com/JetArndt/lagusite).
+- **Website**: Vite and React in a separate repository, [Yzedeka/lagusite](https://github.com/Yzedeka/lagusite).
 
 ## Getting started
 
@@ -127,7 +127,7 @@ scripts/         WASM, icon subset and smoke-test scripts
 
 ## Website
 
-The marketing site and docs reader live in a separate repository: [JetArndt/lagusite](https://github.com/JetArndt/lagusite). It uses real 2560 x 1440 captures from the app and keeps its own copy of the docs.
+The marketing site and docs reader live in a separate repository: [Yzedeka/lagusite](https://github.com/Yzedeka/lagusite). It uses real 2560 x 1440 captures from the app and keeps its own copy of the docs.
 
 ## Documentation
 
@@ -149,7 +149,7 @@ The marketing site and docs reader live in a separate repository: [JetArndt/lagu
 
 ## Links
 
-- Repository: https://github.com/JetArndt/lagu
+- Repository: https://github.com/Yzedeka/lagu
 - Website: https://lagu.yzedeka.com
-- Sponsor: https://github.com/sponsors/JetArndt
+- Sponsor: https://github.com/sponsors/Yzedeka
 - License: [Zeax Source-Available License v1 (ZSAL v1)](LICENSE)

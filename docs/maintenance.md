@@ -158,7 +158,7 @@ Rust/WASM core in `rust/lagu-core/Cargo.toml` remains zero-dependency.
   `1d6c2d5` to `main` triggered the `Release` workflow, which committed the
   `v1.0.1` version bump (`868ca42 [skip ci]`), built and signed the NSIS
   installer on `windows-latest`, published `Lagu Music Player_1.0.1_x64-setup.exe`,
-  its `.sig` and `latest.json` to `JetArndt/lagusite` (`24b35b6`), and updated
+  its `.sig` and `latest.json` to `Yzedeka/lagusite` (`24b35b6`), and updated
   the site's download constants. The raw manifest URL served version `1.0.1`
   immediately after the run.
 - Live client auto-update verified with a release build reporting version
@@ -187,7 +187,7 @@ Rust/WASM core in `rust/lagu-core/Cargo.toml` remains zero-dependency.
   `Lagu Music Player_1.0.0_x86_64.flatpak` (GNOME 51 runtime bundle).
 - The staged `latest.json` lists `windows-x86_64` and `linux-x86_64` with
   signatures. Flatpak builds set `LAGU_NO_UPDATER=1` and update through Flatpak.
-- The packages were published to `JetArndt/lagusite` (`b695339`), the download
+- The packages were published to `Yzedeka/lagusite` (`b695339`), the download
   page was updated with Windows installer, portable exe, Linux `.deb` and
   Flatpak cards, and the built site was deployed to Cloudflare Pages project
   `lagu` (deployment `4b08b143`), replacing `lagu-8rt.pages.dev` and

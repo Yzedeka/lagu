@@ -120,7 +120,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdFRDBBNzdEQkVGQ0IwOTMKUldTVHNQeStmYWZRZm9MaExISnI1cE9SemNLallnQmFRMlU5U0x0ZHZjTndlYkF1RkNSa2hiQ0cK",
       "endpoints": [
-        "https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads/latest.json",
+        "https://raw.githubusercontent.com/Yzedeka/lagusite/main/public/downloads/latest.json",
         "https://lagu.zeax.org/downloads/latest.json"
       ]
     }

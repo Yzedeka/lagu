@@ -170,8 +170,8 @@ Release matrix:
 All jobs need `TAURI_SIGNING_PRIVATE_KEY` (and its password if configured).
 The release workflow stages the Windows and Linux artifacts with
 `release:manifest`, publishes `latest.json` plus all packages to
-`JetArndt/lagusite` under `public/downloads/`, and serves the update feed from
-`https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads/latest.json`
+`Yzedeka/lagusite` under `public/downloads/`, and serves the update feed from
+`https://raw.githubusercontent.com/Yzedeka/lagusite/main/public/downloads/latest.json`
 (with `https://lagu.zeax.org/downloads/latest.json` as fallback). The website
 download page lists the Windows installer and portable exe plus the Linux
 `.deb` and Flatpak bundle.
