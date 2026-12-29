@@ -38,7 +38,7 @@ patch(/(\bversion:\s*')[^']*(')/, `$1${label}$2`, 'APP.version')
 patch(/(\bversionLabel:\s*')[^']*(')/, `$1${label}$2`, 'APP.versionLabel')
 patchUrl('WINDOWS_DOWNLOAD_URL', 'Lagu Music Player_{v}_x64-setup.exe')
 patchUrl('WINDOWS_PORTABLE_URL', 'Lagu Music Player_{v}_x64-portable.exe')
-patchUrl('LINUX_DEB_URL', 'lagu-music-player_{v}_amd64.deb')
+patchUrl('LINUX_DEB_URL', 'Lagu Music Player_{v}_amd64.deb')
 patchUrl('LINUX_FLATPAK_URL', 'Lagu Music Player_{v}_x86_64.flatpak')
 
 writeFileSync(file, source, 'utf8')

@@ -178,6 +178,24 @@ Rust/WASM core in `rust/lagu-core/Cargo.toml` remains zero-dependency.
   clients need one manual install of 1.0.1. Every build from 1.0.1 onward uses
   the live raw GitHub manifest first and auto-installs new releases.
 
+## Release 1.0.0 packages
+
+- The multi-platform Release workflow (run `52576729259`) built:
+  `Lagu Music Player_1.0.0_x64-setup.exe` (NSIS, signed updater artifact),
+  `Lagu Music Player_1.0.0_x64-portable.exe` (portable release binary),
+  `Lagu Music Player_1.0.0_amd64.deb` (signed Linux package) and
+  `Lagu Music Player_1.0.0_x86_64.flatpak` (GNOME 51 runtime bundle).
+- The staged `latest.json` lists `windows-x86_64` and `linux-x86_64` with
+  signatures. Flatpak builds set `LAGU_NO_UPDATER=1` and update through Flatpak.
+- The packages were published to `JetArndt/lagusite` (`b695339`), the download
+  page was updated with Windows installer, portable exe, Linux `.deb` and
+  Flatpak cards, and the built site was deployed to Cloudflare Pages project
+  `lagu` (deployment `4b08b143`), replacing `lagu-8rt.pages.dev` and
+  `lagu.zeax.org`. The workflow's publish job needed a corrected
+  `update-site-release.mjs` after the deb filename changed to
+  `Lagu Music Player_<version>_amd64.deb`; the repository copy was fixed for
+  later runs.
+
 ## Memory test (Windows installed release)
 
 Measured the installed release app (`%LOCALAPPDATA%\Lagu Music Player\lagu.exe`)

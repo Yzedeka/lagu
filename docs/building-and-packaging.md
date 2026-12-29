@@ -17,6 +17,8 @@ npm run build:wasm     # rebuild the Rust/WASM core (optional)
 
 npm run dist           # package for the current platform
 npm run dist:win       # Windows NSIS installer + updater signature
+npm run dist:deb       # Linux .deb package + updater signature
+npm run dist:flatpak   # Linux Flatpak bundle (after a Linux release build)
 npm run dist:linux     # Linux AppImage, deb and rpm
 npm run dist:mac       # macOS app and dmg
 ```
@@ -56,14 +58,16 @@ base64 data URL so the renderer has no extra WASM fetch.
 
 ## Desktop targets
 
-- **Windows** - NSIS installer (x64, current-user install mode). A local
-  release build produced `Lagu Music Player_1.0.0_x64-setup.exe` and its
-  updater signature `Lagu Music Player_1.0.0_x64-setup.exe.sig`. The installer
-  and uninstaller icons are set explicitly to `build/icon.ico` (the Lagu app
-  logo) in the NSIS config.
-- **Linux** - AppImage, `.deb` and `.rpm` targets are configured; see the
-  [platform support plan](platform-support-plan.md) for verification and AUR
-  packaging.
+- **Windows** - NSIS installer (x64, current-user install mode) and a single
+  portable `lagu.exe`. Release 1.0.0 publishes `Lagu Music Player_1.0.0_x64-setup.exe`
+  plus its updater signature and `Lagu Music Player_1.0.0_x64-portable.exe`. The
+  installer and uninstaller icons are set explicitly to `build/icon.ico` (the
+  Lagu app logo) in the NSIS config.
+- **Linux** - Release 1.0.0 publishes the Tauri `.deb`
+  (`Lagu Music Player_1.0.0_amd64.deb`, signed for the updater) and a single-file
+  Flatpak bundle (`Lagu Music Player_1.0.0_x86_64.flatpak`, built from
+  `packaging/flatpak/com.lagu.musicplayer.yml` against the GNOME runtime).
+  AppImage and RPM remain configured Tauri targets.
 - **macOS** - `.app` and `.dmg` targets are configured; signing, notarization
   and CI steps are covered in the
   [platform support plan](platform-support-plan.md).
@@ -148,7 +152,8 @@ matching the build).
 
 `.github/workflows/release.yml` runs on pushes to `main` that touch app
 files (renderer, Rust, packaging scripts or manifests), and can also be run
-manually with an optional version. It:
+manually with an optional version. It uses separate `windows`, `linux` and
+`flatpak` build jobs feeding one `publish` job. It:
 
 1. Reads the source version from `src-tauri/tauri.conf.json` and compares it
    with the published `latest.json` (fetched with a cache-busting query). If the
@@ -159,15 +164,17 @@ manually with an optional version. It:
    bump back to `main` with `[skip ci]`. Every app change pushed therefore
    becomes the next patch update automatically. Manual dispatch can request a
    specific version instead.
-2. Runs `npm ci`, `npm run typecheck`, `npm test` and builds the signed
-   Windows NSIS installer with `npm run dist:win`.
+2. Builds on three runners: Windows NSIS installer plus the portable
+   `lagu.exe` (`windows-latest`), the signed Linux `.deb` on Ubuntu 22.04, and
+   the Flatpak bundle on Ubuntu 24.04 using the GNOME 51 runtime and
+   `scripts/build-flatpak.sh`.
 3. Runs `scripts/tauri-update-manifest.mjs` with the raw GitHub URL base to
-   stage the installer, `.exe.sig` and `latest.json` in `release/`.
-4. Clones `JetArndt/lagusite`, copies the signed installer and manifest into
-   `public/downloads/`, updates the site's `src/releases.ts` constants with
+   stage the Windows installer, signed Linux `.deb`, both signatures and
+   `latest.json` in `release/`, alongside the portable exe and Flatpak bundle.
+4. Clones `JetArndt/lagusite`, replaces its `public/downloads/` contents with
+   the release packages, updates the site's `src/releases.ts` constants with
    `scripts/update-site-release.mjs`, commits and pushes. Raw GitHub serves the
-   new manifest and installer immediately, and the normal site deployment
-   publishes the updated download page from the same commit.
+   new manifest and packages immediately.
 
 The workflow needs two repository secrets:
 
@@ -179,8 +186,8 @@ The workflow needs two repository secrets:
 If the signing key has a password, add `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
 and pass it to the build step. The private key must never be committed.
 
-The workflow is Windows-only for now. macOS, Linux deb/rpm/AppImage and AUR
-packaging stay in the [platform support plan](platform-support-plan.md).
+macOS, AppImage, RPM and AUR packaging stay in the
+[platform support plan](platform-support-plan.md).
 
 ### Manual fallback
 
@@ -190,14 +197,15 @@ or contents and run the same steps the workflow runs:
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY = "$env:USERPROFILE\.tauri\lagu-updater.key"
 npm run dist:win
-npm run release:manifest -- --version 1.0.1 --notes "What changed" `
-  --windows-x86_64 "$env:CARGO_TARGET_DIR\release\bundle\nsis\Lagu Music Player_1.0.1_x64-setup.exe"
+npm run release:manifest -- --version 1.0.0 --notes "What changed" `
+  --windows-x86_64 "$env:CARGO_TARGET_DIR\release\bundle\nsis\Lagu Music Player_1.0.0_x64-setup.exe"
 ```
 
-Then copy the installer, signature and `latest.json` from `release/` into the
-website repository's `public/downloads/` and update its `src/releases.ts`.
-`release/` itself is ignored by git. `npm run version:set -- 1.0.1` updates all
-version manifests locally.
+Then copy the installer, portable exe, Linux packages, signatures and
+`latest.json` from `release/` into the website repository's
+`public/downloads/` and update its `src/releases.ts`. `release/` itself is
+ignored by git. `npm run version:set -- 1.0.0` updates all version manifests
+locally.
 
 ## Continuous integration
 
@@ -207,11 +215,12 @@ version manifests locally.
 - **tauri** - Linux WebKitGTK prerequisites, Rust cache, core Rust tests,
   `cargo check` for `src-tauri` and the Tauri backend test suite.
 
-`.github/workflows/release.yml` adds the Windows release and publish pipeline
-described above.
+`.github/workflows/release.yml` adds the Windows, Linux, Flatpak and publish
+pipeline described above.
 
 ## Mobile and other targets
 
-Android, iOS and Flatpak are not currently supported. The renderer
+Android, iOS and macOS are not currently supported. Linux Flatpak builds disable
+the built-in updater and are updated through `flatpak`. The renderer
 communicates with the operating system only through the typed Tauri API
 adapter in `src/renderer/src/lib/laguApi.ts`.

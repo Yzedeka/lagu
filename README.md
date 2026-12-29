@@ -18,7 +18,7 @@ Lagu is a desktop player for your own music library. Add folders from your disk 
 
 ## Status
 
-- **r1.0 is in development.** The signed Windows installer is available on the website; macOS and Linux builds are still on the way.
+- **r1.0 is available.** Download the Windows installer or portable exe and the Linux `.deb` or Flatpak bundle from the website; macOS builds are still on the way.
 - Local files only. There is no downloader, no YouTube/yt-dlp, no remote stream URLs and no Discord integration.
 - Works fully offline. Optional online lookups for missing cover art, missing metadata and lyrics can be turned off in Settings.
 
@@ -95,12 +95,14 @@ npm test             # WASM smoke tests
 npm run build:wasm   # rebuild the Rust/WASM core (requires wasm32-unknown-unknown)
 npm run dist         # build native bundles and signed updater artifacts for this platform
 npm run dist:win     # Windows NSIS installer plus .sig
+npm run dist:deb     # Linux .deb package
+npm run dist:flatpak # Linux Flatpak bundle (after a Linux release build)
 npm run dist:linux   # Linux AppImage, deb and rpm
 npm run dist:mac     # macOS app and dmg
 npm run version:set -- 1.0.1  # update every version manifest
 ```
 
-Tauri packaging needs the updater signing key in `TAURI_SIGNING_PRIVATE_KEY` (path or key contents). Pushing app changes to `main` automatically bumps the patch version, builds and signs the Windows installer, and publishes `latest.json` and the installer to the website repository through `.github/workflows/release.yml`. Running clients check for updates at launch and every 30 minutes, download a newer signed build, and restart automatically once it is ready. See [Building & Packaging](docs/building-and-packaging.md) for prerequisites, bundle outputs, secrets and the update manifest format.
+Tauri packaging needs the updater signing key in `TAURI_SIGNING_PRIVATE_KEY` (path or key contents). Pushing app changes to `main` automatically bumps the patch version, builds the signed Windows installer and portable exe, the Linux `.deb` and Flatpak bundle, and publishes `latest.json` and all packages to the website repository through `.github/workflows/release.yml`. Running clients check for updates at launch and every 30 minutes, download a newer signed build, and restart automatically once it is ready; Flatpak builds update through Flatpak. See [Building & Packaging](docs/building-and-packaging.md) for prerequisites, bundle outputs, secrets and the update manifest format.
 
 ## Project structure
 

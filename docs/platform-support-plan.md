@@ -1,24 +1,24 @@
 # Platform Support Plan: macOS, Linux and AUR
 
-Windows is the first shipping Tauri target. The Tauri configuration and
-packaging scripts already know about the other platforms, but none of the
-following builds have been produced or tested in CI yet. This plan covers what
-is needed to ship and maintain them.
+Windows and Linux are shipping targets. The release workflow builds the Windows
+installer and portable exe, the Linux `.deb` and the Linux Flatpak bundle.
+macOS and additional Linux formats remain planned.
 
 ## Current state
 
 | Platform | Target | Script | Status |
 | --- | --- | --- | --- |
-| Windows 10/11 x64 | NSIS `.exe` + `.sig` | `npm run dist:win` | Shipped (r1.0.0) |
+| Windows 10/11 x64 | NSIS `.exe` + `.sig`, portable `.exe` | `npm run dist:win` | Shipped (r1.0.0) |
+| Linux Debian/Ubuntu | `.deb` + `.sig` | `npm run dist:deb` | Shipped (r1.0.0) |
+| Linux Flatpak | `.flatpak` | `npm run dist:flatpak` | Shipped (r1.0.0) |
 | macOS | `.app` / `.dmg` + updater archive | `npm run dist:mac` | Configured, unverified |
-| Linux Debian/Ubuntu | `.deb` + `.sig` | `tauri build --bundles deb` | Configured, unverified |
 | Linux AppImage | `.AppImage` + `.sig` | `tauri build --bundles appimage` | Configured, unverified |
 | Linux RPM | `.rpm` + `.sig` | `tauri build --bundles rpm` | Configured, unverified |
 | Arch Linux / AUR | `PKGBUILD` (`lagu` or `lagu-bin`) | external repository | Planned |
 
-The updater manifest can already list multiple targets through
-`npm run release:manifest`; each target flag stages its artifact and reads the
-matching `.sig`.
+The updater manifest lists the `windows-x86_64` and `linux-x86_64` targets via
+`npm run release:manifest`; Flatpak builds set `LAGU_NO_UPDATER=1` and update
+through Flatpak instead.
 
 ## macOS `.app` support
 
@@ -160,21 +160,21 @@ Release matrix:
 
 | Runner | Targets | Artifacts | Status |
 | --- | --- | --- | --- |
-| `windows-latest` | `nsis` | `.exe`, `.exe.sig` | Automated in `.github/workflows/release.yml` |
-| `ubuntu-22.04` | `deb`, `rpm`, `appimage` | package files + `.sig` files | Proposed |
+| `windows-latest` | `nsis` + portable `lagu.exe` | installer `.exe`, `.exe.sig`, portable `.exe` | Automated in `.github/workflows/release.yml` |
+| `ubuntu-22.04` | `deb` | `.deb` + `.sig` | Automated in `.github/workflows/release.yml` |
+| `ubuntu-24.04` | Flatpak | `.flatpak` | Automated in `.github/workflows/release.yml` |
+| `ubuntu-22.04` | `rpm`, `appimage` | package files + `.sig` files | Proposed |
 | `macos-13` | `app`, `dmg`, updater archive | `.dmg`, `.app.tar.gz`, `.sig` | Proposed |
 | `macos-14` | `app`, `dmg`, updater archive | arm64 `.dmg`, `.app.tar.gz`, `.sig` | Proposed |
 
 All jobs need `TAURI_SIGNING_PRIVATE_KEY` (and its password if configured).
-The Windows release job already stages artifacts with `release:manifest`,
-publishes `latest.json` plus installers to `JetArndt/lagusite` under
-`public/downloads/`, and serves the update feed from the raw GitHub URL
+The release workflow stages the Windows and Linux artifacts with
+`release:manifest`, publishes `latest.json` plus all packages to
+`JetArndt/lagusite` under `public/downloads/`, and serves the update feed from
 `https://raw.githubusercontent.com/JetArndt/lagusite/main/public/downloads/latest.json`
-(with `https://lagu.yzedeka.com/downloads/` as a fallback once its DNS is live).
-The other platforms should extend the same workflow with one flag per target and
-collect their artifacts into the same `latest.json`. The website download page
-should move from "Windows only" to platform-specific cards once each artifact is
-verified.
+(with `https://lagu.zeax.org/downloads/latest.json` as fallback). The website
+download page lists the Windows installer and portable exe plus the Linux
+`.deb` and Flatpak bundle.
 
 ## Sequencing
 
